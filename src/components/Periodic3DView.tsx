@@ -1,0 +1,974 @@
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import {
+  Atom,
+  ChevronDown,
+  ChevronUp,
+  EyeOff,
+  Layers,
+  Pause,
+  Play,
+  RotateCcw,
+} from 'lucide-react';
+import { ELEMENTS } from '../data/elements';
+import { CATEGORY_META, TREND_METRICS } from '../data/groups';
+import { ChemicalElement, TrendPropertyKey } from '../types/chemistry';
+
+export type View3DMode = 'landscape' | 'atom';
+export type LandscapeTrendMetric = TrendPropertyKey | 'flat';
+
+interface Periodic3DViewProps {
+  selectedElement: ChemicalElement;
+  onSelectElement: (el: ChemicalElement) => void;
+  initial3DMode?: View3DMode;
+  onModeChange?: (mode: View3DMode) => void;
+  initialMetric?: LandscapeTrendMetric;
+  dimmedElementNumbers?: Set<number>;
+  isDark: boolean;
+  heightClass?: string;
+}
+
+type CameraPreset = 'iso' | 'front' | 'side' | 'top';
+
+// Pre-allocated scratch math objects (Zero GC inside render loop)
+const _dummy = new THREE.Object3D();
+const _color = new THREE.Color();
+const _targetCamPos = new THREE.Vector3();
+const _targetTargetPos = new THREE.Vector3();
+
+const CATEGORY_HEX: Record<string, number> = {
+  'alkali-metal': 0xe11d48,
+  'alkaline-earth': 0xd97706,
+  lanthanide: 0x0891b2,
+  actinide: 0xea580c,
+  'transition-metal': 0x0284c7,
+  'post-transition': 0x0d9488,
+  metalloid: 0x059669,
+  nonmetal: 0x4f46e5,
+  halogen: 0xc026d3,
+  'noble-gas': 0x7c3aed,
+};
+
+const METRIC_HIGHLIGHT_HEX: Record<TrendPropertyKey, { low: number; high: number }> = {
+  electronegativity: { low: 0x1e293b, high: 0x0ea5e9 },
+  ionizationEnergy: { low: 0x1e293b, high: 0xf59e0b },
+  electronAffinity: { low: 0x1e293b, high: 0x10b981 },
+  atomicRadius: { low: 0x1e293b, high: 0xf43f5e },
+  oxidationStates: { low: 0x1e293b, high: 0x8b5cf6 },
+};
+
+function detectSoftwareGl(): boolean {
+  try {
+    const gl = document.createElement('canvas').getContext('webgl2');
+    if (!gl) return true;
+    const ext = gl.getExtension('WEBGL_debug_renderer_info');
+    const param = ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER;
+    const gpu = String(gl.getParameter(param));
+    gl.getExtension('WEBGL_lose_context')?.loseContext();
+    return /SwiftShader|llvmpipe|softpipe|Software|Basic Render/i.test(gpu);
+  } catch {
+    return true;
+  }
+}
+
+export const Periodic3DView: React.FC<Periodic3DViewProps> = ({
+  selectedElement,
+  onSelectElement,
+  initial3DMode = 'landscape',
+  onModeChange,
+  initialMetric = 'electronegativity',
+  dimmedElementNumbers,
+  isDark,
+  heightClass = 'h-[480px] sm:h-[560px]',
+}) => {
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  const [mode, setMode] = useState<View3DMode>(initial3DMode);
+  const [metric, setMetric] = useState<LandscapeTrendMetric>(initialMetric);
+  const [atomPlaying, setAtomPlaying] = useState<boolean>(true);
+  const [hudCollapsed, setHudCollapsed] = useState<boolean>(false);
+  const [hoveredEl, setHoveredEl] = useState<ChemicalElement | null>(null);
+  const [contextLost, setContextLost] = useState<boolean>(false);
+  const [cameraPresetTick, setCameraPresetTick] = useState<{
+    preset: CameraPreset;
+    seq: number;
+  }>({ preset: 'iso', seq: 0 });
+
+  // Sync external initial props when user clicks "3D Atom" or switches trend metric
+  useEffect(() => {
+    setMode(initial3DMode);
+  }, [initial3DMode]);
+
+  useEffect(() => {
+    setMetric(initialMetric);
+  }, [initialMetric]);
+
+  // Mutable refs so React state updates never recreate the WebGL context
+  const stateRef = useRef({
+    mode,
+    metric,
+    atomPlaying,
+    selectedNumber: selectedElement.number,
+    dimmedSet: dimmedElementNumbers,
+    isDark,
+  });
+  stateRef.current = {
+    mode,
+    metric,
+    atomPlaying,
+    selectedNumber: selectedElement.number,
+    dimmedSet: dimmedElementNumbers,
+    isDark,
+  };
+
+  const onSelectRef = useRef(onSelectElement);
+  onSelectRef.current = onSelectElement;
+
+  const setHoveredRef = useRef(setHoveredEl);
+  setHoveredRef.current = setHoveredEl;
+
+  // Imperative camera transition ref
+  const cameraAnimRef = useRef<{
+    active: boolean;
+    pos: THREE.Vector3;
+    target: THREE.Vector3;
+  }>({
+    active: false,
+    pos: new THREE.Vector3(0, 14, 21),
+    target: new THREE.Vector3(0, 1.5, 0),
+  });
+
+  // Trigger camera preset smoothly
+  const triggerCameraPreset = (preset: CameraPreset) => {
+    setCameraPresetTick((prev) => ({ preset, seq: prev.seq + 1 }));
+  };
+
+  const prevModeRef = useRef<View3DMode>(mode);
+  useEffect(() => {
+    const modeChanged = prevModeRef.current !== mode;
+    prevModeRef.current = mode;
+    if (!modeChanged && cameraPresetTick.seq === 0 && mode === 'landscape') return;
+    if (mode === 'atom') {
+      cameraAnimRef.current.pos.set(0, 5.5, 13.5);
+      cameraAnimRef.current.target.set(0, 0, 0);
+      cameraAnimRef.current.active = true;
+      return;
+    }
+    const p = cameraPresetTick.preset;
+    if (p === 'iso') {
+      cameraAnimRef.current.pos.set(0, 13.5, 20.5);
+      cameraAnimRef.current.target.set(0, 1.4, 0.4);
+    } else if (p === 'front') {
+      cameraAnimRef.current.pos.set(0, 4.5, 22);
+      cameraAnimRef.current.target.set(0, 2.2, 0);
+    } else if (p === 'side') {
+      cameraAnimRef.current.pos.set(22, 6.5, 0.5);
+      cameraAnimRef.current.target.set(0, 2.0, 0.5);
+    } else if (p === 'top') {
+      cameraAnimRef.current.pos.set(0, 24, 2.5);
+      cameraAnimRef.current.target.set(0, 0, 0.5);
+    }
+    cameraAnimRef.current.active = true;
+  }, [cameraPresetTick, mode]);
+
+  // Keyboard 'H' shortcut to toggle HUD controls when focused inside/near viewport
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      const isInput =
+        target?.tagName === 'INPUT' ||
+        target?.tagName === 'TEXTAREA' ||
+        target?.tagName === 'SELECT';
+      if (!isInput && e.key.toLowerCase() === 'h') {
+        setHudCollapsed((prev) => !prev);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
+  // Compute normalized height values [0.25 .. 6.0] for each of the 118 elements per metric
+  const targetHeights = useMemo(() => {
+    if (metric === 'flat') {
+      return ELEMENTS.map(() => 0.42);
+    }
+    const rawValues = ELEMENTS.map((el) =>
+      metric === 'oxidationStates' ? el.oxidationStates.length : el[metric]
+    );
+    const valid = rawValues.filter((v): v is number => v !== null);
+    const min = valid.length ? Math.min(...valid) : 0;
+    const max = valid.length ? Math.max(...valid) : 1;
+    const span = max - min || 1;
+
+    return rawValues.map((val) => {
+      if (val === null) return 0.22;
+      const norm = (val - min) / span;
+      return 0.35 + norm * 5.4;
+    });
+  }, [metric]);
+
+  const targetHeightsRef = useRef<number[]>(targetHeights);
+  targetHeightsRef.current = targetHeights;
+
+  // Rebuild 3D Atom group when selectedElement changes
+  const atomRebuildTriggerRef = useRef<(() => void) | null>(null);
+  useEffect(() => {
+    atomRebuildTriggerRef.current?.();
+  }, [selectedElement.number]);
+
+  // Update scene theme colors dynamically when dark mode toggles
+  const themeSyncRef = useRef<(() => void) | null>(null);
+  useEffect(() => {
+    themeSyncRef.current?.();
+  }, [isDark]);
+
+  // Initialize Three.js Scene once
+  useEffect(() => {
+    const mount = containerRef.current;
+    if (!mount) return;
+
+    const isSoftwareGl = detectSoftwareGl();
+    const width = mount.clientWidth || 800;
+    const height = mount.clientHeight || 500;
+
+    const scene = new THREE.Scene();
+    const bgHex = stateRef.current.isDark ? 0x0b1120 : 0xf1f5f9;
+    scene.background = new THREE.Color(bgHex);
+    scene.fog = new THREE.FogExp2(bgHex, 0.015);
+
+    const camera = new THREE.PerspectiveCamera(42, width / height, 0.1, 160);
+    camera.position.set(0, 13.5, 20.5);
+
+    const renderer = new THREE.WebGLRenderer({
+      antialias: !isSoftwareGl,
+      powerPreference: 'high-performance',
+    });
+    renderer.setSize(width, height);
+    renderer.setPixelRatio(isSoftwareGl ? 1 : Math.min(window.devicePixelRatio, 2));
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.08;
+    renderer.shadowMap.enabled = !isSoftwareGl;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    mount.appendChild(renderer.domElement);
+
+    const handleContextLost = (e: Event) => {
+      e.preventDefault();
+      setContextLost(true);
+    };
+    const handleContextRestored = () => {
+      setContextLost(false);
+    };
+    renderer.domElement.addEventListener('webglcontextlost', handleContextLost);
+    renderer.domElement.addEventListener('webglcontextrestored', handleContextRestored);
+
+    // Procedural Studio Environment Map
+    const pmremGenerator = new THREE.PMREMGenerator(renderer);
+    const roomEnv = new RoomEnvironment();
+    const envRT = pmremGenerator.fromScene(roomEnv, 0.04);
+    scene.environment = envRT.texture;
+    roomEnv.dispose();
+    pmremGenerator.dispose();
+
+    // 3-Point Studio Lighting Rig
+    const hemiLight = new THREE.HemisphereLight(0xdbeafe, 0x334155, 0.7);
+    scene.add(hemiLight);
+
+    const keyLight = new THREE.DirectionalLight(0xfff7ed, 2.2);
+    keyLight.position.set(14, 24, 16);
+    keyLight.castShadow = !isSoftwareGl;
+    keyLight.shadow.mapSize.set(1024, 1024);
+    keyLight.shadow.camera.near = 2;
+    keyLight.shadow.camera.far = 65;
+    keyLight.shadow.camera.left = -16;
+    keyLight.shadow.camera.right = 16;
+    keyLight.shadow.camera.top = 14;
+    keyLight.shadow.camera.bottom = -14;
+    keyLight.shadow.bias = -0.0005;
+    keyLight.shadow.normalBias = 0.02;
+    scene.add(keyLight);
+
+    const rimLight = new THREE.DirectionalLight(0x38bdf8, 0.9);
+    rimLight.position.set(-14, 10, -14);
+    scene.add(rimLight);
+
+    // OrbitControls
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.target.set(0, 1.4, 0.4);
+    controls.enableDamping = !isSoftwareGl;
+    controls.dampingFactor = 0.07;
+    controls.minDistance = 4.5;
+    controls.maxDistance = 42;
+    controls.maxPolarAngle = Math.PI * 0.49;
+    controls.update();
+
+    controls.addEventListener('start', () => {
+      cameraAnimRef.current.active = false;
+    });
+
+    // -----------------------------------------------------------------------
+    // GROUP 1: 3D Periodic Trends Landscape
+    // -----------------------------------------------------------------------
+    const landscapeGroup = new THREE.Group();
+    scene.add(landscapeGroup);
+
+    // Base laboratory pedestal platform & subtle calibration grid
+    const baseGeo = new THREE.BoxGeometry(21.6, 0.3, 12.2);
+    const baseMat = new THREE.MeshStandardMaterial({
+      color: stateRef.current.isDark ? 0x111827 : 0xe2e8f0,
+      roughness: 0.75,
+      metalness: 0.15,
+    });
+    const baseMesh = new THREE.Mesh(baseGeo, baseMat);
+    baseMesh.position.set(0, -0.16, 0.6);
+    baseMesh.receiveShadow = true;
+    landscapeGroup.add(baseMesh);
+
+    const gridHelper = new THREE.GridHelper(22, 22, 0x38bdf8, 0x475569);
+    gridHelper.position.set(0, 0.005, 0.6);
+    (gridHelper.material as THREE.Material).transparent = true;
+    (gridHelper.material as THREE.Material).opacity = 0.22;
+    (gridHelper.material as THREE.Material).polygonOffset = true;
+    (gridHelper.material as THREE.Material).polygonOffsetFactor = -1;
+    landscapeGroup.add(gridHelper);
+
+    // Instanced columns for all 118 elements (box with subtle top cap)
+    const count = ELEMENTS.length;
+    const colGeo = new THREE.BoxGeometry(0.78, 1, 0.78);
+    // Translate geometry so y=0 sits flush on the pedestal!
+    colGeo.translate(0, 0.5, 0);
+    const colMat = new THREE.MeshStandardMaterial({
+      color: 0xffffff,
+      roughness: 0.32,
+      metalness: 0.25,
+    });
+    const columnsInstanced = new THREE.InstancedMesh(colGeo, colMat, count);
+    columnsInstanced.castShadow = !isSoftwareGl;
+    columnsInstanced.receiveShadow = !isSoftwareGl;
+    columnsInstanced.frustumCulled = false;
+    landscapeGroup.add(columnsInstanced);
+
+    // Selection & Hover Ring Cursor on Landscape
+    const cursorGeo = new THREE.RingGeometry(0.46, 0.56, 4);
+    cursorGeo.rotateZ(Math.PI / 4);
+    cursorGeo.rotateX(-Math.PI / 2);
+    const cursorMat = new THREE.MeshBasicMaterial({
+      color: 0x0ea5e9,
+      side: THREE.DoubleSide,
+    });
+    const selectionRing = new THREE.Mesh(cursorGeo, cursorMat);
+    selectionRing.position.y = 0.03;
+    landscapeGroup.add(selectionRing);
+
+    const currentHeights = new Float32Array(count);
+    targetHeightsRef.current.forEach((h, i) => {
+      currentHeights[i] = h;
+    });
+
+    const getElementWorldPos = (el: ChemicalElement): [number, number] => {
+      const x = (el.gridCol - 9.5) * 1.06;
+      const rowOffset = el.gridRow >= 9 ? el.gridRow - 0.5 : el.gridRow;
+      const z = (rowOffset - 5.2) * 1.06;
+      return [x, z];
+    };
+
+    // -----------------------------------------------------------------------
+    // GROUP 2: 3D Composite Atom Model
+    // -----------------------------------------------------------------------
+    const atomGroup = new THREE.Group();
+    atomGroup.visible = false;
+    scene.add(atomGroup);
+
+    // Contact shadow plane under atom
+    const shadowCanvas = document.createElement('canvas');
+    shadowCanvas.width = 128;
+    shadowCanvas.height = 128;
+    const sCtx = shadowCanvas.getContext('2d');
+    if (sCtx) {
+      const grad = sCtx.createRadialGradient(64, 64, 6, 64, 64, 60);
+      grad.addColorStop(0, 'rgba(2, 6, 23, 0.45)');
+      grad.addColorStop(1, 'rgba(2, 6, 23, 0)');
+      sCtx.fillStyle = grad;
+      sCtx.fillRect(0, 0, 128, 128);
+    }
+    const contactTex = new THREE.CanvasTexture(shadowCanvas);
+    contactTex.colorSpace = THREE.SRGBColorSpace;
+    const contactPlane = new THREE.Mesh(
+      new THREE.PlaneGeometry(11, 11),
+      new THREE.MeshBasicMaterial({
+        map: contactTex,
+        transparent: true,
+        depthWrite: false,
+      })
+    );
+    contactPlane.rotation.x = -Math.PI / 2;
+    contactPlane.position.y = -4.2;
+    atomGroup.add(contactPlane);
+
+    const atomDynamicGroup = new THREE.Group();
+    atomGroup.add(atomDynamicGroup);
+
+    interface OrbitShellAnim {
+      pivot: THREE.Group;
+      speed: number;
+    }
+    let orbitShells: OrbitShellAnim[] = [];
+    const atomDisposableGeos: THREE.BufferGeometry[] = [];
+    const atomDisposableMats: THREE.Material[] = [];
+
+    const clearAtomDynamic = () => {
+      while (atomDynamicGroup.children.length > 0) {
+        atomDynamicGroup.remove(atomDynamicGroup.children[0]);
+      }
+      atomDisposableGeos.forEach((g) => g.dispose());
+      atomDisposableMats.forEach((m) => m.dispose());
+      atomDisposableGeos.length = 0;
+      atomDisposableMats.length = 0;
+      orbitShells = [];
+    };
+
+    const buildAtomForElement = (el: ChemicalElement) => {
+      clearAtomDynamic();
+
+      // Composite Multi-Nucleon Nucleus (protons + neutrons)
+      const nucleusGroup = new THREE.Group();
+      const nucleonCount = Math.min(Math.max(el.number * 2, 1), 36);
+      const nucleonGeo = new THREE.SphereGeometry(0.18, 14, 14);
+      const protonMat = new THREE.MeshStandardMaterial({
+        color: 0x0284c7,
+        roughness: 0.28,
+        metalness: 0.45,
+      });
+      const neutronMat = new THREE.MeshStandardMaterial({
+        color: 0x94a3b8,
+        roughness: 0.58,
+        metalness: 0.15,
+      });
+      atomDisposableGeos.push(nucleonGeo);
+      atomDisposableMats.push(protonMat, neutronMat);
+
+      const goldenAngle = Math.PI * (3 - Math.sqrt(5));
+      for (let i = 0; i < nucleonCount; i++) {
+        const t = i / Math.max(nucleonCount, 1);
+        const radius = nucleonCount === 1 ? 0 : 0.42 * Math.cbrt(t);
+        const y = 1 - 2 * t;
+        const rSlice = Math.sqrt(Math.max(0, 1 - y * y));
+        const theta = goldenAngle * i;
+        const mesh = new THREE.Mesh(
+          nucleonGeo,
+          i % 2 === 0 ? protonMat : neutronMat
+        );
+        mesh.position.set(
+          Math.cos(theta) * rSlice * radius,
+          y * radius,
+          Math.sin(theta) * rSlice * radius
+        );
+        nucleusGroup.add(mesh);
+      }
+      atomDynamicGroup.add(nucleusGroup);
+
+      // Orbital Shells & Animated 3D Electrons
+      const electronGeo = new THREE.SphereGeometry(0.14, 14, 14);
+      const valenceElectronMat = new THREE.MeshStandardMaterial({
+        color: 0x38bdf8,
+        emissive: 0x0284c7,
+        emissiveIntensity: 0.9,
+        roughness: 0.2,
+        metalness: 0.3,
+      });
+      const coreElectronMat = new THREE.MeshStandardMaterial({
+        color: 0xfbbf24,
+        emissive: 0xd97706,
+        emissiveIntensity: 0.45,
+        roughness: 0.35,
+        metalness: 0.25,
+      });
+      atomDisposableGeos.push(electronGeo);
+      atomDisposableMats.push(valenceElectronMat, coreElectronMat);
+
+      const shellCount = el.shells.length;
+      el.shells.forEach((eCount, sIdx) => {
+        const isValence = sIdx === shellCount - 1;
+        const orbitRadius = 1.45 + sIdx * 0.72;
+
+        const shellTiltGroup = new THREE.Group();
+        shellTiltGroup.rotation.x = (sIdx % 3 === 0 ? 0.38 : sIdx % 3 === 1 ? -0.45 : 0.72) + sIdx * 0.14;
+        shellTiltGroup.rotation.z = (sIdx % 2 === 0 ? 1 : -1) * (0.28 + sIdx * 0.19);
+        atomDynamicGroup.add(shellTiltGroup);
+
+        const torusGeo = new THREE.TorusGeometry(orbitRadius, isValence ? 0.028 : 0.016, 10, 84);
+        const torusMat = new THREE.MeshStandardMaterial({
+          color: isValence ? 0x0ea5e9 : 0x64748b,
+          roughness: 0.4,
+          metalness: 0.5,
+          transparent: true,
+          opacity: isValence ? 0.9 : 0.5,
+        });
+        atomDisposableGeos.push(torusGeo);
+        atomDisposableMats.push(torusMat);
+
+        const ringMesh = new THREE.Mesh(torusGeo, torusMat);
+        ringMesh.rotation.x = Math.PI / 2;
+        shellTiltGroup.add(ringMesh);
+
+        const spinPivot = new THREE.Group();
+        shellTiltGroup.add(spinPivot);
+
+        for (let eIdx = 0; eIdx < eCount; eIdx++) {
+          const angle = (eIdx / eCount) * Math.PI * 2;
+          const eMesh = new THREE.Mesh(
+            electronGeo,
+            isValence ? valenceElectronMat : coreElectronMat
+          );
+          eMesh.position.set(
+            Math.cos(angle) * orbitRadius,
+            0,
+            Math.sin(angle) * orbitRadius
+          );
+          spinPivot.add(eMesh);
+        }
+
+        orbitShells.push({
+          pivot: spinPivot,
+          speed: (sIdx % 2 === 0 ? 1 : -1) * (1.5 / (1 + sIdx * 0.45)),
+        });
+      });
+    };
+
+    buildAtomForElement(selectedElement);
+    atomRebuildTriggerRef.current = () => {
+      const el = ELEMENTS.find((e) => e.number === stateRef.current.selectedNumber);
+      if (el) buildAtomForElement(el);
+    };
+
+    themeSyncRef.current = () => {
+      const nextBg = stateRef.current.isDark ? 0x0b1120 : 0xf1f5f9;
+      (scene.background as THREE.Color).setHex(nextBg);
+      if (scene.fog instanceof THREE.FogExp2) {
+        scene.fog.color.setHex(nextBg);
+      }
+      baseMat.color.setHex(stateRef.current.isDark ? 0x111827 : 0xe2e8f0);
+    };
+
+    // Raycaster for hover and click on 3D Periodic Pillars
+    const raycaster = new THREE.Raycaster();
+    const pointer = new THREE.Vector2();
+    let pointerDownPos = { x: 0, y: 0 };
+    let lastHoverTime = 0;
+
+    const updatePointer = (ev: PointerEvent) => {
+      const rect = renderer.domElement.getBoundingClientRect();
+      pointer.x = ((ev.clientX - rect.left) / rect.width) * 2 - 1;
+      pointer.y = -((ev.clientY - rect.top) / rect.height) * 2 + 1;
+    };
+
+    const onPointerDown = (ev: PointerEvent) => {
+      pointerDownPos = { x: ev.clientX, y: ev.clientY };
+    };
+
+    const onPointerMove = (ev: PointerEvent) => {
+      if (stateRef.current.mode !== 'landscape') return;
+      const now = performance.now();
+      if (now - lastHoverTime < 40) return;
+      lastHoverTime = now;
+
+      updatePointer(ev);
+      raycaster.setFromCamera(pointer, camera);
+      const hits = raycaster.intersectObject(columnsInstanced, false);
+      if (hits.length > 0 && hits[0].instanceId !== undefined) {
+        const el = ELEMENTS[hits[0].instanceId];
+        renderer.domElement.style.cursor = 'pointer';
+        setHoveredRef.current(el ?? null);
+      } else {
+        renderer.domElement.style.cursor = 'grab';
+        setHoveredRef.current(null);
+      }
+    };
+
+    const onPointerUp = (ev: PointerEvent) => {
+      if (stateRef.current.mode !== 'landscape') return;
+      const dx = ev.clientX - pointerDownPos.x;
+      const dy = ev.clientY - pointerDownPos.y;
+      if (Math.hypot(dx, dy) > 6) return; // Ignore drags
+
+      updatePointer(ev);
+      raycaster.setFromCamera(pointer, camera);
+      const hits = raycaster.intersectObject(columnsInstanced, false);
+      if (hits.length > 0 && hits[0].instanceId !== undefined) {
+        const el = ELEMENTS[hits[0].instanceId];
+        if (el) onSelectRef.current(el);
+      }
+    };
+
+    renderer.domElement.addEventListener('pointerdown', onPointerDown);
+    renderer.domElement.addEventListener('pointermove', onPointerMove);
+    renderer.domElement.addEventListener('pointerup', onPointerUp);
+
+    // ResizeObserver for crisp responsive sizing
+    const resizeObserver = new ResizeObserver((entries) => {
+      for (const entry of entries) {
+        const w = Math.max(entry.contentRect.width, 100);
+        const h = Math.max(entry.contentRect.height, 100);
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
+        renderer.setSize(w, h);
+      }
+    });
+    resizeObserver.observe(mount);
+
+    // Animation Loop with Software-WebGL GPU Fence Pacing
+    let frameId = 0;
+    let disposed = false;
+    const clock = new THREE.Clock();
+
+    function afterDraw(cb: () => void) {
+      const gl = renderer.getContext() as WebGL2RenderingContext;
+      const sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+      gl.flush();
+      const poll = () => {
+        if (disposed) {
+          if (sync) gl.deleteSync(sync);
+          return;
+        }
+        const state = sync && gl.getSyncParameter(sync, gl.SYNC_STATUS);
+        if (state === gl.UNSIGNALED) {
+          frameId = window.setTimeout(poll, 5);
+        } else {
+          if (sync) gl.deleteSync(sync);
+          frameId = window.setTimeout(cb, 80);
+        }
+      };
+      frameId = window.setTimeout(poll, 5);
+    }
+
+    function tick() {
+      if (disposed) return;
+      const delta = Math.min(clock.getDelta(), 0.05);
+      const { mode: curMode, metric: curMetric, atomPlaying: playing, selectedNumber, dimmedSet, isDark: dark } =
+        stateRef.current;
+
+      landscapeGroup.visible = curMode === 'landscape';
+      atomGroup.visible = curMode === 'atom';
+
+      // Smooth damped camera preset transitions
+      if (cameraAnimRef.current.active) {
+        _targetCamPos.copy(cameraAnimRef.current.pos);
+        _targetTargetPos.copy(cameraAnimRef.current.target);
+        camera.position.x = THREE.MathUtils.damp(camera.position.x, _targetCamPos.x, 6, delta);
+        camera.position.y = THREE.MathUtils.damp(camera.position.y, _targetCamPos.y, 6, delta);
+        camera.position.z = THREE.MathUtils.damp(camera.position.z, _targetCamPos.z, 6, delta);
+        controls.target.x = THREE.MathUtils.damp(controls.target.x, _targetTargetPos.x, 6, delta);
+        controls.target.y = THREE.MathUtils.damp(controls.target.y, _targetTargetPos.y, 6, delta);
+        controls.target.z = THREE.MathUtils.damp(controls.target.z, _targetTargetPos.z, 6, delta);
+        if (camera.position.distanceTo(_targetCamPos) < 0.04) {
+          cameraAnimRef.current.active = false;
+        }
+      }
+
+      if (curMode === 'landscape') {
+        const targets = targetHeightsRef.current;
+        for (let i = 0; i < count; i++) {
+          const el = ELEMENTS[i];
+          const isDimmed = dimmedSet?.has(el.number) ?? false;
+          const targetH = isDimmed ? 0.16 : (targets[i] ?? 0.35);
+          currentHeights[i] = THREE.MathUtils.damp(currentHeights[i], targetH, 8, delta);
+
+          const [wx, wz] = getElementWorldPos(el);
+          _dummy.position.set(wx, 0, wz);
+          _dummy.scale.set(1, currentHeights[i], 1);
+          _dummy.updateMatrix();
+          columnsInstanced.setMatrixAt(i, _dummy.matrix);
+
+          // Color calculation
+          if (el.number === selectedNumber) {
+            _color.setHex(0xfacc15); // Crisp gold highlight for selected element
+          } else if (isDimmed) {
+            _color.setHex(dark ? 0x1e293b : 0xcbd5e1);
+          } else if (curMetric === 'flat') {
+            _color.setHex(CATEGORY_HEX[el.category] ?? 0x64748b);
+          } else {
+            const ramp = METRIC_HIGHLIGHT_HEX[curMetric];
+            const ratio = THREE.MathUtils.clamp((targetH - 0.35) / 5.4, 0, 1);
+            _color.setHex(dark ? 0x1e293b : 0x94a3b8);
+            _color.lerp(new THREE.Color(ramp.high), 0.25 + ratio * 0.75);
+          }
+          columnsInstanced.setColorAt(i, _color);
+
+          if (el.number === selectedNumber) {
+            selectionRing.position.set(wx, currentHeights[i] + 0.04, wz);
+          }
+        }
+        columnsInstanced.instanceMatrix.needsUpdate = true;
+        if (columnsInstanced.instanceColor) columnsInstanced.instanceColor.needsUpdate = true;
+      } else if (playing) {
+        orbitShells.forEach((shell) => {
+          shell.pivot.rotation.y += shell.speed * delta;
+        });
+      }
+
+      controls.update();
+      renderer.render(scene, camera);
+
+      if (isSoftwareGl) afterDraw(tick);
+      else frameId = requestAnimationFrame(tick);
+    }
+
+    if (!isSoftwareGl) {
+      renderer.compile(scene, camera);
+    }
+    tick();
+
+    return () => {
+      disposed = true;
+      cancelAnimationFrame(frameId);
+      clearTimeout(frameId);
+      resizeObserver.disconnect();
+      renderer.domElement.removeEventListener('pointerdown', onPointerDown);
+      renderer.domElement.removeEventListener('pointermove', onPointerMove);
+      renderer.domElement.removeEventListener('pointerup', onPointerUp);
+      renderer.domElement.removeEventListener('webglcontextlost', handleContextLost);
+      renderer.domElement.removeEventListener('webglcontextrestored', handleContextRestored);
+      clearAtomDynamic();
+      baseGeo.dispose();
+      baseMat.dispose();
+      colGeo.dispose();
+      colMat.dispose();
+      cursorGeo.dispose();
+      cursorMat.dispose();
+      contactTex.dispose();
+      contactPlane.geometry.dispose();
+      (contactPlane.material as THREE.Material).dispose();
+      envRT.dispose();
+      controls.dispose();
+      renderer.dispose();
+      if (renderer.domElement.parentElement === mount) {
+        mount.removeChild(renderer.domElement);
+      }
+    };
+  }, []);
+
+  const activeInfoElement = hoveredEl ?? selectedElement;
+
+  const formatMetricReadout = (el: ChemicalElement): string => {
+    if (metric === 'flat') return CATEGORY_META[el.category].label;
+    if (metric === 'electronegativity') {
+      return el.electronegativity !== null ? `${el.electronegativity.toFixed(2)} Pauling` : 'No EN';
+    }
+    if (metric === 'ionizationEnergy') {
+      return el.ionizationEnergy !== null ? `${el.ionizationEnergy.toFixed(1)} kJ/mol` : '—';
+    }
+    if (metric === 'electronAffinity') {
+      return el.electronAffinity !== null ? `${el.electronAffinity.toFixed(1)} kJ/mol` : '—';
+    }
+    if (metric === 'atomicRadius') {
+      return el.atomicRadius !== null ? `${el.atomicRadius} pm` : '—';
+    }
+    return `${el.oxidationStates.length} states (${el.commonOxidationStates.map((o) => (o > 0 ? `+${o}` : o)).join(', ')})`;
+  };
+
+  return (
+    <div
+      className={`relative w-full ${heightClass} rounded-xl border border-slate-200 dark:border-slate-800 overflow-hidden bg-slate-100 dark:bg-[#0B1120] select-none`}
+    >
+      {/* Isolated WebGL Mount Container */}
+      <div ref={containerRef} className="w-full h-full cursor-grab active:cursor-grabbing" />
+
+      {/* Fallback when WebGL context is lost */}
+      {contextLost && (
+        <div className="absolute inset-0 flex flex-col items-center justify-center bg-slate-100 dark:bg-slate-900 p-6 text-center z-20">
+          <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+            3D WebGL Context Interrupted
+          </p>
+          <p className="text-xs text-slate-600 dark:text-slate-400 mt-1">
+            Switch back to 2D Table or reload to restore interactive 3D rendering.
+          </p>
+        </div>
+      )}
+
+      {/* Top-Left Minimal Spec Readout (no backdrop-blur over WebGL) */}
+      <div className="absolute top-3 left-3 z-10 pointer-events-none max-w-[320px] rounded-lg border border-slate-200/90 dark:border-slate-700/90 bg-white/92 dark:bg-slate-900/92 px-3.5 py-2.5 shadow-sm">
+        <div className="flex items-center gap-2 text-[11px] font-mono text-sky-700 dark:text-sky-400">
+          <span>
+            {mode === 'landscape'
+              ? metric === 'flat'
+                ? '3D Periodic Table · Trends Off'
+                : `3D Trend · ${TREND_METRICS[metric].shortLabel}`
+              : '3D Bohr Atomic Model'}
+          </span>
+        </div>
+        <div className="mt-0.5 text-sm font-bold text-slate-900 dark:text-slate-50 truncate">
+          {activeInfoElement.number}. {activeInfoElement.name} ({activeInfoElement.symbol})
+        </div>
+        <div className="text-xs font-mono tabular-nums text-slate-600 dark:text-slate-300">
+          {mode === 'landscape'
+            ? formatMetricReadout(activeInfoElement)
+            : `Shells: ${activeInfoElement.shells.join(' · ')} (${activeInfoElement.electronConfig})`}
+        </div>
+      </div>
+
+      {/* Collapsible Unified Bottom Control Dock */}
+      <div
+        className={`absolute left-1/2 -translate-x-1/2 z-10 transition-transform duration-200 w-[min(900px,95%)] ${
+          hudCollapsed ? 'bottom-2 translate-y-[calc(100%-34px)]' : 'bottom-3 translate-y-0'
+        }`}
+      >
+        {/* Collapse / Expand Tab */}
+        <div className="flex justify-center mb-1.5">
+          <button
+            type="button"
+            onClick={() => setHudCollapsed((c) => !c)}
+            className="inline-flex items-center gap-1 px-3 py-1 rounded-md border border-slate-200 dark:border-slate-700 bg-white/95 dark:bg-slate-900/95 text-[11px] font-semibold text-slate-700 dark:text-slate-200 shadow-xs hover:bg-slate-50 dark:hover:bg-slate-800"
+          >
+            {hudCollapsed ? (
+              <>
+                <ChevronUp className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Show 3D Controls (H)</span>
+              </>
+            ) : (
+              <>
+                <ChevronDown className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Hide 3D Controls (H)</span>
+              </>
+            )}
+          </button>
+        </div>
+
+        {/* Consolidated Bottom Dock */}
+        <div className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white/95 dark:bg-slate-900/95 p-2.5 shadow-lg space-y-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            {/* 3D Mode Switcher: Trends Landscape vs 3D Element Atom */}
+            <div
+              className="inline-flex items-center p-0.5 bg-slate-100 dark:bg-slate-800 rounded-lg"
+              role="group"
+              aria-label="3D visualization mode"
+            >
+              <button
+                type="button"
+                onClick={() => {
+                  setMode('landscape');
+                  onModeChange?.('landscape');
+                }}
+                className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs font-semibold transition-colors whitespace-nowrap ${
+                  mode === 'landscape'
+                    ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-xs'
+                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
+                }`}
+              >
+                <Layers className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>3D Trends Table</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setMode('atom');
+                  onModeChange?.('atom');
+                }}
+                className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs font-semibold transition-colors whitespace-nowrap ${
+                  mode === 'atom'
+                    ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-xs'
+                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
+                }`}
+              >
+                <Atom className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>3D Atom ({selectedElement.symbol})</span>
+              </button>
+            </div>
+
+            {/* Camera Angle Presets OR Atom Playback Controls */}
+            {mode === 'landscape' ? (
+              <div className="flex flex-wrap items-center gap-1">
+                {(
+                  [
+                    { id: 'iso', label: 'Iso' },
+                    { id: 'front', label: 'Rows' },
+                    { id: 'side', label: 'Columns' },
+                    { id: 'top', label: 'Top' },
+                  ] as const
+                ).map((cam) => (
+                  <button
+                    key={cam.id}
+                    type="button"
+                    onClick={() => triggerCameraPreset(cam.id)}
+                    className="px-2.5 py-1 rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-sky-50 dark:hover:bg-sky-950 text-[11px] font-semibold text-slate-700 dark:text-slate-200 transition-colors whitespace-nowrap"
+                  >
+                    {cam.label}
+                  </button>
+                ))}
+              </div>
+            ) : (
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setAtomPlaying((p) => !p)}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-semibold text-slate-800 dark:text-slate-100"
+                >
+                  {atomPlaying ? (
+                    <>
+                      <Pause className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span>Pause</span>
+                    </>
+                  ) : (
+                    <>
+                      <Play className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span>Play</span>
+                    </>
+                  )}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => triggerCameraPreset('iso')}
+                  title="Reset camera view"
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200"
+                >
+                  <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Reset View</span>
+                </button>
+              </div>
+            )}
+          </div>
+
+          {/* Trend Height Metric Selector when in Landscape Mode */}
+          {mode === 'landscape' && (
+            <div className="flex flex-wrap items-center gap-1.5 pt-1.5 border-t border-slate-100 dark:border-slate-800">
+              <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 mr-1">
+                Height Trend:
+              </span>
+              {(Object.keys(TREND_METRICS) as TrendPropertyKey[]).map((key) => {
+                const m = TREND_METRICS[key];
+                const active = metric === key;
+                return (
+                  <button
+                    key={key}
+                    type="button"
+                    onClick={() => setMetric(key)}
+                    className={`px-2.5 py-1 rounded-md text-[11px] font-semibold transition-colors whitespace-nowrap ${
+                      active
+                        ? 'bg-sky-600 text-white dark:bg-sky-500 dark:text-slate-950'
+                        : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
+                    }`}
+                  >
+                    {m.shortLabel}
+                  </button>
+                );
+              })}
+              <button
+                type="button"
+                onClick={() => setMetric('flat')}
+                className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-semibold transition-colors whitespace-nowrap ${
+                  metric === 'flat'
+                    ? 'bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900'
+                    : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
+                }`}
+              >
+                <EyeOff className="w-3 h-3" aria-hidden="true" />
+                Trends Off (Flat)
+              </button>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+};
