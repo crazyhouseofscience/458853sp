@@ -1,11 +1,12 @@
 import React, { useState } from 'react';
 import {
-  ArrowRight,
   Atom,
   BookOpen,
+  Moon,
   PanelLeft,
   PanelRight,
   Sparkles,
+  Sun,
 } from 'lucide-react';
 import { ELEMENTS } from '../data/elements';
 import {
@@ -20,11 +21,14 @@ import { SlideDrawer } from './SlideDrawer';
 interface HydrogenQuantumModuleProps {
   onOpenSpectraForElement: (el: ChemicalElement) => void;
   onInspectElementInTable: (el: ChemicalElement) => void;
+  isDark: boolean;
+  onToggleTheme: () => void;
 }
 
 export const HydrogenQuantumModule: React.FC<HydrogenQuantumModuleProps> = ({
   onOpenSpectraForElement,
-  onInspectElementInTable,
+  isDark,
+  onToggleTheme,
 }) => {
   const [selectedModel, setSelectedModel] = useState<AtomicModelId>('bohr');
   const [leftOpen, setLeftOpen] = useState(false);
@@ -34,14 +38,14 @@ export const HydrogenQuantumModule: React.FC<HydrogenQuantumModuleProps> = ({
   const hydrogen = ELEMENTS[0];
 
   return (
-    <div className="h-full w-full relative overflow-hidden flex flex-col gap-2 p-2.5 sm:p-3">
-      {/* Slim Toolbar Strip (reclaims vertical space without nested card clutter) */}
+    <div className="h-full w-full relative overflow-hidden flex flex-col gap-1.5 px-2.5 py-1.5 sm:px-3.5 sm:py-2">
+      {/* Slim Toolbar Strip */}
       <header className="shrink-0 flex flex-wrap items-center justify-between gap-2 px-0.5">
-        <div className="flex items-center gap-2.5 min-w-0">
+        <div className="flex items-center gap-2 min-w-0">
           <button
             type="button"
             onClick={() => setLeftOpen((o) => !o)}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#152036] hover:bg-sky-50 dark:hover:bg-[#1C2A45] text-xs font-semibold text-slate-800 dark:text-slate-100 transition-colors whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#152036] hover:bg-sky-50 dark:hover:bg-[#1C2A45] text-xs font-semibold text-slate-800 dark:text-slate-100 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
             <PanelLeft className="w-3.5 h-3.5 text-sky-600 dark:text-sky-400" aria-hidden="true" />
             <span>Formulas &amp; Rules</span>
@@ -61,7 +65,7 @@ export const HydrogenQuantumModule: React.FC<HydrogenQuantumModuleProps> = ({
           <button
             type="button"
             onClick={() => onOpenSpectraForElement(hydrogen)}
-            className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#152036] hover:bg-sky-50 dark:hover:bg-[#1C2A45] text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors whitespace-nowrap"
+            className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#152036] hover:bg-sky-50 dark:hover:bg-[#1C2A45] text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors whitespace-nowrap cursor-pointer"
           >
             <Sparkles className="w-3.5 h-3.5 text-sky-600 dark:text-sky-400" aria-hidden="true" />
             <span>Spectrometer</span>
@@ -70,10 +74,29 @@ export const HydrogenQuantumModule: React.FC<HydrogenQuantumModuleProps> = ({
           <button
             type="button"
             onClick={() => setRightOpen((o) => !o)}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#152036] hover:bg-sky-50 dark:hover:bg-[#1C2A45] text-xs font-semibold text-slate-800 dark:text-slate-100 transition-colors whitespace-nowrap"
+            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#152036] hover:bg-sky-50 dark:hover:bg-[#1C2A45] text-xs font-semibold text-slate-800 dark:text-slate-100 transition-colors whitespace-nowrap cursor-pointer"
           >
             <span>Models &amp; Transitions</span>
             <PanelRight className="w-3.5 h-3.5 text-sky-600 dark:text-sky-400" aria-hidden="true" />
+          </button>
+
+          <button
+            type="button"
+            onClick={onToggleTheme}
+            aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#152036] hover:bg-slate-50 dark:hover:bg-[#1C2A45] text-xs font-semibold text-slate-800 dark:text-slate-100 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            {isDark ? (
+              <>
+                <Sun className="w-3.5 h-3.5 text-amber-400" aria-hidden="true" />
+                <span className="hidden sm:inline">Light</span>
+              </>
+            ) : (
+              <>
+                <Moon className="w-3.5 h-3.5 text-slate-600" aria-hidden="true" />
+                <span className="hidden sm:inline">Dark</span>
+              </>
+            )}
           </button>
         </div>
       </header>

@@ -5,11 +5,15 @@ import {
   CheckCircle2,
   Download,
   Flame,
+  HelpCircle,
+  Lightbulb,
   Pause,
   Play,
   Radio,
   RotateCcw,
   Sparkles,
+  Thermometer,
+  X,
   Zap,
 } from 'lucide-react';
 import {
@@ -18,12 +22,14 @@ import {
   buildRelaxationSteps,
   C_NM_THZ,
   computeHydrogenTransition,
+  ENERGY_SOURCE_OPTIONS,
   HC_EV_NM,
   HYDROGEN_LEVELS,
   hydrogenLevelEnergy,
   HydrogenTransition,
   IncidentLightMode,
   matchHydrogenAbsorption,
+  matchHydrogenCollision,
   MONOCHROMATIC_PRESETS,
   photonDisplayColor,
 } from '../data/hydrogenQuantum';
@@ -39,19 +45,23 @@ type SimStage =
   | 'bounced'
   | 'ionized';
 type MobileTab = 'chamber' | 'levels';
+type ThermalRegime = 'room' | 'plasma';
 
 interface ActivePulse {
   id: number;
   lightMode: IncidentLightMode;
+  deliveryKind: 'photon' | 'electron' | 'thermal';
   wavelengthNm: number;
   energyEv: number;
   frequencyThz: number;
+  leftoverEv?: number;
   startN: number;
   targetN: number | null;
   relaxSteps: HydrogenTransition[];
   outcome: 'absorb' | 'miss' | 'ionize' | 'classical-bounce' | 'classical-smear' | 'classical-collapse';
   headline: string;
   message: string;
+  hint: string;
 }
 
 interface EmittedLineEntry {
@@ -68,16 +78,52 @@ interface HydrogenQuantumLabProps {
 const UV_POOL = [102.57, 121.57, 97.25, 94.97];
 const VIS_POOL = [656.47, 486.27, 434.17, 532.0];
 const WHITE_POOL = [102.57, 656.47, 121.57, 486.27, 97.25, 434.17, 94.97, 532.0];
+const IR_POOL = [1875.62, 1282.17, 1450.0];
+const IONIZING_POOL = [85.0, 72.0, 62.0];
+const ELECTRIC_EV_POOL = [10.8, 12.2, 12.9, 13.2];
+const PLASMA_EV_POOL = [10.6, 12.3, 12.85, 13.15];
 
-// Tightly proportioned energy rungs inside 460x192 SVG so n=1..5 & ∞ fill the diagram without dead space
+// Tightly proportioned energy rungs inside 460x176 SVG so n=1..5 & ∞ fill the card vertically
 const LEVEL_Y: Record<number, number> = {
-  1: 174,
-  2: 118,
-  3: 84,
-  4: 58,
-  5: 35,
+  1: 162,
+  2: 108,
+  3: 76,
+  4: 51,
+  5: 30,
 };
-const IONIZED_Y = 14;
+const IONIZED_Y = 11;
+
+/**
+ * Piecewise slider mapping (0..1000 -> 60..1950 nm) so the UV Lyman & Visible Balmer
+ * regions have fine control while still reaching Infrared Paschen lines.
+ */
+function sliderPosToNm(pos: number): number {
+  const clamped = Math.max(0, Math.min(1000, pos));
+  if (clamped <= 360) {
+    return 60 + (clamped / 360) * (150 - 60);
+  }
+  if (clamped <= 800) {
+    return 150 + ((clamped - 360) / 440) * (720 - 150);
+  }
+  return 720 + ((clamped - 800) / 200) * (1950 - 720);
+}
+
+function nmToSliderPos(nm: number): number {
+  if (nm <= 150) {
+    return Math.round(((Math.max(60, nm) - 60) / (150 - 60)) * 360);
+  }
+  if (nm <= 720) {
+    return Math.round(360 + ((nm - 150) / (720 - 150)) * 440);
+  }
+  return Math.round(800 + ((Math.min(1950, nm) - 720) / (1950 - 720)) * 200);
+}
+
+function bandLabelForNm(nm: number): string {
+  if (nm < 91.18) return 'EUV';
+  if (nm < 380) return 'UV';
+  if (nm <= 780) return 'Vis';
+  return 'IR';
+}
 
 function buildDeBroglieWavePath(cx: number, cy: number, radius: number, n: number, phase: number): string {
   const segments = 150;
@@ -111,11 +157,18 @@ export const HydrogenQuantumLab: React.FC<HydrogenQuantumLabProps> = ({
 }) => {
   const [lightMode, setLightMode] = useState<IncidentLightMode>('uv');
   const [monoNm, setMonoNm] = useState<number>(102.57);
-  const [initialN, setInitialN] = useState<1 | 2>(1);
+  const [electricEvChoice, setElectricEvChoice] = useState<number | 'auto'>('auto');
+  const [thermalRegime, setThermalRegime] = useState<ThermalRegime>('room');
+  const [initialN, setInitialN] = useState<1 | 2 | 3>(1);
   const [relaxMode, setRelaxMode] = useState<'cascade' | 'direct'>('cascade');
   const [slowMotion, setSlowMotion] = useState<boolean>(false);
   const [autoBeam, setAutoBeam] = useState<boolean>(false);
+  const [hintPinned, setHintPinned] = useState<boolean>(false);
+  const [hintHover, setHintHover] = useState<boolean>(false);
   const [mobileTab, setMobileTab] = useState<MobileTab>('chamber');
+  const [tablePageSize, setTablePageSize] = useState<number>(() =>
+    typeof window !== 'undefined' && window.innerHeight >= 860 ? 6 : 5
+  );
 
   // Animation state
   const [stage, setStage] = useState<SimStage>('idle');
@@ -126,9 +179,7 @@ export const HydrogenQuantumLab: React.FC<HydrogenQuantumLabProps> = ({
   const [activePulse, setActivePulse] = useState<ActivePulse | null>(null);
   const [emittedLog, setEmittedLog] = useState<EmittedLineEntry[]>([]);
   const [tablePage, setTablePage] = useState<number>(0);
-  const [uvSweepIdx, setUvSweepIdx] = useState<number>(0);
-  const [visSweepIdx, setVisSweepIdx] = useState<number>(0);
-  const [whiteSweepIdx, setWhiteSweepIdx] = useState<number>(0);
+  const [sweepIdx, setSweepIdx] = useState<number>(0);
   const [orbitAngle, setOrbitAngle] = useState<number>(0);
 
   const pulseCounterRef = useRef(0);
@@ -139,23 +190,78 @@ export const HydrogenQuantumLab: React.FC<HydrogenQuantumLabProps> = ({
     [selectedModel]
   );
 
-  // Deterministic preview of the exact photon loaded for the next Fire click
-  const queuedPhoton = useMemo(() => {
+  const energySpec = useMemo(
+    () => ENERGY_SOURCE_OPTIONS.find((opt) => opt.id === lightMode) ?? ENERGY_SOURCE_OPTIONS[0],
+    [lightMode]
+  );
+
+  useEffect(() => {
+    const onResize = () => {
+      setTablePageSize(window.innerHeight >= 860 ? 6 : 5);
+    };
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
+
+  // Deterministic preview of the exact photon / particle energy loaded for the next shot
+  const queuedPacket = useMemo(() => {
+    if (lightMode === 'electric') {
+      const ev =
+        electricEvChoice === 'auto'
+          ? ELECTRIC_EV_POOL[sweepIdx % ELECTRIC_EV_POOL.length]
+          : electricEvChoice;
+      return {
+        deliveryKind: 'electron' as const,
+        nm: HC_EV_NM / ev,
+        ev,
+        thz: 0,
+        badge: 'e⁻ Beam',
+        primaryLabel: `${ev.toFixed(2)} eV`,
+        subLabel: 'e⁻ Collision',
+      };
+    }
+
+    if (lightMode === 'thermal') {
+      const ev =
+        thermalRegime === 'room'
+          ? 0.04
+          : PLASMA_EV_POOL[sweepIdx % PLASMA_EV_POOL.length];
+      return {
+        deliveryKind: 'thermal' as const,
+        nm: HC_EV_NM / ev,
+        ev,
+        thz: 0,
+        badge: thermalRegime === 'room' ? '300 K' : '28,000 K',
+        primaryLabel: thermalRegime === 'room' ? '300 K' : '28,000 K',
+        subLabel: `${ev.toFixed(2)} eV Heat`,
+      };
+    }
+
     const nm =
       lightMode === 'monochromatic'
         ? monoNm
         : lightMode === 'uv'
-          ? UV_POOL[uvSweepIdx % UV_POOL.length]
+          ? UV_POOL[sweepIdx % UV_POOL.length]
           : lightMode === 'white'
-            ? WHITE_POOL[whiteSweepIdx % WHITE_POOL.length]
-            : VIS_POOL[visSweepIdx % VIS_POOL.length];
+            ? WHITE_POOL[sweepIdx % WHITE_POOL.length]
+            : lightMode === 'ir'
+              ? IR_POOL[sweepIdx % IR_POOL.length]
+              : lightMode === 'ionizing'
+                ? IONIZING_POOL[sweepIdx % IONIZING_POOL.length]
+                : VIS_POOL[sweepIdx % VIS_POOL.length];
+
+    const ev = HC_EV_NM / nm;
+    const band = bandLabelForNm(nm);
     return {
+      deliveryKind: 'photon' as const,
       nm,
-      ev: HC_EV_NM / nm,
+      ev,
       thz: C_NM_THZ / nm,
-      band: nm < 380 ? 'UV' : nm <= 780 ? 'Vis' : 'IR',
+      badge: band,
+      primaryLabel: nm >= 1000 ? `${nm.toFixed(0)} nm` : `${nm.toFixed(1)} nm`,
+      subLabel: `${ev.toFixed(2)} eV · ${band}`,
     };
-  }, [lightMode, monoNm, uvSweepIdx, visSweepIdx, whiteSweepIdx]);
+  }, [lightMode, monoNm, electricEvChoice, thermalRegime, sweepIdx]);
 
   // Reset electron to baseline when idle & initialN changes
   useEffect(() => {
@@ -232,27 +338,56 @@ export const HydrogenQuantumLab: React.FC<HydrogenQuantumLabProps> = ({
   }, [emittedLog]);
 
   const firePhoton = useCallback(
-    (overrideNm?: number, overrideInitialN?: 1 | 2, overrideMode?: IncidentLightMode) => {
+    (overrideNm?: number, overrideInitialN?: 1 | 2 | 3, overrideMode?: IncidentLightMode) => {
       const startLevel = overrideInitialN ?? initialN;
       const effectiveMode = overrideMode ?? (overrideNm !== undefined ? 'monochromatic' : lightMode);
 
-      let chosen: { nm: number; ev: number; thz: number };
+      let deliveryKind: 'photon' | 'electron' | 'thermal' = 'photon';
+      let chosenEv = 0;
+      let chosenNm = 0;
+      let chosenThz = 0;
+
       if (overrideNm !== undefined) {
-        chosen = { nm: overrideNm, ev: HC_EV_NM / overrideNm, thz: C_NM_THZ / overrideNm };
-      } else if (effectiveMode === 'monochromatic') {
-        chosen = { nm: monoNm, ev: HC_EV_NM / monoNm, thz: C_NM_THZ / monoNm };
-      } else if (effectiveMode === 'uv') {
-        const nm = UV_POOL[uvSweepIdx % UV_POOL.length];
-        setUvSweepIdx((i) => i + 1);
-        chosen = { nm, ev: HC_EV_NM / nm, thz: C_NM_THZ / nm };
-      } else if (effectiveMode === 'white') {
-        const nm = WHITE_POOL[whiteSweepIdx % WHITE_POOL.length];
-        setWhiteSweepIdx((i) => i + 1);
-        chosen = { nm, ev: HC_EV_NM / nm, thz: C_NM_THZ / nm };
+        chosenNm = overrideNm;
+        chosenEv = HC_EV_NM / overrideNm;
+        chosenThz = C_NM_THZ / overrideNm;
+      } else if (effectiveMode === 'electric') {
+        deliveryKind = 'electron';
+        chosenEv =
+          electricEvChoice === 'auto'
+            ? ELECTRIC_EV_POOL[sweepIdx % ELECTRIC_EV_POOL.length]
+            : electricEvChoice;
+        chosenNm = HC_EV_NM / chosenEv;
+        setSweepIdx((i) => i + 1);
+      } else if (effectiveMode === 'thermal') {
+        deliveryKind = 'thermal';
+        chosenEv =
+          thermalRegime === 'room'
+            ? 0.04
+            : PLASMA_EV_POOL[sweepIdx % PLASMA_EV_POOL.length];
+        chosenNm = HC_EV_NM / chosenEv;
+        if (thermalRegime === 'plasma') setSweepIdx((i) => i + 1);
       } else {
-        const nm = VIS_POOL[visSweepIdx % VIS_POOL.length];
-        setVisSweepIdx((i) => i + 1);
-        chosen = { nm, ev: HC_EV_NM / nm, thz: C_NM_THZ / nm };
+        if (effectiveMode === 'monochromatic') {
+          chosenNm = monoNm;
+        } else if (effectiveMode === 'uv') {
+          chosenNm = UV_POOL[sweepIdx % UV_POOL.length];
+          setSweepIdx((i) => i + 1);
+        } else if (effectiveMode === 'white') {
+          chosenNm = WHITE_POOL[sweepIdx % WHITE_POOL.length];
+          setSweepIdx((i) => i + 1);
+        } else if (effectiveMode === 'ir') {
+          chosenNm = IR_POOL[sweepIdx % IR_POOL.length];
+          setSweepIdx((i) => i + 1);
+        } else if (effectiveMode === 'ionizing') {
+          chosenNm = IONIZING_POOL[sweepIdx % IONIZING_POOL.length];
+          setSweepIdx((i) => i + 1);
+        } else {
+          chosenNm = VIS_POOL[sweepIdx % VIS_POOL.length];
+          setSweepIdx((i) => i + 1);
+        }
+        chosenEv = HC_EV_NM / chosenNm;
+        chosenThz = C_NM_THZ / chosenNm;
       }
 
       pulseCounterRef.current += 1;
@@ -266,15 +401,17 @@ export const HydrogenQuantumLab: React.FC<HydrogenQuantumLabProps> = ({
         setActivePulse({
           id,
           lightMode: effectiveMode,
-          wavelengthNm: chosen.nm,
-          energyEv: chosen.ev,
-          frequencyThz: chosen.thz,
+          deliveryKind,
+          wavelengthNm: chosenNm,
+          energyEv: chosenEv,
+          frequencyThz: chosenThz,
           startN: startLevel,
           targetN: null,
           relaxSteps: [],
           outcome: 'classical-bounce',
           headline: 'Elastic Bounce (No Absorption)',
-          message: `Democritus's solid atomos has no electrons or energy levels—the ${chosen.ev.toFixed(2)} eV photon reflects elastically with zero spectral lines.`,
+          message: `Democritus's solid atomos has no electrons or energy levels—the ${chosenEv.toFixed(2)} eV input reflects elastically with zero spectral lines.`,
+          hint: 'Switch to Bohr, de Broglie, or Quantum to see quantized electron shells.',
         });
         setStage('incoming');
         setPulseProgress(0);
@@ -285,15 +422,17 @@ export const HydrogenQuantumLab: React.FC<HydrogenQuantumLabProps> = ({
         setActivePulse({
           id,
           lightMode: effectiveMode,
-          wavelengthNm: chosen.nm,
-          energyEv: chosen.ev,
-          frequencyThz: chosen.thz,
+          deliveryKind,
+          wavelengthNm: chosenNm,
+          energyEv: chosenEv,
+          frequencyThz: chosenThz,
           startN: startLevel,
           targetN: null,
           relaxSteps: [],
           outcome: 'classical-smear',
           headline: 'Classical Oscillation (No Quantized Jumps)',
           message: `Embedded negative (−) electrons shake inside the assumed positive space—predicting a continuous smear rather than Hydrogen's sharp lines.`,
+          hint: 'Rutherford discovered the dense nucleus in 1911, and Bohr quantized the orbits in 1913.',
         });
         setStage('incoming');
         setPulseProgress(0);
@@ -304,36 +443,120 @@ export const HydrogenQuantumLab: React.FC<HydrogenQuantumLabProps> = ({
         setActivePulse({
           id,
           lightMode: effectiveMode,
-          wavelengthNm: chosen.nm,
-          energyEv: chosen.ev,
-          frequencyThz: chosen.thz,
+          deliveryKind,
+          wavelengthNm: chosenNm,
+          energyEv: chosenEv,
+          frequencyThz: chosenThz,
           startN: startLevel,
           targetN: null,
           relaxSteps: [],
           outcome: 'classical-collapse',
           headline: 'Classical Orbit Instability',
-          message: `Rutherford's unconstrained orbiting electron lacks quantized shells—classical physics predicts continuous energy radiation and inward spiral collapse.`,
+          message: `Rutherford's unconstrained orbiting electron lacks quantized shells—classical physics predicts continuous radiation and inward spiral collapse.`,
+          hint: 'Select Bohr or de Broglie to see why electrons only stay on stable quantized shells.',
         });
         setStage('incoming');
         setPulseProgress(0);
         return;
       }
 
-      const match = matchHydrogenAbsorption(startLevel, chosen.ev);
+      // Non-photon kinetic/thermal collision branch (Electric e⁻ or Thermal Heat)
+      if (deliveryKind === 'electron' || deliveryKind === 'thermal') {
+        const collision = matchHydrogenCollision(startLevel, chosenEv);
+
+        if (collision.type === 'ionize') {
+          setActivePulse({
+            id,
+            lightMode: effectiveMode,
+            deliveryKind,
+            wavelengthNm: chosenNm,
+            energyEv: chosenEv,
+            frequencyThz: 0,
+            leftoverEv: collision.leftoverEv,
+            startN: startLevel,
+            targetN: null,
+            relaxSteps: [],
+            outcome: 'ionize',
+            headline: `Collisional Ionization: H → H⁺ + e⁻`,
+            message: `${deliveryKind === 'electron' ? 'Incoming electron' : 'Thermal collision'} (${chosenEv.toFixed(2)} eV) exceeds n=${startLevel} binding energy (${Math.abs(hydrogenLevelEnergy(startLevel)).toFixed(2)} eV), knocking the electron free.`,
+            hint: 'Notice that higher shells (n=2, n=3) are much easier to ionize than ground state n=1.',
+          });
+          setStage('incoming');
+          setPulseProgress(0);
+          return;
+        }
+
+        if (collision.type === 'excite') {
+          const steps = buildRelaxationSteps(collision.targetN, startLevel, relaxMode);
+          const t = collision.transition;
+          const emitSummary = steps
+            .map((s) => `${s.wavelengthNm >= 1000 ? s.wavelengthNm.toFixed(0) : s.wavelengthNm.toFixed(1)} nm (${s.deltaEv.toFixed(2)} eV ${s.band})`)
+            .join(' + ');
+          setActivePulse({
+            id,
+            lightMode: effectiveMode,
+            deliveryKind,
+            wavelengthNm: t.wavelengthNm,
+            energyEv: chosenEv,
+            frequencyThz: t.frequencyThz,
+            leftoverEv: collision.leftoverEv,
+            startN: startLevel,
+            targetN: collision.targetN,
+            relaxSteps: steps,
+            outcome: 'absorb',
+            headline: `Collision Jump n=${startLevel} → n=${collision.targetN} (Leftover ${collision.leftoverEv.toFixed(2)} eV)`,
+            message: `${deliveryKind === 'electron' ? 'Colliding e⁻' : 'Hot 28,000 K impact'} transfers ΔE = ${t.deltaEv.toFixed(2)} eV and keeps ${collision.leftoverEv.toFixed(2)} eV. Electron releases: ${emitSummary}.`,
+            hint: `Unlike photons, colliding particles do not need an exact energy match—any K ≥ ΔE works!`,
+          });
+          setStage('incoming');
+          setPulseProgress(0);
+          return;
+        }
+
+        setActivePulse({
+          id,
+          lightMode: effectiveMode,
+          deliveryKind,
+          wavelengthNm: chosenNm,
+          energyEv: chosenEv,
+          frequencyThz: 0,
+          startN: startLevel,
+          targetN: null,
+          relaxSteps: [],
+          outcome: 'miss',
+          headline: `Elastic Collision (K < ${collision.minRequiredEv.toFixed(2)} eV needed)`,
+          message:
+            effectiveMode === 'thermal' && thermalRegime === 'room'
+              ? `Room temperature (300 K) averages only 0.04 eV—far below the ${collision.minRequiredEv.toFixed(2)} eV needed to reach n=${startLevel + 1}.`
+              : `Incoming ${chosenEv.toFixed(2)} eV is below the minimum ${collision.minRequiredEv.toFixed(2)} eV gap from n=${startLevel}→${startLevel + 1}, so no excitation occurs.`,
+          hint:
+            effectiveMode === 'thermal' && thermalRegime === 'room'
+              ? 'This is why room-temperature H₂ gas is dark! Switch to 28,000 K Plasma to excite emission lines.'
+              : `Raise the electron beam energy above ${collision.minRequiredEv.toFixed(2)} eV to cross the first quantum gap.`,
+        });
+        setStage('incoming');
+        setPulseProgress(0);
+        return;
+      }
+
+      // Photon absorption branch
+      const match = matchHydrogenAbsorption(startLevel, chosenEv);
 
       if (match.type === 'ionize') {
         setActivePulse({
           id,
           lightMode: effectiveMode,
-          wavelengthNm: chosen.nm,
-          energyEv: chosen.ev,
-          frequencyThz: chosen.thz,
+          deliveryKind: 'photon',
+          wavelengthNm: chosenNm,
+          energyEv: chosenEv,
+          frequencyThz: chosenThz,
           startN: startLevel,
           targetN: null,
           relaxSteps: [],
           outcome: 'ionize',
-          headline: 'Ionization: H → H⁺ + e⁻',
-          message: `Photon energy (${chosen.ev.toFixed(2)} eV at ${chosen.nm.toFixed(1)} nm) exceeds the ${Math.abs(hydrogenLevelEnergy(startLevel)).toFixed(2)} eV binding energy of n=${startLevel}, ejecting the electron.`,
+          headline: 'Photoionization: H + hν → H⁺ + e⁻',
+          message: `Photon energy (${chosenEv.toFixed(2)} eV at ${chosenNm.toFixed(1)} nm) exceeds the ${Math.abs(hydrogenLevelEnergy(startLevel)).toFixed(2)} eV binding energy of n=${startLevel}, ejecting the electron.`,
+          hint: 'Any photon above the ionization energy frees the electron into the continuum (no discrete line emitted).',
         });
         setStage('incoming');
         setPulseProgress(0);
@@ -344,11 +567,12 @@ export const HydrogenQuantumLab: React.FC<HydrogenQuantumLabProps> = ({
         const steps = buildRelaxationSteps(match.targetN, startLevel, relaxMode);
         const t = match.transition;
         const emitSummary = steps
-          .map((s) => `${s.wavelengthNm.toFixed(1)} nm (${s.deltaEv.toFixed(2)} eV ${s.band})`)
+          .map((s) => `${s.wavelengthNm >= 1000 ? s.wavelengthNm.toFixed(0) : s.wavelengthNm.toFixed(1)} nm (${s.deltaEv.toFixed(2)} eV ${s.band})`)
           .join(' + ');
         setActivePulse({
           id,
           lightMode: effectiveMode,
+          deliveryKind: 'photon',
           wavelengthNm: t.wavelengthNm,
           energyEv: t.deltaEv,
           frequencyThz: t.frequencyThz,
@@ -356,39 +580,53 @@ export const HydrogenQuantumLab: React.FC<HydrogenQuantumLabProps> = ({
           targetN: match.targetN,
           relaxSteps: steps,
           outcome: 'absorb',
-          headline: `Quantized Jump n=${startLevel} → n=${match.targetN}`,
-          message: `Absorbed exact ΔE = ${t.deltaEv.toFixed(2)} eV (${t.wavelengthNm.toFixed(1)} nm). Electron jumps up, then releases: ${emitSummary}.`,
+          headline: `Quantized Photon Jump n=${startLevel} → n=${match.targetN}`,
+          message: `Absorbed exact ΔE = ${t.deltaEv.toFixed(2)} eV (${t.wavelengthNm >= 1000 ? t.wavelengthNm.toFixed(0) : t.wavelengthNm.toFixed(1)} nm). Electron drops back and releases: ${emitSummary}.`,
+          hint:
+            steps.length > 1
+              ? 'Cascade return split the energy down through n=2, creating a visible Balmer photon plus UV!'
+              : 'Direct return emitted one photon with the exact same wavelength that was absorbed.',
         });
         setStage('incoming');
         setPulseProgress(0);
         return;
       }
 
-      const hintText =
-        startLevel === 1 && chosen.ev < 5
-          ? `Visible light (${chosen.ev.toFixed(2)} eV / ${chosen.nm.toFixed(0)} nm) cannot bridge the 10.20 eV gap from n=1→2. Ground-state Hydrogen is transparent to visible light!`
-          : `Non-resonant photon (${chosen.ev.toFixed(2)} eV / ${chosen.nm.toFixed(1)} nm) does not match any allowed ΔE from n=${startLevel} (nearest n=${match.nearestTargetN} needs ${match.nearestGapEv.toFixed(2)} eV). Passes straight through.`;
+      const isVisMissFromGround = startLevel === 1 && chosenEv >= 1.6 && chosenEv < 4.5;
+      const isIrMiss = chosenEv < 1.5;
+
+      const hintText = isVisMissFromGround
+        ? `Visible light (${chosenEv.toFixed(2)} eV / ${chosenNm.toFixed(0)} nm) cannot bridge the 10.20 eV gap from n=1→2. Ground-state Hydrogen is transparent to visible light!`
+        : isIrMiss
+          ? `Infrared photon (${chosenEv.toFixed(2)} eV / ${chosenNm.toFixed(0)} nm) is too weak for n=${startLevel} (needs ${match.nearestGapEv.toFixed(2)} eV to reach n=${match.nearestTargetN}).`
+          : `Non-resonant photon (${chosenEv.toFixed(2)} eV / ${chosenNm.toFixed(1)} nm) misses every allowed ΔE from n=${startLevel} (nearest n=${match.nearestTargetN} needs ${match.nearestGapEv.toFixed(2)} eV).`;
 
       setActivePulse({
         id,
         lightMode: effectiveMode,
-        wavelengthNm: chosen.nm,
-        energyEv: chosen.ev,
-        frequencyThz: chosen.thz,
+        deliveryKind: 'photon',
+        wavelengthNm: chosenNm,
+        energyEv: chosenEv,
+        frequencyThz: chosenThz,
         startN: startLevel,
         targetN: null,
         relaxSteps: [],
         outcome: 'miss',
         headline: 'Transmitted Unabsorbed (ΔE Mismatch)',
         message: hintText,
+        hint: isVisMissFromGround
+          ? 'Try clicking "Try n=2 Excited", or switch Energy to UV Photons or Electric e⁻!'
+          : isIrMiss && startLevel < 3
+            ? 'Switch Start Electron to n=3 to excite Paschen infrared transitions!'
+            : 'Photons must match ΔE = E_upper − E_lower almost exactly, or the atom ignores them.',
       });
       setStage('incoming');
       setPulseProgress(0);
     },
-    [initialN, lightMode, monoNm, uvSweepIdx, visSweepIdx, whiteSweepIdx, selectedModel, relaxMode]
+    [initialN, lightMode, monoNm, electricEvChoice, thermalRegime, sweepIdx, selectedModel, relaxMode]
   );
 
-  // Spacebar fires a single photon when focus is outside inputs/buttons
+  // Spacebar fires a single pulse when focus is outside inputs/buttons
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
@@ -403,21 +641,21 @@ export const HydrogenQuantumLab: React.FC<HydrogenQuantumLabProps> = ({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [firePhoton]);
 
-  // Multi-phase animation driver with smooth jump interpolation & optional Slow-Mo
+  // Multi-phase animation driver with smooth discrete jumps & optional Slow-Mo
   useEffect(() => {
     if (stage === 'idle') return;
 
     const speedFactor = slowMotion ? 1.85 : 1.0;
     const baseMs =
       stage === 'incoming'
-        ? 820
+        ? 780
         : stage === 'jumping'
           ? 520
           : stage === 'excited'
-            ? 820
+            ? 800
             : stage === 'emitting'
-              ? 900
-              : 880;
+              ? 880
+              : 860;
 
     const stageDurationMs = baseMs * speedFactor;
     const start = performance.now();
@@ -494,12 +732,12 @@ export const HydrogenQuantumLab: React.FC<HydrogenQuantumLabProps> = ({
     return () => cancelAnimationFrame(rafId);
   }, [stage, emitStepIdx, activePulse, initialN, slowMotion, recordEmittedStep]);
 
-  // Auto-stream timer: fires next queued photon shortly after previous cycle completes
+  // Auto-stream timer
   useEffect(() => {
     if (!autoBeam || stage !== 'idle') return;
     const timer = window.setTimeout(() => {
       firePhoton();
-    }, 360);
+    }, 340);
     return () => window.clearTimeout(timer);
   }, [autoBeam, stage, firePhoton]);
 
@@ -508,31 +746,38 @@ export const HydrogenQuantumLab: React.FC<HydrogenQuantumLabProps> = ({
 
   const lastTransition = emittedLog[0]?.transition ?? null;
 
-  // Enlarged Atom Geometry inside 470x282 Chamber SVG (n=5 fills ~85% of vertical stage)
-  const cx = 278;
-  const cy = 136;
-  const radiusForN = (n: number) => 24 + (n - 1) * 24;
+  // Enlarged Atom Geometry inside 430x280 Chamber SVG so shells fill the frame cleanly
+  const cx = 264;
+  const cy = 132;
+  const radiusForN = (n: number) => 23 + (n - 1) * 25.5;
 
-  // Discrete quantized shell radius — electrons only occupy allowed shells n = 1, 2, 3...
-  // never orbiting in the forbidden region between rings.
+  // Discrete quantized shell radius — electrons only occupy allowed shells n = 1..5
   const electronR = radiusForN(currentN);
   const fromR = radiusForN(fromN);
   const electronX = cx + electronR * Math.cos(orbitAngle);
   const electronY = cy + electronR * Math.sin(orbitAngle);
 
   const incidentWaveColor =
-    activePulse?.lightMode === 'white' && stage === 'incoming'
-      ? '#F8FAFC'
-      : activePulse?.lightMode === 'visible' && stage === 'incoming'
-        ? '#FDE047'
-        : activePulse && stage !== 'idle'
-          ? photonDisplayColor(activePulse.wavelengthNm)
-          : lightMode === 'white'
-            ? '#F8FAFC'
-            : photonDisplayColor(queuedPhoton.nm);
+    activePulse?.deliveryKind === 'electron'
+      ? '#38BDF8'
+      : activePulse?.deliveryKind === 'thermal'
+        ? '#F59E0B'
+        : activePulse?.lightMode === 'white' && stage === 'incoming'
+          ? '#F8FAFC'
+          : activePulse?.lightMode === 'visible' && stage === 'incoming'
+            ? '#FDE047'
+            : activePulse && stage !== 'idle'
+              ? photonDisplayColor(activePulse.wavelengthNm)
+              : lightMode === 'electric'
+                ? '#38BDF8'
+                : lightMode === 'thermal'
+                  ? '#F59E0B'
+                  : lightMode === 'white'
+                    ? '#F8FAFC'
+                    : photonDisplayColor(queuedPacket.nm);
 
-  const incomingX = 98 + pulseProgress * (cx - 114);
-  const transmittedX = cx + pulseProgress * 175;
+  const incomingX = 100 + pulseProgress * (cx - 118);
+  const transmittedX = cx + pulseProgress * 114;
   const photonWavePath = useMemo(() => buildPhotonWavePath(38, 2.5, 7), []);
 
   const activePhaseStep =
@@ -546,7 +791,6 @@ export const HydrogenQuantumLab: React.FC<HydrogenQuantumLabProps> = ({
             ? 2
             : 0;
 
-  const tablePageSize = 4;
   const totalTablePages = Math.max(1, Math.ceil(emittedLog.length / tablePageSize));
   const safeTablePage = Math.min(tablePage, totalTablePages - 1);
   const pagedEmittedLog = emittedLog.slice(
@@ -554,8 +798,15 @@ export const HydrogenQuantumLab: React.FC<HydrogenQuantumLabProps> = ({
     (safeTablePage + 1) * tablePageSize
   );
 
+  const fireActionLabel =
+    lightMode === 'electric'
+      ? 'Send e⁻ Pulse'
+      : lightMode === 'thermal'
+        ? 'Collide Atom'
+        : 'Fire 1 Photon';
+
   return (
-    <div className="flex-1 min-h-0 flex flex-col gap-2 overflow-hidden">
+    <div className="flex-1 min-h-0 flex flex-col gap-1.5 overflow-hidden">
       {/* Compact narrow-screen view toggle only below md (768px) */}
       <div className="md:hidden shrink-0 flex items-center justify-between gap-2 bg-white dark:bg-[#152036] border border-slate-200 dark:border-slate-700/80 rounded-lg px-2.5 py-1">
         <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">View</span>
@@ -569,7 +820,7 @@ export const HydrogenQuantumLab: React.FC<HydrogenQuantumLabProps> = ({
                 : 'text-slate-500 dark:text-slate-300'
             }`}
           >
-            Photon Chamber
+            Reaction Chamber
           </button>
           <button
             type="button"
@@ -586,90 +837,72 @@ export const HydrogenQuantumLab: React.FC<HydrogenQuantumLabProps> = ({
       </div>
 
       {/* Main 12-column Zero-Scrollbar Balanced Stage (50/50 split) */}
-      <div className="flex-1 min-h-0 grid grid-cols-1 md:grid-cols-12 gap-2.5 overflow-hidden">
-        {/* LEFT STAGE (6 cols): Experiment Controls + Enlarged Bohr/Atom Chamber */}
+      <div className="flex-1 min-h-0 grid grid-cols-1 md:grid-cols-12 gap-2 overflow-hidden">
+        {/* LEFT STAGE (6 cols): Compact Dropdown Controls + Maximized Reaction Chamber */}
         <section
-          className={`md:col-span-6 flex-col gap-2 min-h-0 bg-white dark:bg-[#152036] border border-slate-200 dark:border-slate-700/80 rounded-xl p-2.5 sm:p-3 overflow-hidden ${
+          className={`md:col-span-6 flex-col gap-1.5 min-h-0 bg-white dark:bg-[#152036] border border-slate-200 dark:border-slate-700/80 rounded-xl p-2 sm:p-2.5 overflow-hidden ${
             mobileTab === 'chamber' ? 'flex' : 'hidden md:flex'
           }`}
         >
-          {/* Step 1: Atomic Model Selector */}
-          <div className="shrink-0 flex flex-wrap items-center justify-between gap-2">
-            <div className="flex flex-wrap items-center gap-1.5">
-              <span className="text-xs font-semibold text-slate-600 dark:text-slate-300 mr-0.5">
-                1. Model
-              </span>
-              {ATOMIC_MODELS.map((m) => {
-                const active = selectedModel === m.id;
-                return (
-                  <button
-                    key={m.id}
-                    type="button"
-                    onClick={() => {
-                      onSelectModel(m.id);
-                      setStage('idle');
-                      setFromN(initialN);
-                      setCurrentN(initialN);
-                    }}
-                    className={`px-2.5 py-1 rounded-md border text-xs font-semibold transition-colors whitespace-nowrap ${
-                      active
-                        ? 'bg-sky-600 dark:bg-sky-500 text-white dark:text-slate-950 border-sky-600 dark:border-sky-500'
-                        : 'bg-slate-50 dark:bg-[#1C2A45] border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-sky-400'
-                    }`}
-                  >
-                    {m.shortTitle}
-                  </button>
-                );
-              })}
+          {/* Single Compact Control Row: Model Dropdown + Energy Dropdown + Start n + Return + Speed */}
+          <div className="shrink-0 flex flex-wrap items-center justify-between gap-1.5">
+            <div className="flex flex-wrap items-center gap-1.5 min-w-0">
+              <label className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-300">
+                <span>Model</span>
+                <select
+                  aria-label="Atomic model"
+                  value={selectedModel}
+                  onChange={(e) => {
+                    onSelectModel(e.target.value as AtomicModelId);
+                    setStage('idle');
+                    setFromN(initialN);
+                    setCurrentN(initialN);
+                  }}
+                  title={modelSpec.summary}
+                  className="px-2 py-1 rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#1C2A45] text-slate-900 dark:text-slate-100 text-xs font-semibold focus:outline-none focus:border-sky-500 cursor-pointer"
+                >
+                  {ATOMIC_MODELS.map((m) => (
+                    <option key={m.id} value={m.id}>
+                      {m.shortTitle} ({m.year})
+                    </option>
+                  ))}
+                </select>
+              </label>
+
+              <label className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-300">
+                <span>Energy</span>
+                <select
+                  aria-label="Energy source"
+                  value={lightMode}
+                  onChange={(e) => setLightMode(e.target.value as IncidentLightMode)}
+                  title={`${energySpec.label}: ${energySpec.studentHint}`}
+                  className="px-2 py-1 rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#1C2A45] text-slate-900 dark:text-slate-100 text-xs font-semibold focus:outline-none focus:border-sky-500 cursor-pointer"
+                >
+                  <optgroup label="Electromagnetic Light (Photons)">
+                    {ENERGY_SOURCE_OPTIONS.filter((o) => o.category === 'light').map((opt) => (
+                      <option key={opt.id} value={opt.id}>
+                        {opt.label}
+                      </option>
+                    ))}
+                  </optgroup>
+                  <optgroup label="Particle & Thermal Collisions">
+                    {ENERGY_SOURCE_OPTIONS.filter((o) => o.category === 'other').map((opt) => (
+                      <option key={opt.id} value={opt.id}>
+                        {opt.label}
+                      </option>
+                    ))}
+                  </optgroup>
+                </select>
+              </label>
             </div>
 
-            <span className="text-xs text-slate-500 dark:text-slate-300 hidden xl:inline">
-              {modelSpec.supportsQuantizedJumps ? 'Quantized levels' : 'Classical (no line spectrum)'}
-            </span>
-          </div>
-
-          {/* Step 2: Light Beam & Electron Setup */}
-          <div className="shrink-0 flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-slate-100 dark:border-slate-700/70">
-            <div className="flex flex-wrap items-center gap-1.5">
-              <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">
-                2. Light
-              </span>
+            <div className="flex items-center gap-1.5">
               <div
-                className="inline-flex p-0.5 rounded-lg bg-slate-100 dark:bg-[#1C2A45]"
-                role="group"
-                aria-label="Incident light selector"
-              >
-                {(
-                  [
-                    { id: 'uv', label: 'UV' },
-                    { id: 'visible', label: 'Visible' },
-                    { id: 'white', label: 'White (UV+Vis)' },
-                    { id: 'monochromatic', label: 'Monochromatic' },
-                  ] as const
-                ).map((item) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => setLightMode(item.id)}
-                    className={`px-2.5 py-1 rounded-md text-xs font-semibold transition-colors whitespace-nowrap ${
-                      lightMode === item.id
-                        ? 'bg-white dark:bg-[#0D1526] text-slate-900 dark:text-slate-100 shadow-xs'
-                        : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
-                    }`}
-                  >
-                    {item.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-1.5">
-              <div
-                className="inline-flex p-0.5 rounded-lg bg-slate-100 dark:bg-[#1C2A45]"
+                className="inline-flex p-0.5 rounded-md bg-slate-100 dark:bg-[#1C2A45]"
                 role="group"
                 aria-label="Initial electron energy state"
               >
-                {([1, 2] as const).map((n) => (
+                {([1, 2, 3] as const).map((n) => (
                   <button
                     key={n}
                     type="button"
@@ -679,13 +912,14 @@ export const HydrogenQuantumLab: React.FC<HydrogenQuantumLabProps> = ({
                       setFromN(n);
                       setCurrentN(n);
                     }}
-                    className={`px-2.5 py-1 rounded-md text-xs font-mono font-semibold transition-colors whitespace-nowrap ${
+                    title={`Start electron at n=${n} (${hydrogenLevelEnergy(n).toFixed(2)} eV)`}
+                    className={`px-2 py-0.5 rounded text-xs font-mono font-semibold transition-colors whitespace-nowrap cursor-pointer ${
                       initialN === n
                         ? 'bg-sky-600 text-white dark:bg-sky-500 dark:text-slate-950'
                         : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
                     }`}
                   >
-                    {n === 1 ? 'Start n=1' : 'Start n=2'}
+                    n={n}
                   </button>
                 ))}
               </div>
@@ -693,109 +927,161 @@ export const HydrogenQuantumLab: React.FC<HydrogenQuantumLabProps> = ({
               <button
                 type="button"
                 onClick={() => setRelaxMode((m) => (m === 'cascade' ? 'direct' : 'cascade'))}
-                title="Cascade emits step-by-step down through n=2; Direct drops straight back to start"
-                className="px-2.5 py-1 rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#1C2A45] text-slate-700 dark:text-slate-200 text-xs font-medium whitespace-nowrap hover:border-sky-400"
+                title="Cascade steps down through n=2; Direct drops straight back to start"
+                className="px-2 py-1 rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#1C2A45] text-slate-700 dark:text-slate-200 text-xs font-medium whitespace-nowrap hover:border-sky-400 cursor-pointer"
               >
-                Drop: <strong>{relaxMode === 'cascade' ? 'Cascade' : 'Direct'}</strong>
+                {relaxMode === 'cascade' ? 'Cascade' : 'Direct'}
               </button>
 
               <button
                 type="button"
                 onClick={() => setSlowMotion((s) => !s)}
                 title="Toggle 0.5x slow motion"
-                className={`px-2.5 py-1 rounded-md border text-xs font-mono font-semibold transition-colors whitespace-nowrap ${
+                className={`px-2 py-1 rounded-md border text-xs font-mono font-semibold transition-colors whitespace-nowrap cursor-pointer ${
                   slowMotion
                     ? 'border-amber-500 bg-amber-50 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300'
                     : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#1C2A45] text-slate-600 dark:text-slate-200'
                 }`}
               >
-                {slowMotion ? '0.5× Slow' : '1× Speed'}
+                {slowMotion ? '0.5×' : '1×'}
               </button>
             </div>
           </div>
 
-          {/* Conditional Monochromatic Slider + Quick Resonance Presets */}
+          {/* Slim Conditional Tuning Strip (1 line only when Custom λ / Electric e⁻ / Heat is active) */}
           {lightMode === 'monochromatic' && (
-            <div className="shrink-0 rounded-lg bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800 px-2.5 py-1.5 flex flex-col gap-1">
-              <div className="flex flex-wrap items-center gap-2 text-xs">
-                <label
-                  htmlFor="mono-wavelength-slider"
-                  className="font-semibold text-slate-700 dark:text-slate-300 whitespace-nowrap"
-                >
-                  Wavelength λ:
-                </label>
-                <input
-                  id="mono-wavelength-slider"
-                  type="range"
-                  min={85}
-                  max={720}
-                  step={0.5}
-                  value={monoNm}
-                  onChange={(e) => setMonoNm(Number(e.target.value))}
-                  className="flex-1 min-w-[120px] accent-sky-600"
+            <div className="shrink-0 rounded-lg bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800 px-2.5 py-1 flex flex-wrap sm:flex-nowrap items-center gap-2 text-xs">
+              <label
+                htmlFor="mono-wavelength-slider"
+                className="font-semibold text-slate-700 dark:text-slate-300 whitespace-nowrap"
+              >
+                λ:
+              </label>
+              <input
+                id="mono-wavelength-slider"
+                type="range"
+                min={0}
+                max={1000}
+                step={1}
+                value={nmToSliderPos(monoNm)}
+                onChange={(e) => setMonoNm(Number(sliderPosToNm(Number(e.target.value)).toFixed(2)))}
+                className="flex-1 min-w-[100px] accent-sky-600"
+              />
+              <div className="flex items-center gap-1.5 font-mono tabular-nums text-[11px] shrink-0">
+                <span
+                  className="w-2.5 h-2.5 rounded-xs"
+                  style={{ backgroundColor: photonDisplayColor(monoNm) }}
                 />
-                <div className="flex items-center gap-2 font-mono tabular-nums text-[11px] shrink-0">
-                  <span
-                    className="w-2.5 h-2.5 rounded-xs"
-                    style={{ backgroundColor: photonDisplayColor(monoNm) }}
-                  />
-                  <span className="font-bold text-slate-900 dark:text-slate-100">
-                    {monoNm.toFixed(1)} nm ({monoNm < 380 ? 'UV' : 'Vis'})
-                  </span>
-                  <span className="text-sky-700 dark:text-sky-400 font-semibold">
-                    {(HC_EV_NM / monoNm).toFixed(2)} eV
-                  </span>
-                </div>
+                <span className="font-bold text-slate-900 dark:text-slate-100">
+                  {monoNm >= 1000 ? monoNm.toFixed(0) : monoNm.toFixed(1)} nm
+                </span>
+                <span className="text-sky-700 dark:text-sky-400 font-semibold">
+                  {(HC_EV_NM / monoNm).toFixed(2)} eV
+                </span>
               </div>
-              <div className="flex flex-wrap items-center gap-1">
+              <select
+                aria-label="Jump to preset wavelength"
+                value=""
+                onChange={(e) => {
+                  const nm = Number(e.target.value);
+                  if (!Number.isNaN(nm) && nm > 0) {
+                    setMonoNm(nm);
+                    firePhoton(nm);
+                  }
+                }}
+                className="px-2 py-0.5 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#1C2A45] text-slate-700 dark:text-slate-200 font-mono text-[11px] font-semibold focus:outline-none focus:border-sky-500 cursor-pointer shrink-0"
+              >
+                <option value="">Line Presets…</option>
                 {MONOCHROMATIC_PRESETS.map((p) => (
-                  <button
-                    key={p.wavelengthNm}
-                    type="button"
-                    title={p.hint}
-                    onClick={() => {
-                      setMonoNm(p.wavelengthNm);
-                      firePhoton(p.wavelengthNm);
-                    }}
-                    className={`px-1.5 py-0.5 rounded border font-mono text-[10px] font-semibold transition-colors whitespace-nowrap ${
-                      Math.abs(monoNm - p.wavelengthNm) < 0.8
-                        ? 'border-sky-500 bg-sky-50 dark:bg-sky-950 text-sky-800 dark:text-sky-200'
-                        : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:border-sky-400'
-                    }`}
-                  >
-                    {p.label}
-                  </button>
+                  <option key={p.wavelengthNm} value={p.wavelengthNm}>
+                    {p.label} — {p.hint}
+                  </option>
                 ))}
+              </select>
+            </div>
+          )}
+
+          {lightMode === 'electric' && (
+            <div className="shrink-0 rounded-lg bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800 px-2.5 py-1 flex items-center justify-between gap-2 text-xs">
+              <span className="font-semibold text-slate-700 dark:text-slate-200 whitespace-nowrap">
+                Discharge e⁻ Energy:
+              </span>
+              <select
+                aria-label="Electron kinetic energy"
+                value={String(electricEvChoice)}
+                onChange={(e) =>
+                  setElectricEvChoice(e.target.value === 'auto' ? 'auto' : Number(e.target.value))
+                }
+                className="px-2 py-0.5 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#1C2A45] text-slate-800 dark:text-slate-100 font-mono text-[11px] font-semibold focus:outline-none focus:border-sky-500 cursor-pointer"
+              >
+                <option value="auto">Auto Cycle (10.8–13.2 eV)</option>
+                <option value="9">9.0 eV (Below n=2 gap — Elastic)</option>
+                <option value="10.8">10.8 eV (Excites n=2 + 0.60 eV left)</option>
+                <option value="12.2">12.2 eV (Excites n=3 + 0.11 eV left)</option>
+                <option value="13.2">13.2 eV (Excites n=5 + 0.14 eV left)</option>
+              </select>
+            </div>
+          )}
+
+          {lightMode === 'thermal' && (
+            <div className="shrink-0 rounded-lg bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800 px-2.5 py-1 flex items-center justify-between gap-2 text-xs">
+              <span className="inline-flex items-center gap-1.5 font-semibold text-slate-700 dark:text-slate-200 whitespace-nowrap">
+                <Thermometer className="w-3.5 h-3.5 text-amber-500" aria-hidden="true" />
+                Gas Temperature:
+              </span>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setThermalRegime('room')}
+                  className={`px-2 py-0.5 rounded border font-mono text-[11px] font-semibold transition-colors whitespace-nowrap cursor-pointer ${
+                    thermalRegime === 'room'
+                      ? 'border-sky-500 bg-sky-600 text-white dark:bg-sky-500 dark:text-slate-950'
+                      : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-[#152036] text-slate-700 dark:text-slate-200'
+                  }`}
+                >
+                  300 K Room (0.04 eV)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setThermalRegime('plasma')}
+                  className={`px-2 py-0.5 rounded border font-mono text-[11px] font-semibold transition-colors whitespace-nowrap cursor-pointer ${
+                    thermalRegime === 'plasma'
+                      ? 'border-amber-500 bg-amber-500 text-slate-950'
+                      : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-[#152036] text-slate-700 dark:text-slate-200'
+                  }`}
+                >
+                  28,000 K Plasma (~12.8 eV)
+                </button>
               </div>
             </div>
           )}
 
-          {/* Photon Chamber + Clear Firing Controls */}
-          <div className="flex-1 min-h-0 rounded-lg border border-slate-300 dark:border-slate-800 bg-[#060A14] overflow-hidden flex flex-col">
-            {/* TOP FIRING BAR: Fire 1 Photon, Auto Stream toggle, Next Photon Preview, Sequence Stepper */}
-            <div className="shrink-0 bg-slate-900 border-b border-slate-800 px-3 py-2 flex flex-wrap items-center justify-between gap-2">
-              <div className="flex flex-wrap items-center gap-2">
+          {/* Chamber + Single-Line Firing Bar + On-Demand Hover/Click Hint Popover */}
+          <div className="flex-1 min-h-0 relative rounded-lg border border-slate-300 dark:border-slate-800 bg-[#060A14] overflow-hidden flex flex-col">
+            {/* TOP FIRING BAR (Single non-wrapping line on sm+) */}
+            <div className="shrink-0 bg-slate-900 border-b border-slate-800 px-2.5 py-1.5 flex items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5 shrink-0">
                 <button
                   type="button"
                   onClick={() => firePhoton()}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-sky-500 hover:bg-sky-400 active:bg-sky-600 text-slate-950 text-xs sm:text-sm font-bold shadow-sm transition-colors whitespace-nowrap cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-sky-500 hover:bg-sky-400 active:bg-sky-600 text-slate-950 text-xs sm:text-sm font-bold shadow-sm transition-colors whitespace-nowrap cursor-pointer"
                 >
-                  <Zap className="w-4 h-4 fill-current" aria-hidden="true" />
-                  <span>Fire 1 Photon</span>
+                  <Zap className="w-3.5 h-3.5 fill-current" aria-hidden="true" />
+                  <span>{fireActionLabel}</span>
                 </button>
 
                 <button
                   type="button"
                   onClick={() => setAutoBeam((b) => !b)}
-                  title="Automatically fire photons one after another"
-                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
+                  title="Automatically fire pulses one after another"
+                  className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
                     autoBeam
                       ? 'border-emerald-400 bg-emerald-500/20 text-emerald-200 hover:bg-emerald-500/30'
                       : 'border-slate-700 bg-slate-800 text-slate-200 hover:bg-slate-700'
                   }`}
                 >
                   {autoBeam ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
-                  <span>{autoBeam ? 'Pause Stream' : 'Auto Stream'}</span>
+                  <span>{autoBeam ? 'Pause' : 'Auto Stream'}</span>
                 </button>
 
                 <button
@@ -809,30 +1095,36 @@ export const HydrogenQuantumLab: React.FC<HydrogenQuantumLabProps> = ({
                     setEmittedLog([]);
                   }}
                   title="Reset atom and clear recorded lines"
-                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-700 bg-slate-800 text-slate-300 hover:bg-slate-700 text-xs font-medium whitespace-nowrap cursor-pointer"
+                  className="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-slate-700 bg-slate-800 text-slate-300 hover:bg-slate-700 text-xs font-medium whitespace-nowrap cursor-pointer"
                 >
                   <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
                   <span className="hidden sm:inline">Reset</span>
                 </button>
               </div>
 
-              {/* Next Loaded Photon Preview + 3-Step Live Phase Indicator */}
-              <div className="flex items-center gap-3">
-                <div className="flex items-center gap-1.5 text-[11px] font-mono tabular-nums text-slate-300 whitespace-nowrap">
-                  <span className="text-slate-400">Next:</span>
+              {/* Next Loaded Input Preview + Compact Step Badge */}
+              <div className="flex items-center gap-2 min-w-0">
+                <div className="flex items-center gap-1.5 text-[11px] font-mono tabular-nums text-slate-300 whitespace-nowrap truncate">
+                  <span className="text-slate-400 hidden sm:inline">Next:</span>
                   <span
                     className="w-2 h-2 rounded-xs shrink-0"
-                    style={{ backgroundColor: photonDisplayColor(queuedPhoton.nm) }}
+                    style={{
+                      backgroundColor:
+                        queuedPacket.deliveryKind === 'electron'
+                          ? '#38BDF8'
+                          : queuedPacket.deliveryKind === 'thermal'
+                            ? '#F59E0B'
+                            : photonDisplayColor(queuedPacket.nm),
+                    }}
                   />
-                  <span className="font-semibold text-slate-100">{queuedPhoton.nm.toFixed(1)} nm</span>
-                  <span className="text-slate-500" aria-hidden="true">·</span>
-                  <span className="text-sky-300">{queuedPhoton.ev.toFixed(2)} eV</span>
-                  <span className="text-slate-400">({queuedPhoton.band})</span>
+                  <span className="font-semibold text-slate-100">{queuedPacket.primaryLabel}</span>
+                  <span className="text-slate-500 hidden sm:inline" aria-hidden="true">·</span>
+                  <span className="text-sky-300 hidden sm:inline">{queuedPacket.subLabel}</span>
                 </div>
 
-                <div className="hidden xl:flex items-center gap-1 text-[10px] font-mono">
+                <div className="hidden 2xl:flex items-center gap-1 text-[10px] font-mono shrink-0">
                   {[
-                    { step: 1, label: '1. Beam' },
+                    { step: 1, label: '1. Input' },
                     { step: 2, label: '2. Jump' },
                     { step: 3, label: '3. Emit' },
                   ].map((item, idx) => {
@@ -841,7 +1133,7 @@ export const HydrogenQuantumLab: React.FC<HydrogenQuantumLabProps> = ({
                     return (
                       <React.Fragment key={item.step}>
                         <span
-                          className={`px-2 py-0.5 rounded transition-colors ${
+                          className={`px-1.5 py-0.5 rounded transition-colors ${
                             isCurrent
                               ? 'bg-sky-500 text-slate-950 font-bold'
                               : isDone
@@ -859,14 +1151,14 @@ export const HydrogenQuantumLab: React.FC<HydrogenQuantumLabProps> = ({
               </div>
             </div>
 
-            {/* OPTICAL INTERACTION SVG CHAMBER (Enlarged 470x282 viewBox) */}
+            {/* ENLARGED OPTICAL / COLLISION INTERACTION SVG CHAMBER (430x280 viewBox fills container cleanly) */}
             <div className="flex-1 min-h-0 relative">
               <svg
-                viewBox="0 0 470 282"
+                viewBox="0 0 430 280"
                 preserveAspectRatio="xMidYMid meet"
                 className="w-full h-full select-none block"
                 role="img"
-                aria-label={`Hydrogen atom photon simulation using the ${modelSpec.name} model`}
+                aria-label={`Hydrogen atom simulation using the ${modelSpec.name} model`}
               >
                 <defs>
                   <radialGradient id="h-nucleus-glow" cx="50%" cy="50%" r="50%">
@@ -896,68 +1188,66 @@ export const HydrogenQuantumLab: React.FC<HydrogenQuantumLabProps> = ({
                   </radialGradient>
                 </defs>
 
-                {/* Optical Axis Guide */}
-                <line x1="92" y1={cy} x2="458" y2={cy} stroke="#1E293B" strokeDasharray="4 4" strokeWidth="1" />
+                {/* Optical / Beam Axis Guide */}
+                <line x1="98" y1={cy} x2="418" y2={cy} stroke="#1E293B" strokeDasharray="4 4" strokeWidth="1" />
 
-                {/* Interactive Left Emitter Nozzle */}
+                {/* Interactive Left Source Emitter */}
                 <g
                   onClick={() => firePhoton()}
                   className="cursor-pointer"
                   role="button"
                   tabIndex={0}
-                  aria-label="Click emitter to fire photon"
+                  aria-label="Click emitter to fire energy pulse"
                 >
                   <rect
-                    x="10"
-                    y={cy - 32}
-                    width="82"
-                    height="64"
+                    x="8"
+                    y={cy - 34}
+                    width="88"
+                    height="68"
                     rx="8"
                     fill="#0F172A"
                     stroke={stage === 'incoming' ? incidentWaveColor : '#334155'}
                     strokeWidth="1.6"
                   />
-                  <rect x="86" y={cy - 12} width="9" height="24" rx="2" fill="#1E293B" stroke="#475569" />
+                  <rect x="90" y={cy - 12} width="9" height="24" rx="2" fill="#1E293B" stroke="#475569" />
                   <circle
-                    cx="94"
+                    cx="98"
                     cy={cy}
                     r="5.5"
                     fill={incidentWaveColor}
                     opacity={stage === 'incoming' ? 1 : 0.85}
                   />
                   <text
-                    x="48"
+                    x="51"
                     y={cy - 6}
                     textAnchor="middle"
                     fill="#E2E8F0"
-                    fontSize="10.5"
+                    fontSize="11.5"
                     fontWeight="700"
                     fontFamily="JetBrains Mono, monospace"
                   >
-                    {queuedPhoton.nm.toFixed(1)} nm
+                    {queuedPacket.primaryLabel}
                   </text>
                   <text
-                    x="48"
-                    y={cy + 11}
+                    x="51"
+                    y={cy + 12}
                     textAnchor="middle"
                     fill={incidentWaveColor}
                     fontSize="9.5"
                     fontFamily="JetBrains Mono, monospace"
                   >
-                    {queuedPhoton.ev.toFixed(2)} eV · {queuedPhoton.band}
+                    {queuedPacket.subLabel}
                   </text>
                 </g>
 
-                {/* Note: No intermediate ring is drawn between quantized shells; absorption highlights the actual target shell */}
-
-                {/* ATOMIC MODEL VISUALIZATIONS (Enlarged to fill the optical stage) */}
+                {/* ATOMIC MODEL VISUALIZATIONS */}
                 {selectedModel === 'democritus' && (
                   <g>
-                    <circle cx={cx} cy={cy} r="72" fill="url(#h-atomos-sphere)" stroke="#64748B" strokeWidth="1.8" />
-                    <text x={cx} y={cy + 4} textAnchor="middle" fill="#E2E8F0" fontSize="13" fontWeight="700">
+                    <circle cx={cx} cy={cy} r="78" fill="url(#h-atomos-sphere)" stroke="#64748B" strokeWidth="1.8" />
+                    <text x={cx} y={cy + 4} textAnchor="middle" fill="#E2E8F0" fontSize="14" fontWeight="700">
                       Solid Atomos
                     </text>
-                    <text x={cx} y={272} textAnchor="middle" fill="#94A3B8" fontSize="10" fontFamily="JetBrains Mono, monospace">
+                    <text x={cx} y={272} textAnchor="middle" fill="#94A3B8" fontSize="10.5" fontFamily="JetBrains Mono, monospace">
                       Indivisible sphere · No internal electrons
                     </text>
                   </g>
@@ -968,28 +1258,28 @@ export const HydrogenQuantumLab: React.FC<HydrogenQuantumLabProps> = ({
                     <circle
                       cx={cx}
                       cy={cy}
-                      r="80"
+                      r="84"
                       fill="url(#thomson-pudding)"
                       stroke="#F43F5E"
                       strokeOpacity="0.65"
-                      strokeWidth="1.4"
+                      strokeWidth="1.5"
                     />
                     <text
                       x={cx}
-                      y={cy - 88}
+                      y={cy - 94}
                       textAnchor="middle"
                       fill="#FDA4AF"
-                      fontSize="10"
+                      fontSize="10.5"
                       fontFamily="JetBrains Mono, monospace"
                     >
                       Uniform Positive (+) Space (Assumed)
                     </text>
                     {[
-                      { dx: -36, dy: -28, phase: 0 },
-                      { dx: 30, dy: -32, phase: 1.3 },
+                      { dx: -38, dy: -30, phase: 0 },
+                      { dx: 32, dy: -34, phase: 1.3 },
                       { dx: 0, dy: 0, phase: 2.1 },
-                      { dx: -32, dy: 30, phase: 3.4 },
-                      { dx: 36, dy: 26, phase: 4.5 },
+                      { dx: -34, dy: 32, phase: 3.4 },
+                      { dx: 38, dy: 28, phase: 4.5 },
                     ].map((plum, idx) => {
                       const jiggleX =
                         stage === 'transmitted' && activePulse?.outcome === 'classical-smear'
@@ -1000,13 +1290,13 @@ export const HydrogenQuantumLab: React.FC<HydrogenQuantumLabProps> = ({
                       const ey = cy + plum.dy + jiggleY;
                       return (
                         <g key={idx}>
-                          <circle cx={ex} cy={ey} r="8" fill="#38BDF8" stroke="#E0F2FE" strokeWidth="1.2" />
+                          <circle cx={ex} cy={ey} r="8.5" fill="#38BDF8" stroke="#E0F2FE" strokeWidth="1.3" />
                           <text
                             x={ex}
-                            y={ey + 3.6}
+                            y={ey + 3.8}
                             textAnchor="middle"
                             fill="#082F49"
-                            fontSize="12"
+                            fontSize="12.5"
                             fontWeight="800"
                             fontFamily="JetBrains Mono, monospace"
                           >
@@ -1020,7 +1310,7 @@ export const HydrogenQuantumLab: React.FC<HydrogenQuantumLabProps> = ({
                       y={272}
                       textAnchor="middle"
                       fill="#94A3B8"
-                      fontSize="10"
+                      fontSize="10.5"
                       fontFamily="JetBrains Mono, monospace"
                     >
                       Negative (−) Electrons Embedded in Assumed Positive Space
@@ -1033,44 +1323,44 @@ export const HydrogenQuantumLab: React.FC<HydrogenQuantumLabProps> = ({
                     <ellipse
                       cx={cx}
                       cy={cy}
-                      rx="96"
-                      ry="62"
+                      rx="104"
+                      ry="66"
                       fill="none"
                       stroke="#475569"
                       strokeDasharray="4 4"
-                      strokeWidth="1.2"
+                      strokeWidth="1.3"
                       transform={`rotate(-18 ${cx} ${cy})`}
                     />
                     {stage === 'transmitted' && activePulse?.outcome === 'classical-collapse' && (
                       <circle
                         cx={cx}
                         cy={cy}
-                        r={Math.max(14, 82 * (1 - pulseProgress * 0.78))}
+                        r={Math.max(14, 88 * (1 - pulseProgress * 0.78))}
                         fill="none"
                         stroke="#F97316"
                         strokeDasharray="3 3"
                         strokeWidth="1.8"
                       />
                     )}
-                    <circle cx={cx} cy={cy} r="13" fill="url(#h-nucleus-glow)" />
-                    <circle cx={cx} cy={cy} r="5.5" fill="#F97316" />
+                    <circle cx={cx} cy={cy} r="14" fill="url(#h-nucleus-glow)" />
+                    <circle cx={cx} cy={cy} r="6" fill="#F97316" />
                     <circle
                       cx={
                         cx +
                         Math.cos(orbitAngle * 1.8) *
-                          (stage === 'transmitted' ? Math.max(14, 82 * (1 - pulseProgress * 0.72)) : 84)
+                          (stage === 'transmitted' ? Math.max(14, 88 * (1 - pulseProgress * 0.72)) : 90)
                       }
                       cy={
                         cy +
                         Math.sin(orbitAngle * 1.8) *
-                          (stage === 'transmitted' ? Math.max(12, 58 * (1 - pulseProgress * 0.72)) : 58)
+                          (stage === 'transmitted' ? Math.max(12, 62 * (1 - pulseProgress * 0.72)) : 62)
                       }
-                      r="7"
+                      r="7.5"
                       fill="#38BDF8"
                       stroke="#E0F2FE"
-                      strokeWidth="1.3"
+                      strokeWidth="1.4"
                     />
-                    <text x={cx} y={272} textAnchor="middle" fill="#94A3B8" fontSize="10" fontFamily="JetBrains Mono, monospace">
+                    <text x={cx} y={272} textAnchor="middle" fill="#94A3B8" fontSize="10.5" fontFamily="JetBrains Mono, monospace">
                       Classical Nucleus Orbit (No quantized shells → unstable spiral)
                     </text>
                   </g>
@@ -1083,11 +1373,17 @@ export const HydrogenQuantumLab: React.FC<HydrogenQuantumLabProps> = ({
                       const isActive = n === currentN;
                       const jumpHighlightColor =
                         stage === 'jumping' && activePulse
-                          ? photonDisplayColor(activePulse.wavelengthNm)
+                          ? activePulse.deliveryKind === 'electron'
+                            ? '#38BDF8'
+                            : activePulse.deliveryKind === 'thermal'
+                              ? '#F59E0B'
+                              : photonDisplayColor(activePulse.wavelengthNm)
                           : stage === 'emitting' && activeEmitTransition
                             ? activeEmitTransition.band === 'Visible'
                               ? wavelengthToCssColor(activeEmitTransition.wavelengthNm)
-                              : '#C084FC'
+                              : activeEmitTransition.band === 'IR'
+                                ? '#FB7185'
+                                : '#C084FC'
                             : '#38BDF8';
                       return (
                         <g key={n}>
@@ -1098,8 +1394,8 @@ export const HydrogenQuantumLab: React.FC<HydrogenQuantumLabProps> = ({
                               r={r}
                               fill="none"
                               stroke={jumpHighlightColor}
-                              strokeWidth="6"
-                              strokeOpacity={stage === 'excited' ? 0.22 : 0.35}
+                              strokeWidth="6.5"
+                              strokeOpacity={stage === 'excited' ? 0.24 : 0.38}
                             />
                           )}
                           <circle
@@ -1108,14 +1404,14 @@ export const HydrogenQuantumLab: React.FC<HydrogenQuantumLabProps> = ({
                             r={r}
                             fill="none"
                             stroke={isActive ? (stage === 'jumping' || stage === 'emitting' ? jumpHighlightColor : '#38BDF8') : '#334155'}
-                            strokeWidth={isActive ? 2.4 : 1.0}
+                            strokeWidth={isActive ? 2.6 : 1.1}
                             strokeDasharray={isActive ? undefined : '3 3'}
                           />
                           <text
-                            x={cx + 4}
-                            y={cy - r + 11}
+                            x={cx + 5}
+                            y={cy - r + 12}
                             fill={isActive ? '#7DD3FC' : '#64748B'}
-                            fontSize="9.5"
+                            fontSize="10.5"
                             fontWeight={isActive ? '700' : '500'}
                             fontFamily="JetBrains Mono, monospace"
                           >
@@ -1124,10 +1420,10 @@ export const HydrogenQuantumLab: React.FC<HydrogenQuantumLabProps> = ({
                         </g>
                       );
                     })}
-                    <circle cx={cx} cy={cy} r="12" fill="url(#h-nucleus-glow)" />
-                    <circle cx={cx} cy={cy} r="5.5" fill="#F97316" />
+                    <circle cx={cx} cy={cy} r="13" fill="url(#h-nucleus-glow)" />
+                    <circle cx={cx} cy={cy} r="6" fill="#F97316" />
 
-                    {/* Discrete Quantum Leap Cue (fading origin dot + radial arrow directly between allowed shells) */}
+                    {/* Discrete Quantum Leap Cue directly between allowed shells */}
                     {stage !== 'ionized' &&
                       (stage === 'jumping' || stage === 'emitting') &&
                       fromN !== currentN &&
@@ -1137,11 +1433,17 @@ export const HydrogenQuantumLab: React.FC<HydrogenQuantumLabProps> = ({
                         const sign = currentN > fromN ? 1 : -1;
                         const leapColor =
                           stage === 'jumping' && activePulse
-                            ? photonDisplayColor(activePulse.wavelengthNm)
+                            ? activePulse.deliveryKind === 'electron'
+                              ? '#38BDF8'
+                              : activePulse.deliveryKind === 'thermal'
+                                ? '#F59E0B'
+                                : photonDisplayColor(activePulse.wavelengthNm)
                             : activeEmitTransition
                               ? activeEmitTransition.band === 'Visible'
                                 ? wavelengthToCssColor(activeEmitTransition.wavelengthNm)
-                                : '#C084FC'
+                                : activeEmitTransition.band === 'IR'
+                                  ? '#FB7185'
+                                  : '#C084FC'
                               : '#38BDF8';
                         const originX = cx + fromR * ux;
                         const originY = cy + fromR * uy;
@@ -1160,7 +1462,7 @@ export const HydrogenQuantumLab: React.FC<HydrogenQuantumLabProps> = ({
                               r="4.5"
                               fill="none"
                               stroke={leapColor}
-                              strokeWidth="1.6"
+                              strokeWidth="1.7"
                               strokeDasharray="2 2"
                             />
                             <line
@@ -1169,7 +1471,7 @@ export const HydrogenQuantumLab: React.FC<HydrogenQuantumLabProps> = ({
                               x2={baseX}
                               y2={baseY}
                               stroke={leapColor}
-                              strokeWidth="2.2"
+                              strokeWidth="2.4"
                               strokeDasharray="3 2"
                             />
                             <polygon
@@ -1185,16 +1487,17 @@ export const HydrogenQuantumLab: React.FC<HydrogenQuantumLabProps> = ({
                         <circle
                           cx={electronX}
                           cy={electronY}
-                          r="7.5"
+                          r="8"
                           fill="#38BDF8"
                           stroke="#F8FAFC"
-                          strokeWidth="1.6"
+                          strokeWidth="1.7"
                         />
                         <text
-                          x={electronX + 10}
-                          y={electronY - 5}
+                          x={electronX > cx + 52 ? electronX - 11 : electronX + 11}
+                          y={electronY - 6}
+                          textAnchor={electronX > cx + 52 ? 'end' : 'start'}
                           fill="#E0F2FE"
-                          fontSize="10"
+                          fontSize="11"
                           fontWeight="700"
                           fontFamily="JetBrains Mono, monospace"
                         >
@@ -1202,8 +1505,8 @@ export const HydrogenQuantumLab: React.FC<HydrogenQuantumLabProps> = ({
                         </text>
                       </g>
                     )}
-                    <text x={cx} y={273} textAnchor="middle" fill="#94A3B8" fontSize="10" fontFamily="JetBrains Mono, monospace">
-                      Bohr Quantized Shells · Active State: n={stage === 'ionized' ? '∞ (H⁺)' : currentN} ({hydrogenLevelEnergy(currentN).toFixed(2)} eV)
+                    <text x={cx} y={272} textAnchor="middle" fill="#94A3B8" fontSize="10.5" fontFamily="JetBrains Mono, monospace">
+                      Bohr Quantized Shells · n={stage === 'ionized' ? '∞ (H⁺)' : currentN} ({hydrogenLevelEnergy(currentN).toFixed(2)} eV)
                     </text>
                   </g>
                 )}
@@ -1218,7 +1521,7 @@ export const HydrogenQuantumLab: React.FC<HydrogenQuantumLabProps> = ({
                         r={radiusForN(n)}
                         fill="none"
                         stroke={n === currentN ? '#0284C7' : '#1E293B'}
-                        strokeWidth="1"
+                        strokeWidth="1.1"
                         strokeDasharray="2 3"
                       />
                     ))}
@@ -1227,12 +1530,12 @@ export const HydrogenQuantumLab: React.FC<HydrogenQuantumLabProps> = ({
                         d={buildDeBroglieWavePath(cx, cy, electronR, currentN, orbitAngle * 2)}
                         fill="none"
                         stroke="#38BDF8"
-                        strokeWidth="2.8"
+                        strokeWidth="3"
                       />
                     )}
-                    <circle cx={cx} cy={cy} r="11" fill="url(#h-nucleus-glow)" />
-                    <circle cx={cx} cy={cy} r="5" fill="#F97316" />
-                    <text x={cx} y={273} textAnchor="middle" fill="#94A3B8" fontSize="10" fontFamily="JetBrains Mono, monospace">
+                    <circle cx={cx} cy={cy} r="12" fill="url(#h-nucleus-glow)" />
+                    <circle cx={cx} cy={cy} r="5.5" fill="#F97316" />
+                    <text x={cx} y={272} textAnchor="middle" fill="#94A3B8" fontSize="10.5" fontFamily="JetBrains Mono, monospace">
                       de Broglie Standing Wave: 2πr = {currentN}λ (Constructive fit at n={currentN})
                     </text>
                   </g>
@@ -1248,97 +1551,165 @@ export const HydrogenQuantumLab: React.FC<HydrogenQuantumLabProps> = ({
                         r={radiusForN(n)}
                         fill="none"
                         stroke="#1E293B"
-                        strokeWidth="0.9"
+                        strokeWidth="1"
                         strokeDasharray="2 4"
                       />
                     ))}
                     {stage !== 'ionized' && currentN === 1 && (
-                      <circle cx={cx} cy={cy} r={electronR + 14} fill="url(#quantum-1s-cloud)" />
+                      <circle cx={cx} cy={cy} r={electronR + 16} fill="url(#quantum-1s-cloud)" />
                     )}
                     {stage !== 'ionized' && currentN >= 2 && (
                       <g>
                         <ellipse
                           cx={cx}
                           cy={cy - electronR * 0.54}
-                          rx={18 + currentN * 4.5}
+                          rx={20 + currentN * 4.8}
                           ry={electronR * 0.54}
                           fill="url(#quantum-lobe-cloud)"
                         />
                         <ellipse
                           cx={cx}
                           cy={cy + electronR * 0.54}
-                          rx={18 + currentN * 4.5}
+                          rx={20 + currentN * 4.8}
                           ry={electronR * 0.54}
                           fill="url(#quantum-lobe-cloud)"
                         />
                       </g>
                     )}
-                    <circle cx={cx} cy={cy} r="10" fill="url(#h-nucleus-glow)" />
-                    <circle cx={cx} cy={cy} r="4.5" fill="#F97316" />
-                    <text x={cx} y={273} textAnchor="middle" fill="#94A3B8" fontSize="10" fontFamily="JetBrains Mono, monospace">
+                    <circle cx={cx} cy={cy} r="11" fill="url(#h-nucleus-glow)" />
+                    <circle cx={cx} cy={cy} r="5" fill="#F97316" />
+                    <text x={cx} y={272} textAnchor="middle" fill="#94A3B8" fontSize="10.5" fontFamily="JetBrains Mono, monospace">
                       Schrödinger |ψ|² Cloud · Orbital: {stage === 'ionized' ? 'Free Continuum' : currentN === 1 ? '1s (l=0)' : `${currentN}p (l=1)`}
                     </text>
                   </g>
                 )}
 
-                {/* INCIDENT PHOTON PACKET */}
+                {/* INCIDENT ENERGY PACKET (Photon Wave OR Electric e⁻ OR Thermal Particle) */}
                 {stage === 'incoming' && activePulse && (
                   <g transform={`translate(${incomingX}, ${cy})`}>
-                    {activePulse.lightMode === 'white' ? (
+                    {activePulse.deliveryKind === 'electron' ? (
                       <>
-                        <path d={photonWavePath} fill="none" stroke="#A855F7" strokeWidth="2.4" transform="translate(0,-6)" />
-                        <path d={photonWavePath} fill="none" stroke="#EF4444" strokeWidth="2.4" transform="translate(0,-3)" />
-                        <path d={photonWavePath} fill="none" stroke="#FFFFFF" strokeWidth="3.4" />
-                        <path d={photonWavePath} fill="none" stroke="#10B981" strokeWidth="2.4" transform="translate(0,3)" />
-                        <path d={photonWavePath} fill="none" stroke="#3B82F6" strokeWidth="2.4" transform="translate(0,6)" />
+                        <line x1="-26" y1="-3" x2="-8" y2="-3" stroke="#38BDF8" strokeWidth="1.5" strokeOpacity="0.6" />
+                        <line x1="-30" y1="3" x2="-8" y2="3" stroke="#38BDF8" strokeWidth="1.5" strokeOpacity="0.6" />
+                        <circle cx="0" cy="0" r="8.5" fill="#0EA5E9" stroke="#F8FAFC" strokeWidth="1.5" />
+                        <text x="0" y="3.5" textAnchor="middle" fill="#082F49" fontSize="10" fontWeight="800" fontFamily="JetBrains Mono, monospace">
+                          e⁻
+                        </text>
+                        <rect x="-54" y="-31" width="114" height="18" rx="4" fill="#0F172A" stroke="#38BDF8" strokeWidth="1" />
+                        <text x="3" y="-18.5" textAnchor="middle" fill="#F8FAFC" fontSize="10" fontWeight="700" fontFamily="JetBrains Mono, monospace">
+                          e⁻ KE: {activePulse.energyEv.toFixed(2)} eV
+                        </text>
                       </>
-                    ) : activePulse.lightMode === 'visible' ? (
+                    ) : activePulse.deliveryKind === 'thermal' ? (
                       <>
-                        <path d={photonWavePath} fill="none" stroke="#EF4444" strokeWidth="3.2" transform="translate(0,-4)" />
-                        <path d={photonWavePath} fill="none" stroke="#10B981" strokeWidth="3.2" />
-                        <path d={photonWavePath} fill="none" stroke="#3B82F6" strokeWidth="3.2" transform="translate(0,4)" />
+                        <line x1="-24" y1="-4" x2="-10" y2="-4" stroke="#F59E0B" strokeWidth="1.6" strokeOpacity="0.65" />
+                        <line x1="-28" y1="4" x2="-10" y2="4" stroke="#F59E0B" strokeWidth="1.6" strokeOpacity="0.65" />
+                        <circle cx="0" cy="0" r="9" fill="#F59E0B" stroke="#FEF3C7" strokeWidth="1.5" />
+                        <text x="0" y="3" textAnchor="middle" fill="#451A03" fontSize="8.5" fontWeight="800" fontFamily="JetBrains Mono, monospace">
+                          kT
+                        </text>
+                        <rect x="-56" y="-31" width="118" height="18" rx="4" fill="#0F172A" stroke="#F59E0B" strokeWidth="1" />
+                        <text x="3" y="-18.5" textAnchor="middle" fill="#FEF3C7" fontSize="10" fontWeight="700" fontFamily="JetBrains Mono, monospace">
+                          Heat KE: {activePulse.energyEv.toFixed(2)} eV
+                        </text>
                       </>
                     ) : (
                       <>
-                        <path d={photonWavePath} fill="none" stroke={incidentWaveColor} strokeWidth="6" strokeOpacity="0.28" />
-                        <path d={photonWavePath} fill="none" stroke={incidentWaveColor} strokeWidth="3" />
+                        {activePulse.lightMode === 'white' ? (
+                          <>
+                            <path d={photonWavePath} fill="none" stroke="#A855F7" strokeWidth="2.4" transform="translate(0,-6)" />
+                            <path d={photonWavePath} fill="none" stroke="#EF4444" strokeWidth="2.4" transform="translate(0,-3)" />
+                            <path d={photonWavePath} fill="none" stroke="#FFFFFF" strokeWidth="3.4" />
+                            <path d={photonWavePath} fill="none" stroke="#10B981" strokeWidth="2.4" transform="translate(0,3)" />
+                            <path d={photonWavePath} fill="none" stroke="#3B82F6" strokeWidth="2.4" transform="translate(0,6)" />
+                          </>
+                        ) : activePulse.lightMode === 'visible' ? (
+                          <>
+                            <path d={photonWavePath} fill="none" stroke="#EF4444" strokeWidth="3.2" transform="translate(0,-4)" />
+                            <path d={photonWavePath} fill="none" stroke="#10B981" strokeWidth="3.2" />
+                            <path d={photonWavePath} fill="none" stroke="#3B82F6" strokeWidth="3.2" transform="translate(0,4)" />
+                          </>
+                        ) : (
+                          <>
+                            <path d={photonWavePath} fill="none" stroke={incidentWaveColor} strokeWidth="6" strokeOpacity="0.28" />
+                            <path d={photonWavePath} fill="none" stroke={incidentWaveColor} strokeWidth="3" />
+                          </>
+                        )}
+                        <polygon points="8,-5 18,0 8,5" fill={incidentWaveColor} />
+                        <rect x="-56" y="-31" width="122" height="18" rx="4" fill="#0F172A" stroke={incidentWaveColor} strokeWidth="1" />
+                        <text
+                          x="5"
+                          y="-18.5"
+                          textAnchor="middle"
+                          fill="#F8FAFC"
+                          fontSize="10"
+                          fontWeight="700"
+                          fontFamily="JetBrains Mono, monospace"
+                        >
+                          {activePulse.energyEv.toFixed(2)} eV · {activePulse.wavelengthNm >= 1000 ? activePulse.wavelengthNm.toFixed(0) : activePulse.wavelengthNm.toFixed(1)} nm
+                        </text>
                       </>
                     )}
-                    <polygon points="8,-5 18,0 8,5" fill={incidentWaveColor} />
-                    <rect x="-54" y="-29" width="112" height="17" rx="4" fill="#0F172A" stroke={incidentWaveColor} strokeWidth="1" />
-                    <text
-                      x="2"
-                      y="-17"
-                      textAnchor="middle"
-                      fill="#F8FAFC"
-                      fontSize="9.5"
-                      fontWeight="700"
-                      fontFamily="JetBrains Mono, monospace"
-                    >
-                      {activePulse.energyEv.toFixed(2)} eV · {activePulse.wavelengthNm.toFixed(1)} nm
-                    </text>
                   </g>
                 )}
 
-                {/* TRANSMITTED PHOTON */}
+                {/* LEFTOVER SCATTERED PARTICLE */}
+                {(stage === 'jumping' || stage === 'excited') &&
+                  activePulse &&
+                  activePulse.outcome === 'absorb' &&
+                  activePulse.deliveryKind !== 'photon' &&
+                  activePulse.leftoverEv !== undefined && (
+                    <g
+                      transform={`translate(${cx + 16 + pulseProgress * 105}, ${cy + 14 + pulseProgress * 66})`}
+                      opacity={stage === 'jumping' ? 0.95 : Math.max(0.25, 1 - pulseProgress)}
+                    >
+                      <circle
+                        cx="0"
+                        cy="0"
+                        r="6.5"
+                        fill={activePulse.deliveryKind === 'electron' ? '#38BDF8' : '#F59E0B'}
+                        stroke="#F8FAFC"
+                        strokeWidth="1.2"
+                      />
+                      <rect x="-82" y="10" width="118" height="17" rx="4" fill="#0F172A" stroke="#334155" strokeWidth="1" />
+                      <text x="-23" y="21.5" textAnchor="middle" fill="#E2E8F0" fontSize="9.5" fontWeight="700" fontFamily="JetBrains Mono, monospace">
+                        KE left: {activePulse.leftoverEv.toFixed(2)} eV
+                      </text>
+                    </g>
+                  )}
+
+                {/* TRANSMITTED / ELASTIC BOUNCE */}
                 {stage === 'transmitted' && activePulse && (
                   <g transform={`translate(${transmittedX}, ${cy})`}>
-                    <path d={photonWavePath} fill="none" stroke={incidentWaveColor} strokeWidth="5.5" strokeOpacity="0.25" />
-                    <path d={photonWavePath} fill="none" stroke={incidentWaveColor} strokeWidth="2.8" />
-                    <polygon points="8,-5 18,0 8,5" fill={incidentWaveColor} />
-                    <rect x="-46" y="-29" width="96" height="17" rx="4" fill="#0F172A" stroke="#64748B" strokeWidth="1" />
-                    <text x="2" y="-17" textAnchor="middle" fill="#E2E8F0" fontSize="9" fontWeight="700" fontFamily="JetBrains Mono, monospace">
-                      PASSED THROUGH
+                    {activePulse.deliveryKind === 'photon' ? (
+                      <>
+                        <path d={photonWavePath} fill="none" stroke={incidentWaveColor} strokeWidth="5.5" strokeOpacity="0.25" />
+                        <path d={photonWavePath} fill="none" stroke={incidentWaveColor} strokeWidth="2.8" />
+                        <polygon points="8,-5 18,0 8,5" fill={incidentWaveColor} />
+                      </>
+                    ) : (
+                      <circle
+                        cx="0"
+                        cy="0"
+                        r="7"
+                        fill={activePulse.deliveryKind === 'electron' ? '#38BDF8' : '#F59E0B'}
+                        stroke="#F8FAFC"
+                        strokeWidth="1.2"
+                      />
+                    )}
+                    <rect x="-56" y="-30" width="106" height="17" rx="4" fill="#0F172A" stroke="#64748B" strokeWidth="1" />
+                    <text x="-3" y="-18" textAnchor="middle" fill="#E2E8F0" fontSize="9.5" fontWeight="700" fontFamily="JetBrains Mono, monospace">
+                      {activePulse.deliveryKind === 'photon' ? 'PASSED THROUGH' : 'ELASTIC (K < ΔE)'}
                     </text>
                   </g>
                 )}
 
-                {/* BOUNCED PHOTON (Democritus) */}
+                {/* BOUNCED (Democritus) */}
                 {stage === 'bounced' && activePulse && (
-                  <g transform={`translate(${cx - 64 - pulseProgress * 125}, ${cy - pulseProgress * 66})`}>
+                  <g transform={`translate(${cx - 64 - pulseProgress * 105}, ${cy - pulseProgress * 66})`}>
                     <circle cx="0" cy="0" r="8" fill={incidentWaveColor} fillOpacity="0.25" />
                     <circle cx="0" cy="0" r="5" fill={incidentWaveColor} />
-                    <text x="0" y="-12" textAnchor="middle" fill="#F8FAFC" fontSize="9.5" fontWeight="700" fontFamily="JetBrains Mono, monospace">
+                    <text x="0" y="-12" textAnchor="middle" fill="#F8FAFC" fontSize="10" fontWeight="700" fontFamily="JetBrains Mono, monospace">
                       BOUNCED OFF
                     </text>
                   </g>
@@ -1346,28 +1717,30 @@ export const HydrogenQuantumLab: React.FC<HydrogenQuantumLabProps> = ({
 
                 {/* EMITTED QUANTIZED PHOTON PACKET */}
                 {stage === 'emitting' && activeEmitTransition && (
-                  <g transform={`translate(${cx + 22 + pulseProgress * 155}, ${cy - 10 - pulseProgress * 64})`}>
+                  <g transform={`translate(${cx + 18 + pulseProgress * 96}, ${cy - 10 - pulseProgress * 64})`}>
                     {(() => {
                       const col =
                         activeEmitTransition.band === 'Visible'
                           ? wavelengthToCssColor(activeEmitTransition.wavelengthNm)
-                          : '#C084FC';
+                          : activeEmitTransition.band === 'IR'
+                            ? '#FB7185'
+                            : '#C084FC';
                       return (
                         <>
                           <path d={photonWavePath} fill="none" stroke={col} strokeWidth="6.5" strokeOpacity="0.28" />
                           <path d={photonWavePath} fill="none" stroke={col} strokeWidth="3.2" />
                           <polygon points="8,-5 18,0 8,5" fill={col} />
-                          <rect x="-72" y="-31" width="152" height="18" rx="4" fill="#0F172A" stroke={col} strokeWidth="1.2" />
+                          <rect x="-106" y="-32" width="154" height="18" rx="4" fill="#0F172A" stroke={col} strokeWidth="1.2" />
                           <text
-                            x="4"
-                            y="-19"
+                            x="-29"
+                            y="-19.5"
                             textAnchor="middle"
                             fill="#F8FAFC"
                             fontSize="9.5"
                             fontWeight="700"
                             fontFamily="JetBrains Mono, monospace"
                           >
-                            EMIT {activeEmitTransition.deltaEv.toFixed(2)} eV ({activeEmitTransition.wavelengthNm.toFixed(1)} nm)
+                            EMIT {activeEmitTransition.deltaEv.toFixed(2)} eV ({activeEmitTransition.wavelengthNm >= 1000 ? activeEmitTransition.wavelengthNm.toFixed(0) : activeEmitTransition.wavelengthNm.toFixed(1)} nm)
                           </text>
                         </>
                       );
@@ -1377,68 +1750,153 @@ export const HydrogenQuantumLab: React.FC<HydrogenQuantumLabProps> = ({
 
                 {/* IONIZED ELECTRON */}
                 {stage === 'ionized' && (
-                  <g transform={`translate(${cx + 35 + pulseProgress * 145}, ${cy - 18 - pulseProgress * 45})`}>
+                  <g transform={`translate(${cx + 28 + pulseProgress * 95}, ${cy - 18 - pulseProgress * 45})`}>
                     <circle cx="0" cy="0" r="6.5" fill="#38BDF8" stroke="#F8FAFC" strokeWidth="1.2" />
-                    <text x="10" y="3" fill="#7DD3FC" fontSize="10" fontWeight="700" fontFamily="JetBrains Mono, monospace">
+                    <text x="-8" y="-12" textAnchor="middle" fill="#7DD3FC" fontSize="10.5" fontWeight="700" fontFamily="JetBrains Mono, monospace">
                       e⁻ EJECTED (H⁺)
                     </text>
                   </g>
                 )}
               </svg>
+
+              {/* Floating Hover/Click Hint & Details Popover */}
+              {(hintPinned || hintHover) && (
+                <div
+                  onMouseEnter={() => setHintHover(true)}
+                  onMouseLeave={() => setHintHover(false)}
+                  className="absolute bottom-2 right-2 left-2 sm:left-auto sm:w-[370px] z-20 rounded-xl bg-slate-900/95 backdrop-blur-sm border border-amber-400/50 shadow-2xl p-3 text-xs text-slate-200 space-y-2"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="flex items-center gap-1.5 font-bold text-amber-300">
+                      <Lightbulb className="w-4 h-4 shrink-0" aria-hidden="true" />
+                      <span>
+                        {activePulse ? activePulse.headline : `${modelSpec.shortTitle} · ${energySpec.label}`}
+                      </span>
+                    </div>
+                    {hintPinned && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setHintPinned(false);
+                          setHintHover(false);
+                        }}
+                        aria-label="Close hint popover"
+                        className="p-0.5 rounded hover:bg-slate-800 text-slate-400 hover:text-white cursor-pointer"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                  </div>
+
+                  <p className="text-slate-300 leading-relaxed">
+                    {activePulse ? activePulse.message : modelSpec.lightResponse}
+                  </p>
+
+                  <div className="rounded-lg bg-amber-950/50 border border-amber-500/30 px-2.5 py-1.5 text-[11px] text-amber-200 leading-relaxed">
+                    <strong className="text-amber-300">Student Hint: </strong>
+                    {activePulse ? activePulse.hint : energySpec.studentHint}
+                  </div>
+                </div>
+              )}
             </div>
 
-            {/* CLEAR RESULT BANNER */}
-            <div className="shrink-0 border-t border-slate-800 bg-slate-950 px-3 py-2 flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 text-xs">
-              <div className="flex items-start gap-2 min-w-0">
+            {/* ULTRA-LEAN SINGLE-LINE RESULT FOOTER + HOVER/CLICK HINT TRIGGER */}
+            <div className="shrink-0 border-t border-slate-800 bg-slate-950 px-2.5 py-1.5 flex items-center justify-between gap-2 text-xs">
+              <div className="flex items-center gap-2 min-w-0">
                 {activePulse?.outcome === 'absorb' ? (
-                  <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" aria-hidden="true" />
+                  <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" aria-hidden="true" />
                 ) : activePulse?.outcome === 'ionize' ? (
-                  <Flame className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" aria-hidden="true" />
+                  <Flame className="w-4 h-4 text-amber-400 shrink-0" aria-hidden="true" />
                 ) : activePulse ? (
-                  <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" aria-hidden="true" />
+                  <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0" aria-hidden="true" />
                 ) : (
-                  <Radio className="w-4 h-4 text-sky-400 shrink-0 mt-0.5" aria-hidden="true" />
+                  <Radio className="w-4 h-4 text-sky-400 shrink-0" aria-hidden="true" />
                 )}
 
-                <div className="min-w-0">
-                  <div className="text-xs sm:text-sm font-bold text-slate-100 leading-tight">
-                    {activePulse
-                      ? activePulse.headline
-                      : `Loaded: ${queuedPhoton.nm.toFixed(1)} nm · ${queuedPhoton.ev.toFixed(2)} eV (${queuedPhoton.band})`}
-                  </div>
-                  <p className="text-xs text-slate-300 leading-snug mt-0.5">
-                    {activePulse
-                      ? activePulse.message
-                      : `Click "Fire 1 Photon" (or Spacebar) for one shot, or turn on "Auto Stream" to send photons continuously using ${modelSpec.shortTitle}.`}
-                  </p>
-                </div>
+                <span className="font-bold text-slate-100 truncate">
+                  {activePulse
+                    ? activePulse.headline
+                    : `${energySpec.label} Ready · ${queuedPacket.primaryLabel}`}
+                </span>
+                <span className="hidden lg:inline text-slate-400 truncate text-[11px]">
+                  {activePulse
+                    ? `— ${activePulse.message}`
+                    : `— Press "${fireActionLabel}" or Spacebar`}
+                </span>
               </div>
 
-              {activePulse?.outcome === 'miss' && initialN === 1 && lightMode === 'visible' && (
+              {/* Contextual Quick-Fix CTA + Hover/Click Hint Trigger */}
+              <div className="flex items-center gap-1.5 shrink-0">
+                {activePulse?.outcome === 'miss' && initialN === 1 && lightMode === 'visible' && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setInitialN(2);
+                      firePhoton(656.47, 2, 'visible');
+                    }}
+                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/50 text-sky-200 text-[11px] font-semibold whitespace-nowrap cursor-pointer"
+                  >
+                    <span>Try n=2</span>
+                    <ArrowRight className="w-3 h-3" />
+                  </button>
+                )}
+
+                {activePulse?.outcome === 'miss' && lightMode === 'ir' && initialN < 3 && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setInitialN(3);
+                      firePhoton(1875.62, 3, 'ir');
+                    }}
+                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-rose-500/20 hover:bg-rose-500/30 border border-rose-400/50 text-rose-200 text-[11px] font-semibold whitespace-nowrap cursor-pointer"
+                  >
+                    <span>Try n=3 (IR)</span>
+                    <ArrowRight className="w-3 h-3" />
+                  </button>
+                )}
+
+                {activePulse?.outcome === 'miss' && lightMode === 'thermal' && thermalRegime === 'room' && (
+                  <button
+                    type="button"
+                    onClick={() => setThermalRegime('plasma')}
+                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/50 text-amber-200 text-[11px] font-semibold whitespace-nowrap cursor-pointer"
+                  >
+                    <span>28,000 K</span>
+                    <ArrowRight className="w-3 h-3" />
+                  </button>
+                )}
+
                 <button
                   type="button"
-                  onClick={() => {
-                    setInitialN(2);
-                    firePhoton(656.47, 2, 'visible');
-                  }}
-                  className="shrink-0 inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/50 text-sky-200 text-xs font-semibold whitespace-nowrap"
+                  onMouseEnter={() => setHintHover(true)}
+                  onMouseLeave={() => setHintHover(false)}
+                  onFocus={() => setHintHover(true)}
+                  onBlur={() => setHintHover(false)}
+                  onClick={() => setHintPinned((p) => !p)}
+                  aria-expanded={hintPinned || hintHover}
+                  title="Hover or click to view physics explanation & student hint"
+                  className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md border text-[11px] font-semibold transition-colors whitespace-nowrap cursor-pointer ${
+                    hintPinned || hintHover
+                      ? 'border-amber-400 bg-amber-500/25 text-amber-200'
+                      : 'border-slate-700 bg-slate-900 text-amber-300 hover:border-amber-400/70'
+                  }`}
                 >
-                  <span>Try n=2 Excited</span>
-                  <ArrowRight className="w-3.5 h-3.5" />
+                  <HelpCircle className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Why? / Hint</span>
                 </button>
-              )}
+              </div>
             </div>
           </div>
         </section>
 
-        {/* RIGHT STAGE (6 cols): Sleek Energy Level Ladder + Enlarged Spectrum + Produced Data Table */}
+        {/* RIGHT STAGE (6 cols): Proportionate Energy Level Ladder + Enlarged 3-Band Spectrum + Data Table */}
         <section
-          className={`md:col-span-6 flex-col gap-2 min-h-0 overflow-hidden ${
+          className={`md:col-span-6 flex-col gap-1.5 min-h-0 overflow-hidden ${
             mobileTab === 'levels' ? 'flex' : 'hidden md:flex'
           }`}
         >
-          {/* Upper Right: Proportionate Energy Levels (Zero wasted space) */}
-          <div className="flex-[7] min-h-0 bg-white dark:bg-[#152036] border border-slate-200 dark:border-slate-700/80 rounded-xl p-2.5 flex flex-col gap-1 overflow-hidden">
+          {/* Upper Right: Hydrogen Energy Levels (380x176 tight viewBox eliminates horizontal dead voids) */}
+          <div className="flex-[7] min-h-0 bg-white dark:bg-[#152036] border border-slate-200 dark:border-slate-700/80 rounded-xl p-2 sm:p-2.5 flex flex-col gap-1 overflow-hidden">
             <div className="flex items-center justify-between gap-2 shrink-0">
               <div className="flex items-baseline gap-2 min-w-0">
                 <h2 className="text-sm font-bold text-slate-900 dark:text-slate-50 truncate">
@@ -1455,33 +1913,33 @@ export const HydrogenQuantumLab: React.FC<HydrogenQuantumLabProps> = ({
 
             <div className="flex-1 min-h-0 relative rounded-lg bg-slate-50 dark:bg-[#0D1526] border border-slate-200 dark:border-slate-700/80 p-1">
               <svg
-                viewBox="0 0 460 192"
+                viewBox="0 0 380 176"
                 preserveAspectRatio="xMidYMid meet"
                 className="w-full h-full select-none block"
               >
                 {/* Ionization Continuum Line (n = ∞) */}
                 <line
-                  x1="50"
-                  x2="334"
+                  x1="44"
+                  x2="278"
                   y1={IONIZED_Y}
                   y2={IONIZED_Y}
                   stroke="#64748B"
                   strokeDasharray="4 4"
-                  strokeWidth="1.1"
+                  strokeWidth="1.2"
                 />
                 <text
-                  x="42"
-                  y={IONIZED_Y + 3.5}
+                  x="36"
+                  y={IONIZED_Y + 4}
                   textAnchor="end"
-                  className="fill-slate-500 dark:fill-slate-400 text-[10px] font-mono"
+                  className="fill-slate-500 dark:fill-slate-400 text-[11px] font-mono"
                 >
                   n=∞
                 </text>
                 <text
-                  x="342"
-                  y={IONIZED_Y + 3.5}
+                  x="286"
+                  y={IONIZED_Y + 4}
                   textAnchor="start"
-                  className="fill-slate-500 dark:fill-slate-400 text-[10px] font-mono"
+                  className="fill-slate-500 dark:fill-slate-400 text-[10.5px] font-mono"
                 >
                   0.00 eV (Ionized)
                 </text>
@@ -1505,14 +1963,14 @@ export const HydrogenQuantumLab: React.FC<HydrogenQuantumLabProps> = ({
                       }}
                       className={canTrigger ? 'cursor-pointer group' : undefined}
                     >
-                      <line x1="50" x2="334" y1={y} y2={y} stroke="transparent" strokeWidth="16" />
+                      <line x1="44" x2="278" y1={y} y2={y} stroke="transparent" strokeWidth="15" />
                       <line
-                        x1="50"
-                        x2="334"
+                        x1="44"
+                        x2="278"
                         y1={y}
                         y2={y}
                         stroke="currentColor"
-                        strokeWidth={isCurrent ? 2.8 : 1.4}
+                        strokeWidth={isCurrent ? 3.0 : 1.5}
                         strokeDasharray={canTrigger && !isCurrent ? '5 3' : undefined}
                         className={
                           isCurrent
@@ -1523,10 +1981,10 @@ export const HydrogenQuantumLab: React.FC<HydrogenQuantumLabProps> = ({
                         }
                       />
                       <text
-                        x="42"
-                        y={y + 3.5}
+                        x="36"
+                        y={y + 4}
                         textAnchor="end"
-                        className={`text-[10.5px] font-mono ${
+                        className={`text-[11.5px] font-mono ${
                           isCurrent
                             ? 'fill-sky-700 dark:fill-sky-300 font-bold'
                             : 'fill-slate-600 dark:fill-slate-300'
@@ -1535,10 +1993,10 @@ export const HydrogenQuantumLab: React.FC<HydrogenQuantumLabProps> = ({
                         n={lvl.n}
                       </text>
                       <text
-                        x="342"
-                        y={y + 3.5}
+                        x="286"
+                        y={y + 4}
                         textAnchor="start"
-                        className={`text-[10px] font-mono ${
+                        className={`text-[11px] font-mono ${
                           isCurrent
                             ? 'fill-sky-700 dark:fill-sky-300 font-semibold'
                             : 'fill-slate-500 dark:fill-slate-400'
@@ -1549,12 +2007,12 @@ export const HydrogenQuantumLab: React.FC<HydrogenQuantumLabProps> = ({
 
                       {isCurrent && (
                         <circle
-                          cx="74"
+                          cx="64"
                           cy={y}
-                          r="5"
+                          r="5.5"
                           fill="#0EA5E9"
                           stroke="#E0F2FE"
-                          strokeWidth="1.4"
+                          strokeWidth="1.5"
                         />
                       )}
                     </g>
@@ -1568,36 +2026,42 @@ export const HydrogenQuantumLab: React.FC<HydrogenQuantumLabProps> = ({
                       const yStart = LEVEL_Y[activePulse.startN];
                       const yEnd = LEVEL_Y[activePulse.targetN];
                       const midY = (yStart + yEnd) / 2;
-                      const color = photonDisplayColor(activePulse.wavelengthNm);
+                      const jumpEv = computeHydrogenTransition(activePulse.startN, activePulse.targetN).deltaEv;
+                      const color =
+                        activePulse.deliveryKind === 'electron'
+                          ? '#38BDF8'
+                          : activePulse.deliveryKind === 'thermal'
+                            ? '#F59E0B'
+                            : photonDisplayColor(activePulse.wavelengthNm);
                       return (
                         <>
                           <line
-                            x1="138"
-                            x2="138"
+                            x1="106"
+                            x2="106"
                             y1={yStart - 2}
                             y2={yEnd + 6}
                             stroke={color}
                             strokeWidth="2.8"
                             strokeDasharray="4 3"
                           />
-                          <polygon points={`138,${yEnd + 1} 133,${yEnd + 9} 143,${yEnd + 9}`} fill={color} />
+                          <polygon points={`106,${yEnd + 1} 101,${yEnd + 9} 111,${yEnd + 9}`} fill={color} />
                           <rect
-                            x="146"
-                            y={midY - 8}
+                            x="114"
+                            y={midY - 9}
                             width="68"
-                            height="16"
+                            height="18"
                             rx="3"
                             className="fill-slate-50/90 dark:fill-slate-950/95"
                           />
                           <text
-                            x="149"
-                            y={midY + 3.5}
+                            x="117"
+                            y={midY + 4}
                             fill={color}
-                            fontSize="9.5"
+                            fontSize="10.5"
                             fontFamily="JetBrains Mono, monospace"
                             fontWeight="700"
                           >
-                            +{activePulse.energyEv.toFixed(2)} eV
+                            +{jumpEv.toFixed(2)} eV
                           </text>
                         </>
                       );
@@ -1612,38 +2076,43 @@ export const HydrogenQuantumLab: React.FC<HydrogenQuantumLabProps> = ({
                     const yTop = LEVEL_Y[tr.upperN];
                     const yBot = LEVEL_Y[tr.lowerN];
                     const midY = (yTop + yBot) / 2;
-                    const col = tr.band === 'Visible' ? wavelengthToCssColor(tr.wavelengthNm) : '#C084FC';
+                    const col =
+                      tr.band === 'Visible'
+                        ? wavelengthToCssColor(tr.wavelengthNm)
+                        : tr.band === 'IR'
+                          ? '#FB7185'
+                          : '#C084FC';
                     return (
                       <g>
-                        <line x1="238" x2="238" y1={yTop + 2} y2={yBot - 6} stroke={col} strokeWidth="2.8" />
-                        <polygon points={`238,${yBot - 1} 233,${yBot - 9} 243,${yBot - 9}`} fill={col} />
+                        <line x1="192" x2="192" y1={yTop + 2} y2={yBot - 6} stroke={col} strokeWidth="2.8" />
+                        <polygon points={`192,${yBot - 1} 187,${yBot - 9} 197,${yBot - 9}`} fill={col} />
                         <rect
-                          x="245"
-                          y={midY - 12}
+                          x="199"
+                          y={midY - 13}
                           width="76"
-                          height="24"
+                          height="26"
                           rx="3"
                           className="fill-slate-50/95 dark:fill-slate-950/95"
                         />
                         <text
-                          x="248"
+                          x="202"
                           y={midY - 1.5}
                           fill={col}
-                          fontSize="9.5"
+                          fontSize="10.5"
                           fontFamily="JetBrains Mono, monospace"
                           fontWeight="700"
                         >
                           −{tr.deltaEv.toFixed(2)} eV
                         </text>
                         <text
-                          x="248"
-                          y={midY + 9}
+                          x="202"
+                          y={midY + 10.5}
                           fill={col}
-                          fontSize="9"
+                          fontSize="9.5"
                           fontFamily="JetBrains Mono, monospace"
                           fontWeight="600"
                         >
-                          {tr.wavelengthNm.toFixed(1)} nm
+                          {tr.wavelengthNm >= 1000 ? tr.wavelengthNm.toFixed(0) : tr.wavelengthNm.toFixed(1)} nm
                         </text>
                       </g>
                     );
@@ -1658,18 +2127,20 @@ export const HydrogenQuantumLab: React.FC<HydrogenQuantumLabProps> = ({
             </div>
           </div>
 
-          {/* Lower Right: Enlarged Recorded Emission Spectrum + Produced Data Table */}
+          {/* Lower Right: Enlarged 3-Band Recorded Emission Spectrum + Produced Data Table */}
           {(() => {
             const uvEntries = emittedLog.filter((e) => e.transition.lowerN === 1);
             const visEntries = emittedLog.filter((e) => e.transition.lowerN === 2);
+            const irEntries = emittedLog.filter((e) => e.transition.lowerN === 3);
             const uvHits = uvEntries.reduce((sum, e) => sum + e.count, 0);
             const visHits = visEntries.reduce((sum, e) => sum + e.count, 0);
+            const irHits = irEntries.reduce((sum, e) => sum + e.count, 0);
             const totalHits = emittedLog.reduce((sum, e) => sum + e.count, 0);
             const hasLine = (lower: number, upper: number) =>
               emittedLog.some((e) => e.transition.lowerN === lower && e.transition.upperN === upper);
 
             return (
-              <div className="flex-[13] min-h-0 bg-white dark:bg-[#152036] border border-slate-200 dark:border-slate-700/80 rounded-xl p-2.5 sm:p-3 flex flex-col gap-2 overflow-hidden">
+              <div className="flex-[13] min-h-0 bg-white dark:bg-[#152036] border border-slate-200 dark:border-slate-700/80 rounded-xl p-2 sm:p-2.5 flex flex-col gap-1.5 overflow-hidden">
                 <div className="flex items-center justify-between gap-2 shrink-0">
                   <div className="flex items-center gap-1.5 font-bold text-sm text-slate-900 dark:text-slate-50">
                     <Sparkles className="w-4 h-4 text-sky-600 dark:text-sky-400" aria-hidden="true" />
@@ -1678,14 +2149,14 @@ export const HydrogenQuantumLab: React.FC<HydrogenQuantumLabProps> = ({
 
                   <div className="flex items-center gap-2 shrink-0">
                     <span className="font-mono tabular-nums text-xs text-slate-500 dark:text-slate-300">
-                      {emittedLog.length}/7 lines{totalHits > 0 ? ` · ${totalHits} emitted` : ''}
+                      {emittedLog.length} lines{totalHits > 0 ? ` · ${totalHits} emitted` : ''}
                     </span>
                     {emittedLog.length > 0 && (
                       <button
                         type="button"
                         onClick={handleExportEmissionCsv}
                         title="Download recorded emission data as CSV"
-                        className="inline-flex items-center gap-1 px-2 py-1 rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#1C2A45] hover:bg-sky-50 dark:hover:bg-sky-950 text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors"
+                        className="inline-flex items-center gap-1 px-2 py-1 rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#1C2A45] hover:bg-sky-50 dark:hover:bg-sky-950 text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors cursor-pointer"
                       >
                         <Download className="w-3 h-3 text-sky-600 dark:text-sky-400" aria-hidden="true" />
                         <span>CSV</span>
@@ -1694,28 +2165,28 @@ export const HydrogenQuantumLab: React.FC<HydrogenQuantumLabProps> = ({
                   </div>
                 </div>
 
-                {/* Enlarged UV Lyman & Visible Balmer Spectroscope Bands (sharp quantized λ width; vertical height grows with emission count) */}
-                <div className="shrink-0 grid grid-cols-12 gap-2 items-stretch">
+                {/* Enlarged 3-Band Spectroscope Strips (UV Lyman | Visible Balmer | IR Paschen) */}
+                <div className="shrink-0 grid grid-cols-12 gap-1.5 items-stretch">
                   {/* UV Lyman Spectroscope Band (Linear 91-125 nm) */}
-                  <div className="col-span-5 rounded-lg bg-[#060913] border border-slate-700/90 px-2.5 py-2 flex flex-col gap-1">
+                  <div className="col-span-4 rounded-lg bg-[#060913] border border-slate-700/90 px-2 py-1.5 flex flex-col gap-1">
                     <div className="flex items-center justify-between gap-1 text-[11px] font-mono">
-                      <span className="text-purple-300 font-semibold whitespace-nowrap">UV Lyman (n→1)</span>
+                      <span className="text-purple-300 font-semibold truncate">UV Lyman</span>
                       <span className="text-slate-400 whitespace-nowrap tabular-nums">
                         {uvEntries.length}/4{uvHits > 0 ? ` · ×${uvHits}` : ''}
                       </span>
                     </div>
-                    <div className="relative h-12 sm:h-14 w-full rounded bg-[#02040A] border border-slate-800 overflow-hidden flex items-center justify-center">
+                    <div className="relative h-14 sm:h-16 w-full rounded bg-[#02040A] border border-slate-800 overflow-hidden flex items-center justify-center">
                       <div className="absolute inset-x-0 bottom-1/3 border-t border-slate-800/55 pointer-events-none" />
                       <div className="absolute inset-x-0 bottom-2/3 border-t border-slate-800/55 pointer-events-none" />
                       {uvEntries.length === 0 && (
-                        <span className="relative z-10 text-[10px] font-mono text-slate-600 select-none">
-                          Empty until emission
+                        <span className="relative z-10 text-[10.5px] font-mono text-slate-600 select-none">
+                          Empty
                         </span>
                       )}
                       {uvEntries.map((entry) => {
                         const tr = entry.transition;
                         const pos = ((tr.wavelengthNm - 91) / (125 - 91)) * 100;
-                        const heightPct = Math.min(96, 16 + (entry.count - 1) * 10);
+                        const heightPct = Math.min(96, 18 + (entry.count - 1) * 10);
                         const glowPx = Math.min(14, 5 + entry.count * 1.5);
                         return (
                           <button
@@ -1733,7 +2204,7 @@ export const HydrogenQuantumLab: React.FC<HydrogenQuantumLabProps> = ({
                           >
                             <span
                               style={{
-                                width: '3px',
+                                width: '3.5px',
                                 height: `${heightPct}%`,
                                 boxShadow: `0 0 ${glowPx}px #C084FC`,
                               }}
@@ -1745,39 +2216,39 @@ export const HydrogenQuantumLab: React.FC<HydrogenQuantumLabProps> = ({
                     </div>
                     <div className="relative h-3.5 text-[10px] font-mono tabular-nums select-none">
                       <span
-                        style={{ left: '11.7%' }}
-                        className={`absolute -translate-x-1/2 ${hasLine(1, 5) ? 'text-purple-300 font-semibold' : 'text-slate-600'}`}
+                        style={{ left: '12%' }}
+                        className={`absolute -translate-x-1/2 ${hasLine(1, 5) ? 'text-purple-300 font-semibold' : 'text-slate-500'}`}
                       >
                         95
                       </span>
                       <span
-                        style={{ left: '34.0%' }}
-                        className={`absolute -translate-x-1/2 ${hasLine(1, 3) ? 'text-purple-300 font-semibold' : 'text-slate-600'}`}
+                        style={{ left: '34%' }}
+                        className={`absolute -translate-x-1/2 ${hasLine(1, 3) ? 'text-purple-300 font-semibold' : 'text-slate-500'}`}
                       >
-                        102.6
+                        103
                       </span>
                       <span
-                        style={{ left: '89.9%' }}
-                        className={`absolute -translate-x-1/2 ${hasLine(1, 2) ? 'text-purple-300 font-semibold' : 'text-slate-600'}`}
+                        style={{ left: '89%' }}
+                        className={`absolute -translate-x-1/2 ${hasLine(1, 2) ? 'text-purple-300 font-semibold' : 'text-slate-500'}`}
                       >
-                        121.6
+                        122 nm
                       </span>
                     </div>
                   </div>
 
                   {/* Visible Balmer Spectroscope Band (Linear 380-700 nm, n=3,4,5→2) */}
-                  <div className="col-span-7 rounded-lg bg-[#060913] border border-slate-700/90 px-2.5 py-2 flex flex-col gap-1">
+                  <div className="col-span-5 rounded-lg bg-[#060913] border border-slate-700/90 px-2 py-1.5 flex flex-col gap-1">
                     <div className="flex items-center justify-between gap-1 text-[11px] font-mono">
-                      <span className="text-slate-100 font-semibold whitespace-nowrap">Visible Balmer (n→2)</span>
+                      <span className="text-slate-100 font-semibold truncate">Visible Balmer</span>
                       <span className="text-slate-400 whitespace-nowrap tabular-nums">
                         {visEntries.length}/3{visHits > 0 ? ` · ×${visHits}` : ''}
                       </span>
                     </div>
-                    <div className="relative h-12 sm:h-14 w-full rounded bg-[#02040A] border border-slate-800 overflow-hidden flex items-center justify-center">
+                    <div className="relative h-14 sm:h-16 w-full rounded bg-[#02040A] border border-slate-800 overflow-hidden flex items-center justify-center">
                       <div className="absolute inset-x-0 bottom-1/3 border-t border-slate-800/55 pointer-events-none" />
                       <div className="absolute inset-x-0 bottom-2/3 border-t border-slate-800/55 pointer-events-none" />
                       {visEntries.length === 0 && (
-                        <span className="relative z-10 text-[10px] font-mono text-slate-600 select-none">
+                        <span className="relative z-10 text-[10.5px] font-mono text-slate-600 select-none">
                           Empty until emission
                         </span>
                       )}
@@ -1785,7 +2256,7 @@ export const HydrogenQuantumLab: React.FC<HydrogenQuantumLabProps> = ({
                         const tr = entry.transition;
                         const pos = ((tr.wavelengthNm - 380) / (700 - 380)) * 100;
                         const col = wavelengthToCssColor(tr.wavelengthNm);
-                        const heightPct = Math.min(96, 16 + (entry.count - 1) * 10);
+                        const heightPct = Math.min(96, 18 + (entry.count - 1) * 10);
                         const glowPx = Math.min(14, 5 + entry.count * 1.5);
                         return (
                           <button
@@ -1803,7 +2274,7 @@ export const HydrogenQuantumLab: React.FC<HydrogenQuantumLabProps> = ({
                           >
                             <span
                               style={{
-                                width: '3px',
+                                width: '3.5px',
                                 height: `${heightPct}%`,
                                 backgroundColor: col,
                                 boxShadow: `0 0 ${glowPx}px ${col}`,
@@ -1816,33 +2287,99 @@ export const HydrogenQuantumLab: React.FC<HydrogenQuantumLabProps> = ({
                     </div>
                     <div className="relative h-3.5 text-[10px] font-mono tabular-nums select-none">
                       <span
+                        title="Hγ (n=5→2) · 434.2 nm"
                         style={{ left: '16.9%' }}
-                        className={`absolute -translate-x-1/2 whitespace-nowrap ${hasLine(2, 5) ? 'text-slate-200 font-semibold' : 'text-slate-600'}`}
+                        className={`absolute -translate-x-1/2 whitespace-nowrap ${hasLine(2, 5) ? 'text-slate-200 font-semibold' : 'text-slate-500'}`}
                       >
-                        434 Hγ
+                        434
                       </span>
                       <span
+                        title="Hβ (n=4→2) · 486.3 nm"
                         style={{ left: '33.2%' }}
-                        className={`absolute -translate-x-1/2 whitespace-nowrap ${hasLine(2, 4) ? 'text-slate-200 font-semibold' : 'text-slate-600'}`}
+                        className={`absolute -translate-x-1/2 whitespace-nowrap ${hasLine(2, 4) ? 'text-slate-200 font-semibold' : 'text-slate-500'}`}
                       >
-                        486 Hβ
+                        486
                       </span>
                       <span
+                        title="Hα (n=3→2) · 656.5 nm"
                         style={{ left: '86.4%' }}
-                        className={`absolute -translate-x-1/2 whitespace-nowrap ${hasLine(2, 3) ? 'text-slate-200 font-semibold' : 'text-slate-600'}`}
+                        className={`absolute -translate-x-1/2 whitespace-nowrap ${hasLine(2, 3) ? 'text-slate-200 font-semibold' : 'text-slate-500'}`}
                       >
-                        656 Hα
+                        656 nm
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* IR Paschen Spectroscope Band (Linear 1150-1980 nm, n=4,5→3) */}
+                  <div className="col-span-3 rounded-lg bg-[#060913] border border-slate-700/90 px-2 py-1.5 flex flex-col gap-1">
+                    <div className="flex items-center justify-between gap-1 text-[11px] font-mono">
+                      <span className="text-rose-300 font-semibold truncate">IR Paschen</span>
+                      <span className="text-slate-400 whitespace-nowrap tabular-nums">
+                        {irEntries.length}/2{irHits > 0 ? ` · ×${irHits}` : ''}
+                      </span>
+                    </div>
+                    <div className="relative h-14 sm:h-16 w-full rounded bg-[#02040A] border border-slate-800 overflow-hidden flex items-center justify-center">
+                      <div className="absolute inset-x-0 bottom-1/3 border-t border-slate-800/55 pointer-events-none" />
+                      <div className="absolute inset-x-0 bottom-2/3 border-t border-slate-800/55 pointer-events-none" />
+                      {irEntries.length === 0 && (
+                        <span className="relative z-10 text-[10.5px] font-mono text-slate-600 select-none">
+                          Empty
+                        </span>
+                      )}
+                      {irEntries.map((entry) => {
+                        const tr = entry.transition;
+                        const pos = ((tr.wavelengthNm - 1150) / (1980 - 1150)) * 100;
+                        const heightPct = Math.min(96, 18 + (entry.count - 1) * 10);
+                        const glowPx = Math.min(14, 5 + entry.count * 1.5);
+                        return (
+                          <button
+                            key={entry.key}
+                            type="button"
+                            onClick={() => {
+                              setInitialN(3);
+                              setLightMode('monochromatic');
+                              setMonoNm(Number(tr.wavelengthNm.toFixed(2)));
+                              firePhoton(tr.wavelengthNm, 3, 'monochromatic');
+                            }}
+                            title={`${tr.label} · ${tr.wavelengthNm.toFixed(0)} nm · ${tr.deltaEv.toFixed(2)} eV (×${entry.count}) — Click to re-run from n=3`}
+                            style={{ left: `${pos}%` }}
+                            className="absolute inset-y-0 -translate-x-1/2 w-5 flex items-end justify-center cursor-pointer"
+                          >
+                            <span
+                              style={{
+                                width: '3.5px',
+                                height: `${heightPct}%`,
+                                boxShadow: `0 0 ${glowPx}px #FB7185`,
+                              }}
+                              className="block rounded-t-xs bg-rose-400 transition-all duration-300"
+                            />
+                          </button>
+                        );
+                      })}
+                    </div>
+                    <div className="relative h-3.5 text-[10px] font-mono tabular-nums select-none">
+                      <span
+                        style={{ left: '16%' }}
+                        className={`absolute -translate-x-1/2 ${hasLine(3, 5) ? 'text-rose-300 font-semibold' : 'text-slate-500'}`}
+                      >
+                        1282
+                      </span>
+                      <span
+                        style={{ left: '84%' }}
+                        className={`absolute -translate-x-1/2 ${hasLine(3, 4) ? 'text-rose-300 font-semibold' : 'text-slate-500'}`}
+                      >
+                        1876
                       </span>
                     </div>
                   </div>
                 </div>
 
-                {/* Live Produced Spectral Data Table */}
+                {/* Live Produced Spectral Data Table (Enlarged typography & breathing room) */}
                 <div className="flex-1 min-h-0 flex flex-col justify-between rounded-lg bg-slate-50 dark:bg-[#0D1526] border border-slate-200 dark:border-slate-700/80 overflow-hidden">
                   <div className="overflow-hidden flex-1 min-h-0">
-                    <table className="w-full text-left border-collapse font-mono tabular-nums text-xs">
+                    <table className="w-full text-left border-collapse font-mono tabular-nums text-xs sm:text-[13px]">
                       <thead>
-                        <tr className="border-b border-slate-200 dark:border-slate-700/80 bg-slate-100/90 dark:bg-[#1C2A45]/75 text-slate-600 dark:text-slate-300 font-sans text-[11px] font-semibold">
+                        <tr className="border-b border-slate-200 dark:border-slate-700/80 bg-slate-100/90 dark:bg-[#1C2A45]/75 text-slate-600 dark:text-slate-300 font-sans text-xs font-semibold">
                           <th className="py-1.5 px-2.5">Line</th>
                           <th className="py-1.5 px-1.5">Jump</th>
                           <th className="py-1.5 px-1.5">Band</th>
@@ -1857,98 +2394,98 @@ export const HydrogenQuantumLab: React.FC<HydrogenQuantumLabProps> = ({
                           <tr>
                             <td
                               colSpan={7}
-                              className="py-5 px-3 text-center font-sans text-xs text-slate-500 dark:text-slate-400"
+                              className="py-8 px-4 text-center font-sans text-xs sm:text-sm text-slate-500 dark:text-slate-400"
                             >
-                              No emissions recorded yet — fire photons or turn on Auto Stream to watch Lyman &amp; Balmer lines and this table populate live.
+                              No emissions recorded yet — select an energy source and fire a pulse (or use Auto Stream) to watch Lyman, Balmer, and Paschen lines grow live.
                             </td>
                           </tr>
                         ) : (
-                      pagedEmittedLog.map((entry) => {
-                        const tr = entry.transition;
-                        const shortName = tr.label.split(' ')[0];
-                        const swatch =
-                          tr.band === 'Visible'
-                            ? wavelengthToCssColor(tr.wavelengthNm)
-                            : tr.band === 'UV'
-                              ? '#C084FC'
-                              : '#FB7185';
-                        return (
-                          <tr
-                            key={entry.key}
-                            onClick={() => {
-                              const start = tr.lowerN === 1 ? 1 : 2;
-                              if (tr.upperN > start && start <= 2) {
-                                const excite = computeHydrogenTransition(start, tr.upperN);
-                                setInitialN(start as 1 | 2);
-                                setLightMode('monochromatic');
-                                setMonoNm(Number(excite.wavelengthNm.toFixed(2)));
-                                firePhoton(excite.wavelengthNm, start as 1 | 2, 'monochromatic');
-                              }
-                            }}
-                            title="Click row to re-run this transition"
-                            className="hover:bg-sky-50/80 dark:hover:bg-[#1C2A45]/70 cursor-pointer transition-colors"
-                          >
-                            <td className="py-1.5 px-2.5 font-semibold text-slate-900 dark:text-slate-100 whitespace-nowrap">
-                              <span className="inline-flex items-center gap-1.5">
-                                <span
-                                  className="w-2 h-3 rounded-xs shrink-0"
-                                  style={{ backgroundColor: swatch }}
-                                />
-                                <span>{shortName}</span>
-                              </span>
-                            </td>
-                            <td className="py-1.5 px-1.5 text-slate-700 dark:text-slate-300 whitespace-nowrap">
-                              {tr.upperN}→{tr.lowerN}
-                            </td>
-                            <td className="py-1.5 px-1.5 text-slate-600 dark:text-slate-300 font-sans text-[11px] whitespace-nowrap">
-                              {tr.band}
-                            </td>
-                            <td className="py-1.5 px-2 text-right font-semibold text-slate-900 dark:text-slate-100">
-                              {tr.wavelengthNm >= 1000 ? tr.wavelengthNm.toFixed(1) : tr.wavelengthNm.toFixed(2)}
-                            </td>
-                            <td className="py-1.5 px-2 text-right text-sky-700 dark:text-sky-400 font-semibold">
-                              {tr.deltaEv.toFixed(2)}
-                            </td>
-                            <td className="py-1.5 px-2 text-right text-slate-600 dark:text-slate-300 hidden sm:table-cell">
-                              {tr.frequencyThz.toFixed(1)}
-                            </td>
-                            <td className="py-1.5 px-2.5 text-right font-bold text-slate-900 dark:text-slate-100">
-                              ×{entry.count}
-                            </td>
-                          </tr>
-                        );
-                      })
-                    )}
-                  </tbody>
-                </table>
-              </div>
+                          pagedEmittedLog.map((entry) => {
+                            const tr = entry.transition;
+                            const shortName = tr.label.split(' ')[0];
+                            const swatch =
+                              tr.band === 'Visible'
+                                ? wavelengthToCssColor(tr.wavelengthNm)
+                                : tr.band === 'UV'
+                                  ? '#C084FC'
+                                  : '#FB7185';
+                            return (
+                              <tr
+                                key={entry.key}
+                                onClick={() => {
+                                  const start = tr.lowerN <= 3 ? (tr.lowerN as 1 | 2 | 3) : 3;
+                                  if (tr.upperN > start) {
+                                    const excite = computeHydrogenTransition(start, tr.upperN);
+                                    setInitialN(start);
+                                    setLightMode('monochromatic');
+                                    setMonoNm(Number(excite.wavelengthNm.toFixed(2)));
+                                    firePhoton(excite.wavelengthNm, start, 'monochromatic');
+                                  }
+                                }}
+                                title="Click row to re-run this transition"
+                                className="hover:bg-sky-50/80 dark:hover:bg-[#1C2A45]/70 cursor-pointer transition-colors"
+                              >
+                                <td className="py-1.5 px-2.5 font-semibold text-slate-900 dark:text-slate-100 whitespace-nowrap">
+                                  <span className="inline-flex items-center gap-1.5">
+                                    <span
+                                      className="w-2.5 h-3.5 rounded-xs shrink-0"
+                                      style={{ backgroundColor: swatch }}
+                                    />
+                                    <span>{shortName}</span>
+                                  </span>
+                                </td>
+                                <td className="py-1.5 px-1.5 text-slate-700 dark:text-slate-300 whitespace-nowrap">
+                                  {tr.upperN}→{tr.lowerN}
+                                </td>
+                                <td className="py-1.5 px-1.5 text-slate-600 dark:text-slate-300 font-sans text-xs whitespace-nowrap">
+                                  {tr.band}
+                                </td>
+                                <td className="py-1.5 px-2 text-right font-semibold text-slate-900 dark:text-slate-100">
+                                  {tr.wavelengthNm >= 1000 ? tr.wavelengthNm.toFixed(0) : tr.wavelengthNm.toFixed(2)}
+                                </td>
+                                <td className="py-1.5 px-2 text-right text-sky-700 dark:text-sky-400 font-semibold">
+                                  {tr.deltaEv.toFixed(2)}
+                                </td>
+                                <td className="py-1.5 px-2 text-right text-slate-600 dark:text-slate-300 hidden sm:table-cell">
+                                  {tr.frequencyThz.toFixed(1)}
+                                </td>
+                                <td className="py-1.5 px-2.5 text-right font-bold text-slate-900 dark:text-slate-100">
+                                  ×{entry.count}
+                                </td>
+                              </tr>
+                            );
+                          })
+                        )}
+                      </tbody>
+                    </table>
+                  </div>
 
-              {totalTablePages > 1 && (
-                <div className="shrink-0 flex items-center justify-between px-2.5 py-1 border-t border-slate-200 dark:border-slate-700/80 bg-slate-100/70 dark:bg-[#152036] text-[11px] font-mono">
-                  <button
-                    type="button"
-                    disabled={safeTablePage === 0}
-                    onClick={() => setTablePage((p) => Math.max(0, p - 1))}
-                    className="px-2 py-0.5 rounded border border-slate-200 dark:border-slate-700 disabled:opacity-40 text-slate-700 dark:text-slate-200"
-                  >
-                    Prev
-                  </button>
-                  <span className="text-slate-500 dark:text-slate-300">
-                    Page {safeTablePage + 1}/{totalTablePages} ({emittedLog.length} lines)
-                  </span>
-                  <button
-                    type="button"
-                    disabled={safeTablePage >= totalTablePages - 1}
-                    onClick={() => setTablePage((p) => Math.min(totalTablePages - 1, p + 1))}
-                    className="px-2 py-0.5 rounded border border-slate-200 dark:border-slate-700 disabled:opacity-40 text-slate-700 dark:text-slate-200"
-                  >
-                    Next
-                  </button>
+                  {totalTablePages > 1 && (
+                    <div className="shrink-0 flex items-center justify-between px-2.5 py-1 border-t border-slate-200 dark:border-slate-700/80 bg-slate-100/70 dark:bg-[#152036] text-[11px] font-mono">
+                      <button
+                        type="button"
+                        disabled={safeTablePage === 0}
+                        onClick={() => setTablePage((p) => Math.max(0, p - 1))}
+                        className="px-2 py-0.5 rounded border border-slate-200 dark:border-slate-700 disabled:opacity-40 text-slate-700 dark:text-slate-200 cursor-pointer"
+                      >
+                        Prev
+                      </button>
+                      <span className="text-slate-500 dark:text-slate-300">
+                        Page {safeTablePage + 1}/{totalTablePages} ({emittedLog.length} lines)
+                      </span>
+                      <button
+                        type="button"
+                        disabled={safeTablePage >= totalTablePages - 1}
+                        onClick={() => setTablePage((p) => Math.min(totalTablePages - 1, p + 1))}
+                        className="px-2 py-0.5 rounded border border-slate-200 dark:border-slate-700 disabled:opacity-40 text-slate-700 dark:text-slate-200 cursor-pointer"
+                      >
+                        Next
+                      </button>
+                    </div>
+                  )}
                 </div>
-              )}
               </div>
-            </div>
-          );
+            );
           })()}
         </section>
       </div>

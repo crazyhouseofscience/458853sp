@@ -142,7 +142,7 @@ export default function App() {
     <div className="h-dvh w-screen overflow-hidden flex flex-col bg-[#F4F7FB] dark:bg-[#0D1526] text-slate-900 dark:text-slate-100 transition-colors">
       {/* Top Bar Contract: Strict 3-zone single row */}
       <header className="shrink-0 bg-white dark:bg-[#152036] border-b border-slate-200 dark:border-slate-700/80">
-        <div className="max-w-[1720px] mx-auto px-3 sm:px-6 h-12 flex items-center justify-between gap-8">
+        <div className="w-full px-3 sm:px-5 h-11 flex items-center justify-between gap-6">
           {/* Zone 1: Single-element wordmark */}
           <button
             type="button"
@@ -215,114 +215,116 @@ export default function App() {
         </nav>
       </header>
 
-      {/* Slim Workspace Utility Strip: Quick Jump + Active Element + Theme Switch */}
-      <div className="shrink-0 border-b border-slate-200/80 dark:border-slate-700/70 bg-slate-100/80 dark:bg-[#10192D]">
-        <div className="max-w-[1720px] mx-auto px-3 sm:px-6 h-9 flex items-center justify-between gap-3">
-          <div className="relative flex-1 min-w-[180px] max-w-sm">
-            <div className="flex items-center gap-2 px-2.5 py-1 rounded-md bg-white dark:bg-[#152036] border border-slate-200 dark:border-slate-700 focus-within:border-sky-500">
-              <Search className="w-3.5 h-3.5 text-slate-400 shrink-0" aria-hidden="true" />
-              <input
-                type="text"
-                value={inlineQuery}
-                onChange={(e) => setInlineQuery(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' && inlineMatches.length > 0) {
-                    if (activeModule === 'spectra' || activeModule === 'tubes') {
-                      setSelectedElement(inlineMatches[0]);
-                      setInlineQuery('');
-                    } else {
-                      handleInspectElement(inlineMatches[0]);
-                    }
-                  } else if (e.key === 'Escape') {
-                    setInlineQuery('');
-                  }
-                }}
-                placeholder="Quick jump: Hydrogen, Au, 17..."
-                aria-label="Quick element search"
-                className="w-full bg-transparent text-xs text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none"
-              />
-              <span className="hidden sm:inline text-xs font-mono text-slate-400 shrink-0">
-                /
-              </span>
-            </div>
-
-            {inlineMatches.length > 0 && (
-              <div
-                role="listbox"
-                aria-label="Quick element suggestions"
-                className="absolute left-0 right-0 mt-1 z-50 bg-white dark:bg-[#152036] border border-slate-200 dark:border-slate-700 rounded-xl shadow-lg overflow-hidden divide-y divide-slate-100 dark:divide-slate-800"
-              >
-                {inlineMatches.map((el) => (
-                  <button
-                    key={el.number}
-                    type="button"
-                    role="option"
-                    aria-selected={el.number === selectedElement.number}
-                    onClick={() => {
+      {/* Slim Workspace Utility Strip: Quick Jump + Active Element + Theme Switch (hidden on H Quantum to maximize lab height) */}
+      {activeModule !== 'quantum' && (
+        <div className="shrink-0 border-b border-slate-200/80 dark:border-slate-700/70 bg-slate-100/80 dark:bg-[#10192D]">
+          <div className="w-full px-3 sm:px-5 h-8 flex items-center justify-between gap-3">
+            <div className="relative flex-1 min-w-[180px] max-w-sm">
+              <div className="flex items-center gap-2 px-2.5 py-1 rounded-md bg-white dark:bg-[#152036] border border-slate-200 dark:border-slate-700 focus-within:border-sky-500">
+                <Search className="w-3.5 h-3.5 text-slate-400 shrink-0" aria-hidden="true" />
+                <input
+                  type="text"
+                  value={inlineQuery}
+                  onChange={(e) => setInlineQuery(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' && inlineMatches.length > 0) {
                       if (activeModule === 'spectra' || activeModule === 'tubes') {
-                        setSelectedElement(el);
+                        setSelectedElement(inlineMatches[0]);
                         setInlineQuery('');
                       } else {
-                        handleInspectElement(el);
+                        handleInspectElement(inlineMatches[0]);
                       }
-                    }}
-                    className="w-full px-3 py-2 flex items-center justify-between text-left text-xs hover:bg-sky-50 dark:hover:bg-[#1C2A45] transition-colors"
-                  >
-                    <span className="flex items-center gap-2 font-medium text-slate-900 dark:text-slate-100">
-                      <span
-                        className={`w-5 h-5 rounded border flex items-center justify-center font-mono text-[11px] font-bold ${
-                          CATEGORY_META[el.category].tileClasses
-                        }`}
-                      >
-                        {el.symbol}
-                      </span>
-                      <span>{el.name}</span>
-                    </span>
-                    <span className="font-mono text-slate-500 dark:text-slate-300">
-                      Z={el.number}
-                    </span>
-                  </button>
-                ))}
+                    } else if (e.key === 'Escape') {
+                      setInlineQuery('');
+                    }
+                  }}
+                  placeholder="Quick jump: Hydrogen, Au, 17..."
+                  aria-label="Quick element search"
+                  className="w-full bg-transparent text-xs text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none"
+                />
+                <span className="hidden sm:inline text-xs font-mono text-slate-400 shrink-0">
+                  /
+                </span>
               </div>
-            )}
-          </div>
 
-          <div className="flex items-center gap-3 ml-auto shrink-0">
-            <button
-              type="button"
-              onClick={() => setActiveModule('table')}
-              className="hidden sm:inline-flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white"
-            >
-              <span>Active:</span>
-              <span className="font-mono font-semibold text-slate-900 dark:text-slate-100">
-                {selectedElement.symbol} ({selectedElement.number}) · {selectedElement.name}
-              </span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setIsDark((prev) => !prev)}
-              aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#152036] hover:bg-slate-50 dark:hover:bg-[#1C2A45] text-xs font-semibold text-slate-800 dark:text-slate-100 transition-colors whitespace-nowrap shrink-0"
-            >
-              {isDark ? (
-                <>
-                  <Sun className="w-3.5 h-3.5 text-amber-400" aria-hidden="true" />
-                  <span className="hidden sm:inline">Light</span>
-                </>
-              ) : (
-                <>
-                  <Moon className="w-3.5 h-3.5 text-slate-600" aria-hidden="true" />
-                  <span className="hidden sm:inline">Dark</span>
-                </>
+              {inlineMatches.length > 0 && (
+                <div
+                  role="listbox"
+                  aria-label="Quick element suggestions"
+                  className="absolute left-0 right-0 mt-1 z-50 bg-white dark:bg-[#152036] border border-slate-200 dark:border-slate-700 rounded-xl shadow-lg overflow-hidden divide-y divide-slate-100 dark:divide-slate-800"
+                >
+                  {inlineMatches.map((el) => (
+                    <button
+                      key={el.number}
+                      type="button"
+                      role="option"
+                      aria-selected={el.number === selectedElement.number}
+                      onClick={() => {
+                        if (activeModule === 'spectra' || activeModule === 'tubes') {
+                          setSelectedElement(el);
+                          setInlineQuery('');
+                        } else {
+                          handleInspectElement(el);
+                        }
+                      }}
+                      className="w-full px-3 py-2 flex items-center justify-between text-left text-xs hover:bg-sky-50 dark:hover:bg-[#1C2A45] transition-colors"
+                    >
+                      <span className="flex items-center gap-2 font-medium text-slate-900 dark:text-slate-100">
+                        <span
+                          className={`w-5 h-5 rounded border flex items-center justify-center font-mono text-[11px] font-bold ${
+                            CATEGORY_META[el.category].tileClasses
+                          }`}
+                        >
+                          {el.symbol}
+                        </span>
+                        <span>{el.name}</span>
+                      </span>
+                      <span className="font-mono text-slate-500 dark:text-slate-300">
+                        Z={el.number}
+                      </span>
+                    </button>
+                  ))}
+                </div>
               )}
-            </button>
+            </div>
+
+            <div className="flex items-center gap-3 ml-auto shrink-0">
+              <button
+                type="button"
+                onClick={() => setActiveModule('table')}
+                className="hidden sm:inline-flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white"
+              >
+                <span>Active:</span>
+                <span className="font-mono font-semibold text-slate-900 dark:text-slate-100">
+                  {selectedElement.symbol} ({selectedElement.number}) · {selectedElement.name}
+                </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setIsDark((prev) => !prev)}
+                aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#152036] hover:bg-slate-50 dark:hover:bg-[#1C2A45] text-xs font-semibold text-slate-800 dark:text-slate-100 transition-colors whitespace-nowrap shrink-0"
+              >
+                {isDark ? (
+                  <>
+                    <Sun className="w-3.5 h-3.5 text-amber-400" aria-hidden="true" />
+                    <span className="hidden sm:inline">Light</span>
+                  </>
+                ) : (
+                  <>
+                    <Moon className="w-3.5 h-3.5 text-slate-600" aria-hidden="true" />
+                    <span className="hidden sm:inline">Dark</span>
+                  </>
+                )}
+              </button>
+            </div>
           </div>
         </div>
-      </div>
+      )}
 
       {/* Zero-Scrollbar Full-Viewport Center Stage Container */}
-      <main className="flex-1 min-h-0 max-w-[1720px] w-full mx-auto overflow-hidden">
+      <main className="flex-1 min-h-0 w-full overflow-hidden">
         {activeModule === 'table' && (
           <PeriodicTableModule
             selectedElement={selectedElement}
@@ -375,6 +377,8 @@ export default function App() {
           <HydrogenQuantumModule
             onOpenSpectraForElement={handleOpenSpectraForElement}
             onInspectElementInTable={handleInspectElement}
+            isDark={isDark}
+            onToggleTheme={() => setIsDark((prev) => !prev)}
           />
         )}
       </main>
@@ -392,7 +396,7 @@ export default function App() {
       />
 
       {/* Document Attribution & Lock Footer */}
-      <footer className="shrink-0 border-t border-slate-200/80 dark:border-slate-800/80 bg-white dark:bg-[#10192D] px-3 sm:px-6 h-7 flex items-center justify-between gap-4 text-[11px] text-slate-600 dark:text-slate-300">
+      <footer className="shrink-0 border-t border-slate-200/80 dark:border-slate-800/80 bg-white dark:bg-[#10192D] px-3 sm:px-5 h-6 flex items-center justify-between gap-4 text-[11px] text-slate-600 dark:text-slate-300">
         <span className="truncate">
           Designed by Keith Chapman 2026 v2.0 using Google AI Studio
         </span>

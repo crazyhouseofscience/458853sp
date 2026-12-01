@@ -6,7 +6,99 @@ export type AtomicModelId =
   | 'debroglie'
   | 'quantum';
 
-export type IncidentLightMode = 'visible' | 'white' | 'monochromatic' | 'uv';
+export type IncidentLightMode =
+  | 'uv'
+  | 'visible'
+  | 'white'
+  | 'ir'
+  | 'ionizing'
+  | 'monochromatic'
+  | 'electric'
+  | 'thermal';
+
+export interface EnergySourceOption {
+  id: IncidentLightMode;
+  label: string;
+  shortLabel: string;
+  category: 'light' | 'other';
+  unitHint: string;
+  studentHint: string;
+}
+
+export const ENERGY_SOURCE_OPTIONS: EnergySourceOption[] = [
+  {
+    id: 'uv',
+    label: 'UV Photons',
+    shortLabel: 'UV',
+    category: 'light',
+    unitHint: '95–122 nm · 10.2–13.1 eV',
+    studentHint:
+      'UV photons carry enough energy (≥10.20 eV) to excite n=1 ground-state Hydrogen electrons up to n=2–5.',
+  },
+  {
+    id: 'visible',
+    label: 'Visible Light',
+    shortLabel: 'Visible',
+    category: 'light',
+    unitHint: '434–656 nm · 1.9–2.9 eV',
+    studentHint:
+      'Visible photons (1.8–3.1 eV) cannot cross the 10.20 eV gap from n=1—try Start n=2 to absorb Balmer lines!',
+  },
+  {
+    id: 'white',
+    label: 'White (UV+Vis)',
+    shortLabel: 'White (UV+Vis)',
+    category: 'light',
+    unitHint: 'Broadband UV + Visible',
+    studentHint:
+      'Broadband lamp (like PhET White): UV photons excite n=1 while visible photons pass through n=1 or excite n=2.',
+  },
+  {
+    id: 'ir',
+    label: 'Infrared (IR)',
+    shortLabel: 'IR',
+    category: 'light',
+    unitHint: '1094–1876 nm · 0.66–1.13 eV',
+    studentHint:
+      'Low-energy IR heat photons pass straight through n=1 and n=2; switch Start to n=3 to excite Paschen IR lines.',
+  },
+  {
+    id: 'ionizing',
+    label: 'Ionizing EUV / X-Ray',
+    shortLabel: 'Ionizing',
+    category: 'light',
+    unitHint: '62–88 nm · 14.1–20.0 eV',
+    studentHint:
+      'Photons above 13.60 eV exceed Hydrogen’s binding energy, knocking the electron free to form H⁺ + e⁻.',
+  },
+  {
+    id: 'monochromatic',
+    label: 'Custom Photon (λ)',
+    shortLabel: 'Custom λ',
+    category: 'light',
+    unitHint: 'Tunable 60–1950 nm',
+    studentHint:
+      'Photons are all-or-nothing: if hc/λ misses every allowed ΔE gap, the photon passes right through unabsorbed.',
+  },
+  {
+    id: 'electric',
+    label: 'Electrical Discharge (e⁻)',
+    shortLabel: 'Electric e⁻',
+    category: 'other',
+    unitHint: '10.8–13.3 eV electron beam',
+    studentHint:
+      'In a gas discharge tube, colliding electrons transfer exact ΔE and keep the leftover kinetic energy—exciting n=2–5!',
+  },
+  {
+    id: 'thermal',
+    label: 'Thermal Energy (Heat)',
+    shortLabel: 'Heat',
+    category: 'other',
+    unitHint: '300 K (0.04 eV) vs 28,000 K (~12.8 eV)',
+    studentHint:
+      'Cold gas (300 K) lacks 10.20 eV collisions so it never glows; stellar/arc plasma (28,000 K) excites emission lines.',
+  },
+];
 
 export interface HydrogenEnergyLevel {
   n: number;
@@ -104,6 +196,8 @@ export interface MonochromaticPreset {
 }
 
 export const MONOCHROMATIC_PRESETS: MonochromaticPreset[] = [
+  { wavelengthNm: 1875.62, label: '1876 nm Paα', hint: 'IR · 0.66 eV (n=3→4)' },
+  { wavelengthNm: 1282.17, label: '1282 nm Paβ', hint: 'IR · 0.97 eV (n=3→5)' },
   { wavelengthNm: 656.47, label: '656.5 nm Hα', hint: 'Red · 1.89 eV (n=2→3)' },
   { wavelengthNm: 486.27, label: '486.3 nm Hβ', hint: 'Cyan · 2.55 eV (n=2→4)' },
   { wavelengthNm: 434.17, label: '434.2 nm Hγ', hint: 'Violet · 2.86 eV (n=2→5)' },
@@ -222,6 +316,51 @@ export function matchHydrogenAbsorption(
     type: 'miss',
     nearestGapEv: bestTransition ? bestTransition.deltaEv : ionizationThresholdEv,
     nearestTargetN: bestTransition ? bestTransition.upperN : initialN + 1,
+  };
+}
+
+/**
+ * Colliding particles (electrical discharge electrons or thermal atoms) do NOT require
+ * an exact resonance match: any kinetic energy K >= ΔE transfers ΔE and carries away
+ * leftover energy (K - ΔE).
+ */
+export function matchHydrogenCollision(
+  initialN: number,
+  kineticEnergyEv: number
+):
+  | { type: 'excite'; targetN: number; transition: HydrogenTransition; leftoverEv: number }
+  | { type: 'ionize'; leftoverEv: number }
+  | { type: 'elastic'; minRequiredEv: number } {
+  const ionizationThresholdEv = Math.abs(hydrogenLevelEnergy(initialN));
+  if (kineticEnergyEv >= ionizationThresholdEv) {
+    return {
+      type: 'ionize',
+      leftoverEv: Math.max(0, kineticEnergyEv - ionizationThresholdEv),
+    };
+  }
+
+  let bestTransition: HydrogenTransition | null = null;
+  for (let upperN = 5; upperN >= initialN + 1; upperN--) {
+    const t = computeHydrogenTransition(initialN, upperN);
+    if (kineticEnergyEv >= t.deltaEv - 0.01) {
+      bestTransition = t;
+      break;
+    }
+  }
+
+  if (bestTransition) {
+    return {
+      type: 'excite',
+      targetN: bestTransition.upperN,
+      transition: bestTransition,
+      leftoverEv: Math.max(0, kineticEnergyEv - bestTransition.deltaEv),
+    };
+  }
+
+  const minJump = computeHydrogenTransition(initialN, initialN + 1);
+  return {
+    type: 'elastic',
+    minRequiredEv: minJump.deltaEv,
   };
 }
 
