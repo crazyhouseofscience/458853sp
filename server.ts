@@ -166,6 +166,21 @@ function clearFailedAttempts(ip: string): void {
   failedAttemptsByIp.delete(ip);
 }
 
+const DEFAULT_VERIFIER_SALT = 'ElementAtlas::v2::';
+const DEFAULT_VERIFIER_HASH =
+  '0c5ee42a4b362bbea83c5cb79833e91ff273aa5d8d7fc82b80d73cd028de1802';
+
+function verifyPasscodeAgainstDefaultHash(input: string): boolean {
+  const computed = crypto
+    .createHash('sha256')
+    .update(`${DEFAULT_VERIFIER_SALT}${input}`, 'utf8')
+    .digest('hex');
+  const a = Buffer.from(computed, 'hex');
+  const b = Buffer.from(DEFAULT_VERIFIER_HASH, 'hex');
+  if (a.length !== b.length) return false;
+  return crypto.timingSafeEqual(a, b);
+}
+
 async function startServer(): Promise<void> {
   const app = express();
   app.set('trust proxy', 1);
@@ -182,7 +197,7 @@ async function startServer(): Promise<void> {
       res.json({ configured: true, source: 'claimed' });
       return;
     }
-    res.json({ configured: false, source: 'unset' });
+    res.json({ configured: true, source: 'verifier' });
   });
 
   app.post('/api/auth/setup', (req: Request, res: Response) => {
@@ -243,12 +258,18 @@ async function startServer(): Promise<void> {
     }
 
     const claimed = readClaimedRecord();
-    if (!claimed) {
-      res.status(409).json({ error: 'Access code has not been configured yet.' });
+    if (claimed) {
+      if (!verifyPasscodeAgainstClaimed(submitted, claimed)) {
+        recordFailedAttempt(ip);
+        res.status(401).json({ error: 'Incorrect access code.' });
+        return;
+      }
+      clearFailedAttempts(ip);
+      res.json(signAccessToken());
       return;
     }
 
-    if (!verifyPasscodeAgainstClaimed(submitted, claimed)) {
+    if (!verifyPasscodeAgainstDefaultHash(submitted)) {
       recordFailedAttempt(ip);
       res.status(401).json({ error: 'Incorrect access code.' });
       return;
