@@ -23,25 +23,46 @@ export const AccessGate: React.FC<AccessGateProps> = ({
 
   useEffect(() => {
     let cancelled = false;
-    fetch('/api/auth/status')
-      .then(async (res) => {
-        if (!res.ok) throw new Error('Unable to check lock status');
-        return (await res.json()) as { configured: boolean; source: string };
-      })
-      .then((data) => {
-        if (cancelled) return;
-        setStatus(data.configured ? 'configured' : 'unset');
-      })
-      .catch(() => {
-        if (!cancelled) {
-          setStatus('error');
-          setErrorMsg('Unable to connect to the server to verify access.');
-        }
-      });
+    const checkStatus = () => {
+      fetch('/api/auth/status')
+        .then(async (res) => {
+          if (!res.ok) throw new Error('Unable to check lock status');
+          return (await res.json()) as { configured: boolean; source: string };
+        })
+        .then((data) => {
+          if (cancelled) return;
+          setStatus(data.configured ? 'configured' : 'unset');
+        })
+        .catch(() => {
+          if (!cancelled) {
+            setStatus('error');
+            setErrorMsg('Unable to connect to the server to verify access.');
+          }
+        });
+    };
+
+    checkStatus();
+    const onFocus = () => checkStatus();
+    window.addEventListener('focus', onFocus);
     return () => {
       cancelled = true;
+      window.removeEventListener('focus', onFocus);
     };
   }, []);
+
+  const attemptUnlock = async (codeToTry: string) => {
+    const res = await fetch('/api/auth/unlock', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ passcode: codeToTry }),
+    });
+    const data = (await res.json()) as { token?: string; error?: string };
+    if (!res.ok || !data.token) {
+      setErrorMsg(data.error ?? 'Incorrect access code.');
+      return;
+    }
+    onUnlock(data.token);
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -55,12 +76,12 @@ export const AccessGate: React.FC<AccessGateProps> = ({
         setErrorMsg('Please enter an access code of at least 4 characters.');
         return;
       }
-      if (trimmed !== confirmPasscode.trim()) {
-        setErrorMsg('Access codes do not match.');
-        return;
-      }
       setIsSubmitting(true);
       try {
+        if (confirmPasscode && trimmed !== confirmPasscode.trim()) {
+          setErrorMsg('Access codes do not match.');
+          return;
+        }
         const res = await fetch('/api/auth/setup', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -70,9 +91,8 @@ export const AccessGate: React.FC<AccessGateProps> = ({
         if (!res.ok || !data.token) {
           if (res.status === 409) {
             setStatus('configured');
-            setPasscode('');
             setConfirmPasscode('');
-            setErrorMsg('An access code is already configured. Please enter it to unlock.');
+            await attemptUnlock(trimmed);
           } else {
             setErrorMsg(data.error ?? 'Could not save access code.');
           }
@@ -87,24 +107,14 @@ export const AccessGate: React.FC<AccessGateProps> = ({
       return;
     }
 
-    if (!passcode) {
+    if (!trimmed) {
       setErrorMsg('Please enter the access code.');
       return;
     }
 
     setIsSubmitting(true);
     try {
-      const res = await fetch('/api/auth/unlock', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ passcode }),
-      });
-      const data = (await res.json()) as { token?: string; error?: string };
-      if (!res.ok || !data.token) {
-        setErrorMsg(data.error ?? 'Incorrect access code.');
-        return;
-      }
-      onUnlock(data.token);
+      await attemptUnlock(trimmed);
     } catch {
       setErrorMsg('Network error while verifying access code.');
     } finally {

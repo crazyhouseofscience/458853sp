@@ -224,7 +224,7 @@ async function startServer(): Promise<void> {
     }
 
     const body = req.body as { passcode?: unknown } | undefined;
-    const submitted = typeof body?.passcode === 'string' ? body.passcode : '';
+    const submitted = typeof body?.passcode === 'string' ? body.passcode.trim() : '';
     if (submitted.length === 0 || submitted.length > 128) {
       res.status(400).json({ error: 'Please enter an access code.' });
       return;
