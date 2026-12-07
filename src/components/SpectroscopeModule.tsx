@@ -478,23 +478,35 @@ export const SpectroscopeModule: React.FC<SpectroscopeModuleProps> = ({
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
-          {/* Compare Source Dropdown */}
-          <label className="hidden md:inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-300">
+          {/* Toggle Compare Mode Button */}
+          <button
+            type="button"
+            onClick={() => setCompareSourceId(compareSourceId ? null : WHITE_LIGHT_SOURCES.find(s => s.id !== activeSource.id)?.id ?? null)}
+            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
+              compareSourceId
+                ? 'border-indigo-500 bg-indigo-50 dark:bg-cyan-950/60 text-indigo-700 dark:text-cyan-300'
+                : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-[#131B2C] text-slate-700 dark:text-slate-200 hover:border-indigo-400'
+            }`}
+          >
             <GitCompare className="w-3.5 h-3.5 text-indigo-600 dark:text-cyan-400" aria-hidden="true" />
+            <span>{compareSourceId ? 'Comparing Active' : 'Compare Mode'}</span>
+          </button>
+
+          {/* Conditional Compare Dropdown when active */}
+          {compareSourceId && (
             <select
               aria-label="Compare with second light source"
-              value={compareSourceId ?? ''}
+              value={compareSourceId}
               onChange={(e) => setCompareSourceId(e.target.value || null)}
-              className="px-2 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#131B2C] text-slate-800 dark:text-slate-200 text-xs font-medium focus:outline-none focus:border-indigo-500 cursor-pointer"
+              className="px-2 py-1 rounded-lg border border-indigo-300 dark:border-cyan-700 bg-indigo-50/50 dark:bg-[#131B2C] text-slate-800 dark:text-slate-200 text-xs font-medium focus:outline-none focus:border-indigo-500 cursor-pointer"
             >
-              <option value="">Compare Light…</option>
               {WHITE_LIGHT_SOURCES.filter((s) => s.id !== activeSource.id).map((s) => (
                 <option key={s.id} value={s.id}>
                   vs {s.shortName}
                 </option>
               ))}
             </select>
-          </label>
+          )}
 
           <button
             type="button"
