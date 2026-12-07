@@ -194,19 +194,23 @@ export const AccessGate: React.FC<AccessGateProps> = ({
   };
 
   return (
-    <div className="h-dvh w-screen overflow-hidden flex flex-col bg-[#F4F7FB] dark:bg-[#0D1526] text-slate-900 dark:text-slate-100 transition-colors">
+    <div className="h-dvh w-screen overflow-hidden flex flex-col bg-[#F5F7FB] dark:bg-[#080C15] text-slate-900 dark:text-slate-100 transition-colors">
+      <div className="h-[2px] w-full shrink-0 prism-hairline" aria-hidden="true" />
+
       {/* Slim Header */}
-      <header className="shrink-0 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-[#152036] px-4 sm:px-6 h-12 flex items-center justify-between">
+      <header className="shrink-0 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0F1624] px-4 sm:px-6 h-12 flex items-center justify-between">
         <div className="flex items-center gap-2 font-extrabold tracking-tight text-base sm:text-lg text-slate-900 dark:text-slate-50">
-          <Atom className="w-5 h-5 text-sky-600 dark:text-sky-400" aria-hidden="true" />
-          <span>ElementAtlas</span>
+          <Atom className="w-5 h-5 text-indigo-600 dark:text-cyan-400" aria-hidden="true" />
+          <span>
+            Element<span className="text-indigo-600 dark:text-cyan-400">Atlas</span>
+          </span>
         </div>
 
         <button
           type="button"
           onClick={onToggleTheme}
           aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
-          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#1C2A45] hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-semibold text-slate-800 dark:text-slate-100 transition-colors"
+          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#162033] hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-semibold text-slate-800 dark:text-slate-100 transition-colors cursor-pointer"
         >
           {isDark ? (
             <>
@@ -224,10 +228,10 @@ export const AccessGate: React.FC<AccessGateProps> = ({
 
       {/* Centered Access Card */}
       <main className="flex-1 min-h-0 flex items-center justify-center p-4">
-        <div className="w-full max-w-md rounded-2xl bg-white dark:bg-[#152036] border border-slate-200 dark:border-slate-700/80 shadow-sm p-6 sm:p-8 space-y-5">
+        <div className="w-full max-w-md rounded-2xl bg-white dark:bg-[#11192A] border border-slate-200 dark:border-slate-800 shadow-lg p-6 sm:p-8 space-y-5">
           <div className="flex items-start gap-3.5">
-            <div className="w-11 h-11 rounded-xl bg-sky-50 dark:bg-sky-950/70 border border-sky-200 dark:border-sky-800/80 flex items-center justify-center shrink-0">
-              <LockKeyhole className="w-5 h-5 text-sky-600 dark:text-sky-400" aria-hidden="true" />
+            <div className="w-11 h-11 rounded-xl bg-indigo-50 dark:bg-cyan-950/60 border border-indigo-200 dark:border-cyan-800/70 flex items-center justify-center shrink-0">
+              <LockKeyhole className="w-5 h-5 text-indigo-600 dark:text-cyan-400" aria-hidden="true" />
             </div>
             <div>
               <h1 className="text-lg sm:text-xl font-bold tracking-tight text-slate-900 dark:text-slate-50">
@@ -260,7 +264,7 @@ export const AccessGate: React.FC<AccessGateProps> = ({
                   autoComplete="current-password"
                   spellCheck={false}
                   placeholder="Enter password"
-                  className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-[#0D1526] px-3.5 py-2.5 pr-10 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20"
+                  className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-[#080C15] px-3.5 py-2.5 pr-10 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:border-indigo-500 dark:focus:border-cyan-400 focus:ring-2 focus:ring-indigo-500/20"
                 />
                 <button
                   type="button"
@@ -289,7 +293,7 @@ export const AccessGate: React.FC<AccessGateProps> = ({
             <button
               type="submit"
               disabled={isSubmitting || transport === 'checking'}
-              className="w-full rounded-lg bg-sky-600 hover:bg-sky-700 dark:bg-sky-500 dark:hover:bg-sky-400 disabled:opacity-50 text-white dark:text-slate-950 font-semibold text-sm py-2.5 px-4 transition-colors cursor-pointer"
+              className="w-full rounded-lg bg-indigo-600 hover:bg-indigo-700 dark:bg-cyan-500 dark:hover:bg-cyan-400 disabled:opacity-50 text-white dark:text-slate-950 font-semibold text-sm py-2.5 px-4 transition-colors cursor-pointer"
             >
               {isSubmitting ? 'Verifying...' : 'Unlock Workspace'}
             </button>

@@ -129,9 +129,9 @@ export const AtomicSpectraModule: React.FC<AtomicSpectraModuleProps> = ({
           <button
             type="button"
             onClick={() => setLeftOpen((o) => !o)}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#152036] hover:bg-sky-50 dark:hover:bg-[#1C2A45] text-xs font-semibold text-slate-800 dark:text-slate-100 transition-colors whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#11192A] hover:bg-indigo-50 dark:hover:bg-[#182238] text-xs font-semibold text-slate-800 dark:text-slate-100 transition-colors whitespace-nowrap shrink-0"
           >
-            <PanelLeft className="w-3.5 h-3.5 text-sky-600 dark:text-sky-400" aria-hidden="true" />
+            <PanelLeft className="w-3.5 h-3.5 text-indigo-600 dark:text-cyan-400" aria-hidden="true" />
             <span>Samples &amp; Setup</span>
           </button>
 
@@ -147,7 +147,7 @@ export const AtomicSpectraModule: React.FC<AtomicSpectraModuleProps> = ({
 
         <div className="flex flex-wrap items-center gap-2 shrink-0">
           <div
-            className="inline-flex items-center p-0.5 bg-slate-200/80 dark:bg-[#1C2A45] rounded-lg"
+            className="inline-flex items-center p-0.5 bg-slate-200/80 dark:bg-[#182238] rounded-lg"
             role="group"
             aria-label="Spectrum display mode"
           >
@@ -156,7 +156,7 @@ export const AtomicSpectraModule: React.FC<AtomicSpectraModuleProps> = ({
               onClick={() => setSpectrumMode('emission')}
               className={`px-3 py-1 rounded-md text-xs font-semibold transition-colors whitespace-nowrap ${
                 spectrumMode === 'emission'
-                  ? 'bg-white dark:bg-[#0D1526] text-slate-900 dark:text-slate-100 shadow-xs'
+                  ? 'bg-white dark:bg-[#080C15] text-slate-900 dark:text-slate-100 shadow-xs'
                   : 'text-slate-600 dark:text-slate-300'
               }`}
             >
@@ -167,7 +167,7 @@ export const AtomicSpectraModule: React.FC<AtomicSpectraModuleProps> = ({
               onClick={() => setSpectrumMode('absorption')}
               className={`px-3 py-1 rounded-md text-xs font-semibold transition-colors whitespace-nowrap ${
                 spectrumMode === 'absorption'
-                  ? 'bg-white dark:bg-[#0D1526] text-slate-900 dark:text-slate-100 shadow-xs'
+                  ? 'bg-white dark:bg-[#080C15] text-slate-900 dark:text-slate-100 shadow-xs'
                   : 'text-slate-600 dark:text-slate-300'
               }`}
             >
@@ -179,9 +179,9 @@ export const AtomicSpectraModule: React.FC<AtomicSpectraModuleProps> = ({
             <button
               type="button"
               onClick={onOpenEmissionTubes}
-              className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#152036] hover:bg-sky-50 dark:hover:bg-[#1C2A45] text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors whitespace-nowrap"
+              className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#11192A] hover:bg-indigo-50 dark:hover:bg-[#182238] text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors whitespace-nowrap"
             >
-              <Sparkles className="w-3.5 h-3.5 text-sky-600 dark:text-sky-400" aria-hidden="true" />
+              <Sparkles className="w-3.5 h-3.5 text-indigo-600 dark:text-cyan-400" aria-hidden="true" />
               <span>View in Tube Lab</span>
             </button>
           )}
@@ -190,7 +190,7 @@ export const AtomicSpectraModule: React.FC<AtomicSpectraModuleProps> = ({
             <button
               type="button"
               onClick={onOpenHydrogenQuantum}
-              className="hidden sm:inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#152036] hover:bg-sky-50 dark:hover:bg-[#1C2A45] text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors whitespace-nowrap"
+              className="hidden sm:inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#11192A] hover:bg-indigo-50 dark:hover:bg-[#182238] text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors whitespace-nowrap"
             >
               <span>H Quantum</span>
               <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
@@ -200,10 +200,10 @@ export const AtomicSpectraModule: React.FC<AtomicSpectraModuleProps> = ({
           <button
             type="button"
             onClick={() => setRightOpen((o) => !o)}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#152036] hover:bg-sky-50 dark:hover:bg-[#1C2A45] text-xs font-semibold text-slate-800 dark:text-slate-100 transition-colors whitespace-nowrap"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#11192A] hover:bg-indigo-50 dark:hover:bg-[#182238] text-xs font-semibold text-slate-800 dark:text-slate-100 transition-colors whitespace-nowrap"
           >
             <span>All Lines ({profile.lines.length})</span>
-            <PanelRight className="w-3.5 h-3.5 text-sky-600 dark:text-sky-400" aria-hidden="true" />
+            <PanelRight className="w-3.5 h-3.5 text-indigo-600 dark:text-cyan-400" aria-hidden="true" />
           </button>
         </div>
       </header>
@@ -211,7 +211,7 @@ export const AtomicSpectraModule: React.FC<AtomicSpectraModuleProps> = ({
       {/* Center Stage Info & Spectrometer Area (Zero scrollbars) */}
       <div className="flex-1 min-h-0 flex flex-col gap-2.5 overflow-hidden">
         {/* Upper Center Stage: Optical Spectrometer Band (380 - 780 nm) */}
-        <section className="flex-[11] min-h-0 bg-white dark:bg-[#152036] border border-slate-200 dark:border-slate-700/80 rounded-xl p-3 flex flex-col gap-2 overflow-hidden">
+        <section className="flex-[11] min-h-0 bg-white dark:bg-[#11192A] border border-slate-200 dark:border-slate-700/80 rounded-xl p-3 flex flex-col gap-2 overflow-hidden">
           <div className="flex flex-wrap items-center justify-between gap-2 shrink-0 text-xs">
             <div className="flex items-center gap-2 text-slate-600 dark:text-slate-300">
               <span className="font-semibold text-slate-900 dark:text-slate-100">
@@ -226,7 +226,7 @@ export const AtomicSpectraModule: React.FC<AtomicSpectraModuleProps> = ({
               {compareElement && (
                 <>
                   <span aria-hidden="true">·</span>
-                  <span className="text-sky-700 dark:text-sky-400 font-medium">
+                  <span className="text-indigo-700 dark:text-cyan-400 font-medium">
                     Comparing vs {compareElement.symbol} ({compareElement.name})
                   </span>
                 </>
@@ -246,7 +246,7 @@ export const AtomicSpectraModule: React.FC<AtomicSpectraModuleProps> = ({
               <span className="hidden sm:inline text-slate-500 dark:text-slate-400">
                 ν = {displayThz.toFixed(1)} THz
               </span>
-              <span className="text-sky-700 dark:text-sky-400 font-semibold">
+              <span className="text-indigo-700 dark:text-cyan-400 font-semibold">
                 E = {displayEv.toFixed(3)} eV
               </span>
             </div>
@@ -424,7 +424,7 @@ export const AtomicSpectraModule: React.FC<AtomicSpectraModuleProps> = ({
         {/* Lower Center Stage: Quantum Transition Ladder + Discharge Glow / Mystery Challenge */}
         <div className="flex-[12] min-h-0 grid grid-cols-1 lg:grid-cols-12 gap-2.5 overflow-hidden">
           {/* Quantum Transition & Energy Level Ladder */}
-          <section className="lg:col-span-6 bg-white dark:bg-[#152036] border border-slate-200 dark:border-slate-700/80 rounded-xl p-3 flex flex-col justify-between gap-2 overflow-hidden">
+          <section className="lg:col-span-6 bg-white dark:bg-[#11192A] border border-slate-200 dark:border-slate-700/80 rounded-xl p-3 flex flex-col justify-between gap-2 overflow-hidden">
             <div className="flex items-center justify-between gap-2 shrink-0">
               <div>
                 <h2 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-slate-50">
@@ -439,7 +439,7 @@ export const AtomicSpectraModule: React.FC<AtomicSpectraModuleProps> = ({
                 </p>
               </div>
               {activeLine && (
-                <span className="text-xs font-mono tabular-nums font-semibold text-sky-700 dark:text-sky-400 shrink-0">
+                <span className="text-xs font-mono tabular-nums font-semibold text-indigo-700 dark:text-cyan-400 shrink-0">
                   {activeLine.wavelengthNm.toFixed(2)} nm
                 </span>
               )}
@@ -448,7 +448,7 @@ export const AtomicSpectraModule: React.FC<AtomicSpectraModuleProps> = ({
             {activeSubject.number === 1 ? (
               <div className="flex-1 min-h-0 grid grid-cols-12 gap-3 items-center">
                 {/* Interactive Shell Level SVG */}
-                <div className="col-span-7 h-full min-h-[120px] rounded-lg bg-slate-50 dark:bg-[#0D1526] border border-slate-200 dark:border-slate-700/80 p-2">
+                <div className="col-span-7 h-full min-h-[120px] rounded-lg bg-slate-50 dark:bg-[#080C15] border border-slate-200 dark:border-slate-700/80 p-2">
                   <svg viewBox="0 0 260 150" className="w-full h-full">
                     {[1, 2, 3, 4, 5, 6].map((n) => {
                       const y = 136 - (1 - 1 / (n * n)) * 116;
@@ -465,7 +465,7 @@ export const AtomicSpectraModule: React.FC<AtomicSpectraModuleProps> = ({
                             strokeWidth={isUpper || isLower ? 2.2 : 1}
                             className={
                               isUpper || isLower
-                                ? 'text-sky-600 dark:text-sky-400'
+                                ? 'text-indigo-600 dark:text-cyan-400'
                                 : 'text-slate-300 dark:text-slate-600'
                             }
                           />
@@ -541,8 +541,8 @@ export const AtomicSpectraModule: React.FC<AtomicSpectraModuleProps> = ({
                             }}
                             className={`w-6 h-6 rounded font-mono text-xs font-semibold ${
                               rydbergUpper === n
-                                ? 'bg-sky-600 text-white'
-                                : 'bg-slate-100 dark:bg-[#1C2A45] text-slate-700 dark:text-slate-200'
+                                ? 'bg-indigo-600 text-white'
+                                : 'bg-slate-100 dark:bg-[#182238] text-slate-700 dark:text-slate-200'
                             }`}
                           >
                             {n}
@@ -563,7 +563,7 @@ export const AtomicSpectraModule: React.FC<AtomicSpectraModuleProps> = ({
                             className={`w-6 h-6 rounded font-mono text-xs font-semibold disabled:opacity-35 ${
                               rydbergLower === n
                                 ? 'bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900'
-                                : 'bg-slate-100 dark:bg-[#1C2A45] text-slate-700 dark:text-slate-200'
+                                : 'bg-slate-100 dark:bg-[#182238] text-slate-700 dark:text-slate-200'
                             }`}
                           >
                             {n}
@@ -573,7 +573,7 @@ export const AtomicSpectraModule: React.FC<AtomicSpectraModuleProps> = ({
                     </div>
                   </div>
 
-                  <div className="rounded-lg bg-slate-50 dark:bg-[#0D1526] border border-slate-200 dark:border-slate-700/80 p-2.5 font-mono tabular-nums space-y-1">
+                  <div className="rounded-lg bg-slate-50 dark:bg-[#080C15] border border-slate-200 dark:border-slate-700/80 p-2.5 font-mono tabular-nums space-y-1">
                     <div className="text-xs text-slate-500 dark:text-slate-300">
                       {rydbergLower === 1
                         ? 'Lyman Series (UV)'
@@ -584,7 +584,7 @@ export const AtomicSpectraModule: React.FC<AtomicSpectraModuleProps> = ({
                     <div className="text-sm font-bold text-slate-900 dark:text-slate-100">
                       λ = {rydbergNm.toFixed(2)} nm
                     </div>
-                    <div className="text-xs text-sky-700 dark:text-sky-400">
+                    <div className="text-xs text-indigo-700 dark:text-cyan-400">
                       ΔE = {rydbergEv.toFixed(3)} eV
                     </div>
                   </div>
@@ -592,7 +592,7 @@ export const AtomicSpectraModule: React.FC<AtomicSpectraModuleProps> = ({
               </div>
             ) : (
               <div className="flex-1 min-h-0 grid grid-cols-12 gap-3 items-center">
-                <div className="col-span-6 h-full min-h-[120px] rounded-lg bg-slate-50 dark:bg-[#0D1526] border border-slate-200 dark:border-slate-700/80 p-2">
+                <div className="col-span-6 h-full min-h-[120px] rounded-lg bg-slate-50 dark:bg-[#080C15] border border-slate-200 dark:border-slate-700/80 p-2">
                   <svg viewBox="0 0 220 140" className="w-full h-full">
                     {/* Ionization Continuum */}
                     <line
@@ -660,7 +660,7 @@ export const AtomicSpectraModule: React.FC<AtomicSpectraModuleProps> = ({
                 </div>
 
                 <div className="col-span-6 space-y-2 text-xs">
-                  <div className="rounded-lg bg-slate-50 dark:bg-[#0D1526] border border-slate-200 dark:border-slate-700/80 p-2.5 space-y-1 font-mono tabular-nums">
+                  <div className="rounded-lg bg-slate-50 dark:bg-[#080C15] border border-slate-200 dark:border-slate-700/80 p-2.5 space-y-1 font-mono tabular-nums">
                     <div className="text-xs text-slate-500 dark:text-slate-300">
                       Locked Spectral Line
                     </div>
@@ -685,7 +685,7 @@ export const AtomicSpectraModule: React.FC<AtomicSpectraModuleProps> = ({
                       kJ/mol)
                     </div>
                     {activeLine?.transition && (
-                      <div className="text-xs text-sky-700 dark:text-sky-400 truncate">
+                      <div className="text-xs text-indigo-700 dark:text-cyan-400 truncate">
                         {activeLine.transition}
                       </div>
                     )}
@@ -699,8 +699,8 @@ export const AtomicSpectraModule: React.FC<AtomicSpectraModuleProps> = ({
                         onClick={() => setLockedLine(ln)}
                         className={`px-2 py-1 rounded border text-xs font-mono tabular-nums transition-colors ${
                           activeLine?.wavelengthNm === ln.wavelengthNm
-                            ? 'border-sky-500 bg-sky-50 dark:bg-sky-950 text-sky-800 dark:text-sky-200 font-semibold'
-                            : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-[#1C2A45] text-slate-700 dark:text-slate-200'
+                            ? 'border-indigo-500 bg-indigo-50 dark:bg-cyan-950 text-indigo-800 dark:text-cyan-200 font-semibold'
+                            : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-[#182238] text-slate-700 dark:text-slate-200'
                         }`}
                       >
                         {ln.wavelengthNm.toFixed(1)}
@@ -713,7 +713,7 @@ export const AtomicSpectraModule: React.FC<AtomicSpectraModuleProps> = ({
           </section>
 
           {/* Right Lower Panel: Spectral Line Breakdown & Cross-Module Links */}
-          <section className="lg:col-span-6 bg-white dark:bg-[#152036] border border-slate-200 dark:border-slate-700/80 rounded-xl p-3 flex flex-col justify-between gap-2 overflow-hidden">
+          <section className="lg:col-span-6 bg-white dark:bg-[#11192A] border border-slate-200 dark:border-slate-700/80 rounded-xl p-3 flex flex-col justify-between gap-2 overflow-hidden">
             <div className="flex items-center justify-between gap-2 shrink-0">
               <div>
                 <h2 className="text-sm font-bold text-slate-900 dark:text-slate-50">
@@ -727,7 +727,7 @@ export const AtomicSpectraModule: React.FC<AtomicSpectraModuleProps> = ({
                 <button
                   type="button"
                   onClick={onOpenEmissionTubes}
-                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-xs font-semibold whitespace-nowrap shrink-0"
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold whitespace-nowrap shrink-0"
                 >
                   <span>Tube Lab</span>
                   <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
@@ -749,8 +749,8 @@ export const AtomicSpectraModule: React.FC<AtomicSpectraModuleProps> = ({
                       onClick={() => setLockedLine(ln)}
                       className={`w-full px-2.5 py-1.5 rounded-lg border text-left transition-colors grid grid-cols-12 items-center gap-2 ${
                         isLocked
-                          ? 'border-sky-500 bg-sky-50 dark:bg-sky-950/60'
-                          : 'border-slate-200 dark:border-slate-700/80 bg-slate-50 dark:bg-[#1C2A45]/60 hover:border-sky-400'
+                          ? 'border-indigo-500 bg-indigo-50 dark:bg-cyan-950/60'
+                          : 'border-slate-200 dark:border-slate-700/80 bg-slate-50 dark:bg-[#182238]/60 hover:border-indigo-400'
                       }`}
                     >
                       <span className="col-span-4 flex items-center gap-2 font-mono tabular-nums text-xs font-bold text-slate-900 dark:text-slate-100">
@@ -780,7 +780,7 @@ export const AtomicSpectraModule: React.FC<AtomicSpectraModuleProps> = ({
               <button
                 type="button"
                 onClick={() => onInspectElementInTable(activeSubject)}
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-[#1C2A45] hover:bg-sky-50 dark:hover:bg-sky-950 text-xs font-semibold text-slate-800 dark:text-slate-200 transition-colors"
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-[#182238] hover:bg-indigo-50 dark:hover:bg-cyan-950 text-xs font-semibold text-slate-800 dark:text-slate-200 transition-colors"
               >
                 Table &amp; Orbitals
                 <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
@@ -788,7 +788,7 @@ export const AtomicSpectraModule: React.FC<AtomicSpectraModuleProps> = ({
               <button
                 type="button"
                 onClick={() => onOpenTrendsForElement(activeSubject)}
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-[#1C2A45] text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors"
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-[#182238] text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors"
               >
                 Compare Trends
                 <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
@@ -822,7 +822,7 @@ export const AtomicSpectraModule: React.FC<AtomicSpectraModuleProps> = ({
                   const el = ELEMENT_BY_NUMBER.get(Number(e.target.value));
                   if (el) onSelectElement(el);
                 }}
-                className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#0D1526] text-slate-900 dark:text-slate-100 text-xs"
+                className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#080C15] text-slate-900 dark:text-slate-100 text-xs"
               >
                 {ELEMENTS.map((el) => (
                   <option key={el.number} value={el.number}>
@@ -847,8 +847,8 @@ export const AtomicSpectraModule: React.FC<AtomicSpectraModuleProps> = ({
                       onClick={() => onSelectElement(el)}
                       className={`px-2 py-1.5 rounded-md border font-mono text-xs font-semibold transition-colors ${
                         active
-                          ? 'bg-sky-600 text-white border-sky-600 dark:bg-sky-500 dark:text-slate-950'
-                          : 'bg-slate-50 dark:bg-[#1C2A45]/70 border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 hover:border-sky-400'
+                          ? 'bg-indigo-600 text-white border-indigo-600 dark:bg-cyan-500 dark:text-slate-950'
+                          : 'bg-slate-50 dark:bg-[#182238]/70 border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 hover:border-indigo-400'
                       }`}
                     >
                       {el.symbol} ({el.number})
@@ -873,8 +873,8 @@ export const AtomicSpectraModule: React.FC<AtomicSpectraModuleProps> = ({
                       onClick={() => onSelectElement(el)}
                       className={`px-2 py-1.5 rounded-md border font-mono text-xs font-semibold transition-colors ${
                         active
-                          ? 'bg-sky-600 text-white border-sky-600 dark:bg-sky-500 dark:text-slate-950'
-                          : 'bg-slate-50 dark:bg-[#1C2A45]/70 border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 hover:border-sky-400'
+                          ? 'bg-indigo-600 text-white border-indigo-600 dark:bg-cyan-500 dark:text-slate-950'
+                          : 'bg-slate-50 dark:bg-[#182238]/70 border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 hover:border-indigo-400'
                       }`}
                     >
                       {el.symbol} ({el.number})
@@ -930,7 +930,7 @@ export const AtomicSpectraModule: React.FC<AtomicSpectraModuleProps> = ({
           </div>
 
           <div className="rounded-lg bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800 p-2.5 text-[11px] text-slate-600 dark:text-slate-400 flex items-start gap-2">
-            <FlaskConical className="w-4 h-4 text-sky-600 dark:text-sky-400 shrink-0 mt-0.5" />
+            <FlaskConical className="w-4 h-4 text-indigo-600 dark:text-cyan-400 shrink-0 mt-0.5" />
             <span>
               Each element emits photons only at quantized energy differences (ΔE = hc/λ), creating a unique optical barcode.
             </span>
@@ -965,7 +965,7 @@ export const AtomicSpectraModule: React.FC<AtomicSpectraModuleProps> = ({
                     onClick={() => setLockedLine(ln)}
                     className={`w-full grid grid-cols-12 gap-1 items-center px-2 py-2 text-left rounded transition-colors ${
                       isSelected
-                        ? 'bg-sky-50 dark:bg-sky-950/50 text-sky-900 dark:text-sky-100'
+                        ? 'bg-indigo-50 dark:bg-cyan-950/50 text-indigo-900 dark:text-cyan-100'
                         : 'hover:bg-slate-50 dark:hover:bg-slate-800/60 text-slate-800 dark:text-slate-200'
                     }`}
                   >

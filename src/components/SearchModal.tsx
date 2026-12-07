@@ -116,7 +116,7 @@ export const SearchModal: React.FC<SearchModalProps> = ({
       onClick={onClose}
     >
       <div
-        className="w-full max-w-2xl bg-white dark:bg-[#152036] border border-slate-200 dark:border-slate-700/80 rounded-xl shadow-xl overflow-hidden"
+        className="w-full max-w-2xl bg-white dark:bg-[#11192A] border border-slate-200 dark:border-slate-700/80 rounded-xl shadow-xl overflow-hidden"
         onClick={(e) => e.stopPropagation()}
         onKeyDown={handleKeyDown}
       >
@@ -182,7 +182,7 @@ export const SearchModal: React.FC<SearchModalProps> = ({
                           onMouseEnter={() => setActiveIndex(idx)}
                           className={`w-full flex items-center justify-between gap-3 px-3 py-2.5 rounded-lg text-left transition-colors ${
                             isActive
-                              ? 'bg-sky-50 dark:bg-sky-950/60 text-slate-900 dark:text-slate-100'
+                              ? 'bg-indigo-50 dark:bg-cyan-950/50 text-slate-900 dark:text-slate-100'
                               : 'hover:bg-slate-50 dark:hover:bg-slate-800/60 text-slate-800 dark:text-slate-200'
                           }`}
                         >
@@ -234,7 +234,7 @@ export const SearchModal: React.FC<SearchModalProps> = ({
                           onMouseEnter={() => setActiveIndex(flatIdx)}
                           className={`w-full flex items-center justify-between gap-3 px-3 py-2.5 rounded-lg text-left transition-colors ${
                             isActive
-                              ? 'bg-sky-50 dark:bg-sky-950/60 text-slate-900 dark:text-slate-100'
+                              ? 'bg-indigo-50 dark:bg-cyan-950/50 text-slate-900 dark:text-slate-100'
                               : 'hover:bg-slate-50 dark:hover:bg-slate-800/60 text-slate-800 dark:text-slate-200'
                           }`}
                         >

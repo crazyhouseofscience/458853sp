@@ -808,15 +808,15 @@ export const HydrogenQuantumLab: React.FC<HydrogenQuantumLabProps> = ({
   return (
     <div className="flex-1 min-h-0 flex flex-col gap-1.5 overflow-hidden">
       {/* Compact narrow-screen view toggle only below md (768px) */}
-      <div className="md:hidden shrink-0 flex items-center justify-between gap-2 bg-white dark:bg-[#152036] border border-slate-200 dark:border-slate-700/80 rounded-lg px-2.5 py-1">
+      <div className="md:hidden shrink-0 flex items-center justify-between gap-2 bg-white dark:bg-[#11192A] border border-slate-200 dark:border-slate-700/80 rounded-lg px-2.5 py-1">
         <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">View</span>
-        <div className="inline-flex p-0.5 bg-slate-100 dark:bg-[#1C2A45] rounded-md">
+        <div className="inline-flex p-0.5 bg-slate-100 dark:bg-[#182238] rounded-md">
           <button
             type="button"
             onClick={() => setMobileTab('chamber')}
             className={`px-2.5 py-0.5 rounded text-xs font-semibold whitespace-nowrap ${
               mobileTab === 'chamber'
-                ? 'bg-white dark:bg-[#0D1526] text-slate-900 dark:text-slate-100'
+                ? 'bg-white dark:bg-[#080C15] text-slate-900 dark:text-slate-100'
                 : 'text-slate-500 dark:text-slate-300'
             }`}
           >
@@ -827,7 +827,7 @@ export const HydrogenQuantumLab: React.FC<HydrogenQuantumLabProps> = ({
             onClick={() => setMobileTab('levels')}
             className={`px-2.5 py-0.5 rounded text-xs font-semibold whitespace-nowrap ${
               mobileTab === 'levels'
-                ? 'bg-white dark:bg-[#0D1526] text-slate-900 dark:text-slate-100'
+                ? 'bg-white dark:bg-[#080C15] text-slate-900 dark:text-slate-100'
                 : 'text-slate-500 dark:text-slate-300'
             }`}
           >
@@ -840,7 +840,7 @@ export const HydrogenQuantumLab: React.FC<HydrogenQuantumLabProps> = ({
       <div className="flex-1 min-h-0 grid grid-cols-1 md:grid-cols-12 gap-2 overflow-hidden">
         {/* LEFT STAGE (6 cols): Compact Dropdown Controls + Maximized Reaction Chamber */}
         <section
-          className={`md:col-span-6 flex-col gap-1.5 min-h-0 bg-white dark:bg-[#152036] border border-slate-200 dark:border-slate-700/80 rounded-xl p-2 sm:p-2.5 overflow-hidden ${
+          className={`md:col-span-6 flex-col gap-1.5 min-h-0 bg-white dark:bg-[#11192A] border border-slate-200 dark:border-slate-700/80 rounded-xl p-2 sm:p-2.5 overflow-hidden ${
             mobileTab === 'chamber' ? 'flex' : 'hidden md:flex'
           }`}
         >
@@ -859,7 +859,7 @@ export const HydrogenQuantumLab: React.FC<HydrogenQuantumLabProps> = ({
                     setCurrentN(initialN);
                   }}
                   title={modelSpec.summary}
-                  className="px-2 py-1 rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#1C2A45] text-slate-900 dark:text-slate-100 text-xs font-semibold focus:outline-none focus:border-sky-500 cursor-pointer"
+                  className="px-2 py-1 rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#182238] text-slate-900 dark:text-slate-100 text-xs font-semibold focus:outline-none focus:border-indigo-500 cursor-pointer"
                 >
                   {ATOMIC_MODELS.map((m) => (
                     <option key={m.id} value={m.id}>
@@ -876,7 +876,7 @@ export const HydrogenQuantumLab: React.FC<HydrogenQuantumLabProps> = ({
                   value={lightMode}
                   onChange={(e) => setLightMode(e.target.value as IncidentLightMode)}
                   title={`${energySpec.label}: ${energySpec.studentHint}`}
-                  className="px-2 py-1 rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#1C2A45] text-slate-900 dark:text-slate-100 text-xs font-semibold focus:outline-none focus:border-sky-500 cursor-pointer"
+                  className="px-2 py-1 rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#182238] text-slate-900 dark:text-slate-100 text-xs font-semibold focus:outline-none focus:border-indigo-500 cursor-pointer"
                 >
                   <optgroup label="Electromagnetic Light (Photons)">
                     {ENERGY_SOURCE_OPTIONS.filter((o) => o.category === 'light').map((opt) => (
@@ -898,7 +898,7 @@ export const HydrogenQuantumLab: React.FC<HydrogenQuantumLabProps> = ({
 
             <div className="flex items-center gap-1.5">
               <div
-                className="inline-flex p-0.5 rounded-md bg-slate-100 dark:bg-[#1C2A45]"
+                className="inline-flex p-0.5 rounded-md bg-slate-100 dark:bg-[#182238]"
                 role="group"
                 aria-label="Initial electron energy state"
               >
@@ -915,7 +915,7 @@ export const HydrogenQuantumLab: React.FC<HydrogenQuantumLabProps> = ({
                     title={`Start electron at n=${n} (${hydrogenLevelEnergy(n).toFixed(2)} eV)`}
                     className={`px-2 py-0.5 rounded text-xs font-mono font-semibold transition-colors whitespace-nowrap cursor-pointer ${
                       initialN === n
-                        ? 'bg-sky-600 text-white dark:bg-sky-500 dark:text-slate-950'
+                        ? 'bg-indigo-600 text-white dark:bg-cyan-500 dark:text-slate-950'
                         : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
                     }`}
                   >
@@ -928,7 +928,7 @@ export const HydrogenQuantumLab: React.FC<HydrogenQuantumLabProps> = ({
                 type="button"
                 onClick={() => setRelaxMode((m) => (m === 'cascade' ? 'direct' : 'cascade'))}
                 title="Cascade steps down through n=2; Direct drops straight back to start"
-                className="px-2 py-1 rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#1C2A45] text-slate-700 dark:text-slate-200 text-xs font-medium whitespace-nowrap hover:border-sky-400 cursor-pointer"
+                className="px-2 py-1 rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#182238] text-slate-700 dark:text-slate-200 text-xs font-medium whitespace-nowrap hover:border-indigo-400 cursor-pointer"
               >
                 {relaxMode === 'cascade' ? 'Cascade' : 'Direct'}
               </button>
@@ -940,7 +940,7 @@ export const HydrogenQuantumLab: React.FC<HydrogenQuantumLabProps> = ({
                 className={`px-2 py-1 rounded-md border text-xs font-mono font-semibold transition-colors whitespace-nowrap cursor-pointer ${
                   slowMotion
                     ? 'border-amber-500 bg-amber-50 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300'
-                    : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#1C2A45] text-slate-600 dark:text-slate-200'
+                    : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#182238] text-slate-600 dark:text-slate-200'
                 }`}
               >
                 {slowMotion ? '0.5×' : '1×'}
@@ -965,7 +965,7 @@ export const HydrogenQuantumLab: React.FC<HydrogenQuantumLabProps> = ({
                 step={1}
                 value={nmToSliderPos(monoNm)}
                 onChange={(e) => setMonoNm(Number(sliderPosToNm(Number(e.target.value)).toFixed(2)))}
-                className="flex-1 min-w-[100px] accent-sky-600"
+                className="flex-1 min-w-[100px] accent-indigo-600"
               />
               <div className="flex items-center gap-1.5 font-mono tabular-nums text-[11px] shrink-0">
                 <span
@@ -975,7 +975,7 @@ export const HydrogenQuantumLab: React.FC<HydrogenQuantumLabProps> = ({
                 <span className="font-bold text-slate-900 dark:text-slate-100">
                   {monoNm >= 1000 ? monoNm.toFixed(0) : monoNm.toFixed(1)} nm
                 </span>
-                <span className="text-sky-700 dark:text-sky-400 font-semibold">
+                <span className="text-indigo-700 dark:text-cyan-400 font-semibold">
                   {(HC_EV_NM / monoNm).toFixed(2)} eV
                 </span>
               </div>
@@ -989,7 +989,7 @@ export const HydrogenQuantumLab: React.FC<HydrogenQuantumLabProps> = ({
                     firePhoton(nm);
                   }
                 }}
-                className="px-2 py-0.5 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#1C2A45] text-slate-700 dark:text-slate-200 font-mono text-[11px] font-semibold focus:outline-none focus:border-sky-500 cursor-pointer shrink-0"
+                className="px-2 py-0.5 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#182238] text-slate-700 dark:text-slate-200 font-mono text-[11px] font-semibold focus:outline-none focus:border-indigo-500 cursor-pointer shrink-0"
               >
                 <option value="">Line Presets…</option>
                 {MONOCHROMATIC_PRESETS.map((p) => (
@@ -1012,7 +1012,7 @@ export const HydrogenQuantumLab: React.FC<HydrogenQuantumLabProps> = ({
                 onChange={(e) =>
                   setElectricEvChoice(e.target.value === 'auto' ? 'auto' : Number(e.target.value))
                 }
-                className="px-2 py-0.5 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#1C2A45] text-slate-800 dark:text-slate-100 font-mono text-[11px] font-semibold focus:outline-none focus:border-sky-500 cursor-pointer"
+                className="px-2 py-0.5 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#182238] text-slate-800 dark:text-slate-100 font-mono text-[11px] font-semibold focus:outline-none focus:border-indigo-500 cursor-pointer"
               >
                 <option value="auto">Auto Cycle (10.8–13.2 eV)</option>
                 <option value="9">9.0 eV (Below n=2 gap — Elastic)</option>
@@ -1035,8 +1035,8 @@ export const HydrogenQuantumLab: React.FC<HydrogenQuantumLabProps> = ({
                   onClick={() => setThermalRegime('room')}
                   className={`px-2 py-0.5 rounded border font-mono text-[11px] font-semibold transition-colors whitespace-nowrap cursor-pointer ${
                     thermalRegime === 'room'
-                      ? 'border-sky-500 bg-sky-600 text-white dark:bg-sky-500 dark:text-slate-950'
-                      : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-[#152036] text-slate-700 dark:text-slate-200'
+                      ? 'border-indigo-500 bg-indigo-600 text-white dark:bg-cyan-500 dark:text-slate-950'
+                      : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-[#11192A] text-slate-700 dark:text-slate-200'
                   }`}
                 >
                   300 K Room (0.04 eV)
@@ -1047,7 +1047,7 @@ export const HydrogenQuantumLab: React.FC<HydrogenQuantumLabProps> = ({
                   className={`px-2 py-0.5 rounded border font-mono text-[11px] font-semibold transition-colors whitespace-nowrap cursor-pointer ${
                     thermalRegime === 'plasma'
                       ? 'border-amber-500 bg-amber-500 text-slate-950'
-                      : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-[#152036] text-slate-700 dark:text-slate-200'
+                      : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-[#11192A] text-slate-700 dark:text-slate-200'
                   }`}
                 >
                   28,000 K Plasma (~12.8 eV)
@@ -1064,7 +1064,7 @@ export const HydrogenQuantumLab: React.FC<HydrogenQuantumLabProps> = ({
                 <button
                   type="button"
                   onClick={() => firePhoton()}
-                  className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-sky-500 hover:bg-sky-400 active:bg-sky-600 text-slate-950 text-xs sm:text-sm font-bold shadow-sm transition-colors whitespace-nowrap cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-500 active:bg-indigo-600 text-slate-950 text-xs sm:text-sm font-bold shadow-sm transition-colors whitespace-nowrap cursor-pointer"
                 >
                   <Zap className="w-3.5 h-3.5 fill-current" aria-hidden="true" />
                   <span>{fireActionLabel}</span>
@@ -1119,7 +1119,7 @@ export const HydrogenQuantumLab: React.FC<HydrogenQuantumLabProps> = ({
                   />
                   <span className="font-semibold text-slate-100">{queuedPacket.primaryLabel}</span>
                   <span className="text-slate-500 hidden sm:inline" aria-hidden="true">·</span>
-                  <span className="text-sky-300 hidden sm:inline">{queuedPacket.subLabel}</span>
+                  <span className="text-cyan-300 hidden sm:inline">{queuedPacket.subLabel}</span>
                 </div>
 
                 <div className="hidden 2xl:flex items-center gap-1 text-[10px] font-mono shrink-0">
@@ -1135,9 +1135,9 @@ export const HydrogenQuantumLab: React.FC<HydrogenQuantumLabProps> = ({
                         <span
                           className={`px-1.5 py-0.5 rounded transition-colors ${
                             isCurrent
-                              ? 'bg-sky-500 text-slate-950 font-bold'
+                              ? 'bg-indigo-600 text-slate-950 font-bold'
                               : isDone
-                                ? 'bg-slate-800 text-sky-300'
+                                ? 'bg-slate-800 text-cyan-300'
                                 : 'bg-slate-950 text-slate-500'
                           }`}
                         >
@@ -1810,7 +1810,7 @@ export const HydrogenQuantumLab: React.FC<HydrogenQuantumLabProps> = ({
                 ) : activePulse ? (
                   <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0" aria-hidden="true" />
                 ) : (
-                  <Radio className="w-4 h-4 text-sky-400 shrink-0" aria-hidden="true" />
+                  <Radio className="w-4 h-4 text-cyan-400 shrink-0" aria-hidden="true" />
                 )}
 
                 <span className="font-bold text-slate-100 truncate">
@@ -1834,7 +1834,7 @@ export const HydrogenQuantumLab: React.FC<HydrogenQuantumLabProps> = ({
                       setInitialN(2);
                       firePhoton(656.47, 2, 'visible');
                     }}
-                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/50 text-sky-200 text-[11px] font-semibold whitespace-nowrap cursor-pointer"
+                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-indigo-600/20 hover:bg-indigo-600/30 border border-indigo-400/50 text-cyan-200 text-[11px] font-semibold whitespace-nowrap cursor-pointer"
                   >
                     <span>Try n=2</span>
                     <ArrowRight className="w-3 h-3" />
@@ -1896,7 +1896,7 @@ export const HydrogenQuantumLab: React.FC<HydrogenQuantumLabProps> = ({
           }`}
         >
           {/* Upper Right: Hydrogen Energy Levels (380x176 tight viewBox eliminates horizontal dead voids) */}
-          <div className="flex-[7] min-h-0 bg-white dark:bg-[#152036] border border-slate-200 dark:border-slate-700/80 rounded-xl p-2 sm:p-2.5 flex flex-col gap-1 overflow-hidden">
+          <div className="flex-[7] min-h-0 bg-white dark:bg-[#11192A] border border-slate-200 dark:border-slate-700/80 rounded-xl p-2 sm:p-2.5 flex flex-col gap-1 overflow-hidden">
             <div className="flex items-center justify-between gap-2 shrink-0">
               <div className="flex items-baseline gap-2 min-w-0">
                 <h2 className="text-sm font-bold text-slate-900 dark:text-slate-50 truncate">
@@ -1906,12 +1906,12 @@ export const HydrogenQuantumLab: React.FC<HydrogenQuantumLabProps> = ({
                   Click n={initialN + 1}..5 to fire ΔE
                 </span>
               </div>
-              <span className="font-mono tabular-nums text-xs text-sky-700 dark:text-sky-400 font-semibold shrink-0">
+              <span className="font-mono tabular-nums text-xs text-indigo-700 dark:text-cyan-400 font-semibold shrink-0">
                 Eₙ = −13.60 / n² eV
               </span>
             </div>
 
-            <div className="flex-1 min-h-0 relative rounded-lg bg-slate-50 dark:bg-[#0D1526] border border-slate-200 dark:border-slate-700/80 p-1">
+            <div className="flex-1 min-h-0 relative rounded-lg bg-slate-50 dark:bg-[#080C15] border border-slate-200 dark:border-slate-700/80 p-1">
               <svg
                 viewBox="0 0 380 176"
                 preserveAspectRatio="xMidYMid meet"
@@ -1974,9 +1974,9 @@ export const HydrogenQuantumLab: React.FC<HydrogenQuantumLabProps> = ({
                         strokeDasharray={canTrigger && !isCurrent ? '5 3' : undefined}
                         className={
                           isCurrent
-                            ? 'text-sky-600 dark:text-sky-400'
+                            ? 'text-indigo-600 dark:text-cyan-400'
                             : canTrigger
-                              ? 'text-slate-400 dark:text-slate-600 group-hover:text-sky-500 dark:group-hover:text-sky-400'
+                              ? 'text-slate-400 dark:text-slate-600 group-hover:text-indigo-600 dark:group-hover:text-cyan-400'
                               : 'text-slate-400 dark:text-slate-600'
                         }
                       />
@@ -1986,7 +1986,7 @@ export const HydrogenQuantumLab: React.FC<HydrogenQuantumLabProps> = ({
                         textAnchor="end"
                         className={`text-[11.5px] font-mono ${
                           isCurrent
-                            ? 'fill-sky-700 dark:fill-sky-300 font-bold'
+                            ? 'fill-indigo-700 dark:fill-cyan-300 font-bold'
                             : 'fill-slate-600 dark:fill-slate-300'
                         }`}
                       >
@@ -1998,7 +1998,7 @@ export const HydrogenQuantumLab: React.FC<HydrogenQuantumLabProps> = ({
                         textAnchor="start"
                         className={`text-[11px] font-mono ${
                           isCurrent
-                            ? 'fill-sky-700 dark:fill-sky-300 font-semibold'
+                            ? 'fill-indigo-700 dark:fill-cyan-300 font-semibold'
                             : 'fill-slate-500 dark:fill-slate-400'
                         }`}
                       >
@@ -2140,10 +2140,10 @@ export const HydrogenQuantumLab: React.FC<HydrogenQuantumLabProps> = ({
               emittedLog.some((e) => e.transition.lowerN === lower && e.transition.upperN === upper);
 
             return (
-              <div className="flex-[13] min-h-0 bg-white dark:bg-[#152036] border border-slate-200 dark:border-slate-700/80 rounded-xl p-2 sm:p-2.5 flex flex-col gap-1.5 overflow-hidden">
+              <div className="flex-[13] min-h-0 bg-white dark:bg-[#11192A] border border-slate-200 dark:border-slate-700/80 rounded-xl p-2 sm:p-2.5 flex flex-col gap-1.5 overflow-hidden">
                 <div className="flex items-center justify-between gap-2 shrink-0">
                   <div className="flex items-center gap-1.5 font-bold text-sm text-slate-900 dark:text-slate-50">
-                    <Sparkles className="w-4 h-4 text-sky-600 dark:text-sky-400" aria-hidden="true" />
+                    <Sparkles className="w-4 h-4 text-indigo-600 dark:text-cyan-400" aria-hidden="true" />
                     <span>Recorded Emission Spectrum &amp; Data Table</span>
                   </div>
 
@@ -2156,9 +2156,9 @@ export const HydrogenQuantumLab: React.FC<HydrogenQuantumLabProps> = ({
                         type="button"
                         onClick={handleExportEmissionCsv}
                         title="Download recorded emission data as CSV"
-                        className="inline-flex items-center gap-1 px-2 py-1 rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#1C2A45] hover:bg-sky-50 dark:hover:bg-sky-950 text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors cursor-pointer"
+                        className="inline-flex items-center gap-1 px-2 py-1 rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#182238] hover:bg-indigo-50 dark:hover:bg-cyan-950 text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors cursor-pointer"
                       >
-                        <Download className="w-3 h-3 text-sky-600 dark:text-sky-400" aria-hidden="true" />
+                        <Download className="w-3 h-3 text-indigo-600 dark:text-cyan-400" aria-hidden="true" />
                         <span>CSV</span>
                       </button>
                     )}
@@ -2375,11 +2375,11 @@ export const HydrogenQuantumLab: React.FC<HydrogenQuantumLabProps> = ({
                 </div>
 
                 {/* Live Produced Spectral Data Table (Enlarged typography & breathing room) */}
-                <div className="flex-1 min-h-0 flex flex-col justify-between rounded-lg bg-slate-50 dark:bg-[#0D1526] border border-slate-200 dark:border-slate-700/80 overflow-hidden">
+                <div className="flex-1 min-h-0 flex flex-col justify-between rounded-lg bg-slate-50 dark:bg-[#080C15] border border-slate-200 dark:border-slate-700/80 overflow-hidden">
                   <div className="overflow-hidden flex-1 min-h-0">
                     <table className="w-full text-left border-collapse font-mono tabular-nums text-xs sm:text-[13px]">
                       <thead>
-                        <tr className="border-b border-slate-200 dark:border-slate-700/80 bg-slate-100/90 dark:bg-[#1C2A45]/75 text-slate-600 dark:text-slate-300 font-sans text-xs font-semibold">
+                        <tr className="border-b border-slate-200 dark:border-slate-700/80 bg-slate-100/90 dark:bg-[#182238]/75 text-slate-600 dark:text-slate-300 font-sans text-xs font-semibold">
                           <th className="py-1.5 px-2.5">Line</th>
                           <th className="py-1.5 px-1.5">Jump</th>
                           <th className="py-1.5 px-1.5">Band</th>
@@ -2423,7 +2423,7 @@ export const HydrogenQuantumLab: React.FC<HydrogenQuantumLabProps> = ({
                                   }
                                 }}
                                 title="Click row to re-run this transition"
-                                className="hover:bg-sky-50/80 dark:hover:bg-[#1C2A45]/70 cursor-pointer transition-colors"
+                                className="hover:bg-indigo-50/80 dark:hover:bg-[#182238]/70 cursor-pointer transition-colors"
                               >
                                 <td className="py-1.5 px-2.5 font-semibold text-slate-900 dark:text-slate-100 whitespace-nowrap">
                                   <span className="inline-flex items-center gap-1.5">
@@ -2443,7 +2443,7 @@ export const HydrogenQuantumLab: React.FC<HydrogenQuantumLabProps> = ({
                                 <td className="py-1.5 px-2 text-right font-semibold text-slate-900 dark:text-slate-100">
                                   {tr.wavelengthNm >= 1000 ? tr.wavelengthNm.toFixed(0) : tr.wavelengthNm.toFixed(2)}
                                 </td>
-                                <td className="py-1.5 px-2 text-right text-sky-700 dark:text-sky-400 font-semibold">
+                                <td className="py-1.5 px-2 text-right text-indigo-700 dark:text-cyan-400 font-semibold">
                                   {tr.deltaEv.toFixed(2)}
                                 </td>
                                 <td className="py-1.5 px-2 text-right text-slate-600 dark:text-slate-300 hidden sm:table-cell">
@@ -2461,7 +2461,7 @@ export const HydrogenQuantumLab: React.FC<HydrogenQuantumLabProps> = ({
                   </div>
 
                   {totalTablePages > 1 && (
-                    <div className="shrink-0 flex items-center justify-between px-2.5 py-1 border-t border-slate-200 dark:border-slate-700/80 bg-slate-100/70 dark:bg-[#152036] text-[11px] font-mono">
+                    <div className="shrink-0 flex items-center justify-between px-2.5 py-1 border-t border-slate-200 dark:border-slate-700/80 bg-slate-100/70 dark:bg-[#11192A] text-[11px] font-mono">
                       <button
                         type="button"
                         disabled={safeTablePage === 0}

@@ -488,20 +488,20 @@ export const PeriodicTableModule: React.FC<PeriodicTableModuleProps> = ({
   return (
     <div className="h-full w-full relative overflow-hidden flex flex-col gap-1.5 p-2 sm:p-3">
       {/* Slim Workspace Trigger Bar: Level Switch (Beginner vs Advanced) + Controls */}
-      <div className="shrink-0 bg-white dark:bg-[#152036] border border-slate-200 dark:border-slate-700/80 rounded-xl px-2.5 sm:px-3.5 py-1.5 flex flex-wrap items-center justify-between gap-2">
+      <div className="shrink-0 bg-white dark:bg-[#11192A] border border-slate-200 dark:border-slate-700/80 rounded-xl px-2.5 sm:px-3.5 py-1.5 flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <button
             type="button"
             onClick={() => setLeftOpen((o) => !o)}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#1C2A45] hover:bg-sky-50 dark:hover:bg-sky-950 text-xs font-semibold text-slate-800 dark:text-slate-100 transition-colors whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#182238] hover:bg-indigo-50 dark:hover:bg-cyan-950 text-xs font-semibold text-slate-800 dark:text-slate-100 transition-colors whitespace-nowrap shrink-0"
           >
-            <PanelLeft className="w-3.5 h-3.5 text-sky-600 dark:text-sky-400" aria-hidden="true" />
+            <PanelLeft className="w-3.5 h-3.5 text-indigo-600 dark:text-cyan-400" aria-hidden="true" />
             <span>More Filters &amp; Temp</span>
           </button>
 
           {/* Beginner vs Advanced Topic Separation */}
           <div
-            className="inline-flex items-center p-0.5 bg-slate-100 dark:bg-[#1C2A45] rounded-lg"
+            className="inline-flex items-center p-0.5 bg-slate-100 dark:bg-[#182238] rounded-lg"
             role="group"
             aria-label="Complexity level"
           >
@@ -522,7 +522,7 @@ export const PeriodicTableModule: React.FC<PeriodicTableModuleProps> = ({
               onClick={() => onChangeStudyLevel('advanced')}
               className={`inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold rounded-md transition-colors whitespace-nowrap ${
                 studyLevel === 'advanced'
-                  ? 'bg-sky-600 text-white dark:bg-sky-500 dark:text-slate-950 shadow-xs'
+                  ? 'bg-indigo-600 text-white dark:bg-cyan-500 dark:text-slate-950 shadow-xs'
                   : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100'
               }`}
             >
@@ -537,7 +537,7 @@ export const PeriodicTableModule: React.FC<PeriodicTableModuleProps> = ({
           {studyLevel === 'advanced' ? (
             <>
               <div
-                className="inline-flex items-center p-0.5 bg-slate-100 dark:bg-[#1C2A45] rounded-lg"
+                className="inline-flex items-center p-0.5 bg-slate-100 dark:bg-[#182238] rounded-lg"
                 role="group"
                 aria-label="Table dimension view"
               >
@@ -546,7 +546,7 @@ export const PeriodicTableModule: React.FC<PeriodicTableModuleProps> = ({
                   onClick={() => setStageMode('2d')}
                   className={`inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold rounded-md transition-colors whitespace-nowrap ${
                     stageMode === '2d'
-                      ? 'bg-white dark:bg-[#0D1526] text-slate-900 dark:text-slate-100 shadow-xs'
+                      ? 'bg-white dark:bg-[#080C15] text-slate-900 dark:text-slate-100 shadow-xs'
                       : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100'
                   }`}
                 >
@@ -558,7 +558,7 @@ export const PeriodicTableModule: React.FC<PeriodicTableModuleProps> = ({
                   onClick={() => setStageMode('3d')}
                   className={`inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold rounded-md transition-colors whitespace-nowrap ${
                     stageMode === '3d'
-                      ? 'bg-sky-600 text-white dark:bg-sky-500 dark:text-slate-950 shadow-xs'
+                      ? 'bg-indigo-600 text-white dark:bg-cyan-500 dark:text-slate-950 shadow-xs'
                       : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100'
                   }`}
                 >
@@ -568,7 +568,7 @@ export const PeriodicTableModule: React.FC<PeriodicTableModuleProps> = ({
               </div>
 
               <div
-                className="inline-flex items-center p-0.5 bg-slate-100 dark:bg-[#1C2A45] rounded-lg"
+                className="inline-flex items-center p-0.5 bg-slate-100 dark:bg-[#182238] rounded-lg"
                 role="group"
                 aria-label="Table overlay mode"
               >
@@ -577,7 +577,7 @@ export const PeriodicTableModule: React.FC<PeriodicTableModuleProps> = ({
                   onClick={() => setOverlayMode('categories')}
                   className={`px-2.5 py-1 text-xs font-semibold rounded-md transition-colors whitespace-nowrap ${
                     overlayMode === 'categories'
-                      ? 'bg-white dark:bg-[#0D1526] text-slate-900 dark:text-slate-100 shadow-xs'
+                      ? 'bg-white dark:bg-[#080C15] text-slate-900 dark:text-slate-100 shadow-xs'
                       : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100'
                   }`}
                 >
@@ -588,7 +588,7 @@ export const PeriodicTableModule: React.FC<PeriodicTableModuleProps> = ({
                   onClick={() => setOverlayMode('heatmap')}
                   className={`px-2.5 py-1 text-xs font-semibold rounded-md transition-colors whitespace-nowrap ${
                     overlayMode === 'heatmap'
-                      ? 'bg-white dark:bg-[#0D1526] text-slate-900 dark:text-slate-100 shadow-xs'
+                      ? 'bg-white dark:bg-[#080C15] text-slate-900 dark:text-slate-100 shadow-xs'
                       : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100'
                   }`}
                 >
@@ -599,7 +599,7 @@ export const PeriodicTableModule: React.FC<PeriodicTableModuleProps> = ({
                   onClick={() => setOverlayMode('minimal')}
                   className={`inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold rounded-md transition-colors whitespace-nowrap ${
                     overlayMode === 'minimal'
-                      ? 'bg-white dark:bg-[#0D1526] text-slate-900 dark:text-slate-100 shadow-xs'
+                      ? 'bg-white dark:bg-[#080C15] text-slate-900 dark:text-slate-100 shadow-xs'
                       : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100'
                   }`}
                 >
@@ -614,7 +614,7 @@ export const PeriodicTableModule: React.FC<PeriodicTableModuleProps> = ({
               <button
                 type="button"
                 onClick={() => onChangeStudyLevel('advanced')}
-                className="font-semibold text-sky-600 dark:text-sky-400 hover:underline"
+                className="font-semibold text-indigo-600 dark:text-cyan-400 hover:underline"
               >
                 Advanced
               </button>{' '}
@@ -626,16 +626,16 @@ export const PeriodicTableModule: React.FC<PeriodicTableModuleProps> = ({
         <button
           type="button"
           onClick={() => setRightOpen((o) => !o)}
-          className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#1C2A45] hover:bg-sky-50 dark:hover:bg-sky-950 text-xs font-semibold text-slate-800 dark:text-slate-100 transition-colors whitespace-nowrap shrink-0"
+          className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#182238] hover:bg-indigo-50 dark:hover:bg-cyan-950 text-xs font-semibold text-slate-800 dark:text-slate-100 transition-colors whitespace-nowrap shrink-0"
         >
           <span>Details ({selectedElement.symbol})</span>
-          <PanelRight className="w-3.5 h-3.5 text-sky-600 dark:text-sky-400" aria-hidden="true" />
+          <PanelRight className="w-3.5 h-3.5 text-indigo-600 dark:text-cyan-400" aria-hidden="true" />
         </button>
       </div>
 
       {/* Visible Inline Select/Deselect Family & Broad Class Filter Bar */}
       {stageMode === '2d' && (
-        <div className="shrink-0 bg-white dark:bg-[#152036] border border-slate-200 dark:border-slate-700/80 rounded-xl px-2.5 py-1.5 hidden sm:flex items-center justify-between gap-2 overflow-hidden">
+        <div className="shrink-0 bg-white dark:bg-[#11192A] border border-slate-200 dark:border-slate-700/80 rounded-xl px-2.5 py-1.5 hidden sm:flex items-center justify-between gap-2 overflow-hidden">
           <div className="flex items-center gap-1 min-w-0 overflow-hidden">
             {/* Broad Classes */}
             {(['metals', 'metalloids', 'nonmetals'] as SuperGroup[]).map((sg) => {
@@ -649,7 +649,7 @@ export const PeriodicTableModule: React.FC<PeriodicTableModuleProps> = ({
                   className={`inline-flex items-center gap-1 px-2 py-0.5 rounded border text-[11px] font-semibold whitespace-nowrap shrink-0 transition-colors ${
                     active
                       ? 'bg-slate-900 text-white border-slate-900 dark:bg-slate-100 dark:text-slate-900 dark:border-slate-100'
-                      : 'bg-slate-50 dark:bg-[#1C2A45] border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-slate-400'
+                      : 'bg-slate-50 dark:bg-[#182238] border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-slate-400'
                   }`}
                 >
                   {active && <Check className="w-2.5 h-2.5 shrink-0" aria-hidden="true" />}
@@ -676,7 +676,7 @@ export const PeriodicTableModule: React.FC<PeriodicTableModuleProps> = ({
                     title={`Click to ${active ? 'deselect' : 'select'} ${cat.label}`}
                     className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded border text-[11px] font-medium whitespace-nowrap transition-all ${
                       active
-                        ? 'ring-2 ring-sky-500 font-bold ' + cat.tileClasses
+                        ? 'ring-2 ring-indigo-500 font-bold ' + cat.tileClasses
                         : 'opacity-90 hover:opacity-100 ' + cat.tileClasses
                     }`}
                   >
@@ -708,7 +708,7 @@ export const PeriodicTableModule: React.FC<PeriodicTableModuleProps> = ({
               <button
                 type="button"
                 onClick={clearAllFilters}
-                className="px-2 py-0.5 rounded bg-slate-100 dark:bg-[#1C2A45] hover:bg-slate-200 dark:hover:bg-slate-700 font-sans font-semibold text-sky-700 dark:text-sky-400"
+                className="px-2 py-0.5 rounded bg-slate-100 dark:bg-[#182238] hover:bg-slate-200 dark:hover:bg-slate-700 font-sans font-semibold text-indigo-700 dark:text-cyan-400"
               >
                 Clear
               </button>
@@ -718,7 +718,7 @@ export const PeriodicTableModule: React.FC<PeriodicTableModuleProps> = ({
       )}
 
       {/* Main Center Stage (Fits 100% remaining viewport height with zero scrollbars) */}
-      <div className="flex-1 min-h-0 bg-white dark:bg-[#152036] border border-slate-200 dark:border-slate-700/80 rounded-xl p-2 sm:p-3 overflow-hidden flex flex-col">
+      <div className="flex-1 min-h-0 bg-white dark:bg-[#11192A] border border-slate-200 dark:border-slate-700/80 rounded-xl p-2 sm:p-3 overflow-hidden flex flex-col">
         {stageMode === '3d' && studyLevel === 'advanced' ? (
           <Periodic3DView
             selectedElement={selectedElement}
@@ -761,7 +761,7 @@ export const PeriodicTableModule: React.FC<PeriodicTableModuleProps> = ({
                     setInspectorTab('element');
                     setRightOpen(true);
                   }}
-                  className="px-2.5 py-1.5 rounded-lg bg-sky-600 text-white text-[11px] font-semibold shrink-0"
+                  className="px-2.5 py-1.5 rounded-lg bg-indigo-600 text-white text-[11px] font-semibold shrink-0"
                 >
                   Details
                 </button>
@@ -778,7 +778,7 @@ export const PeriodicTableModule: React.FC<PeriodicTableModuleProps> = ({
                     }}
                     className={`flex-1 py-1 rounded-md font-mono text-xs font-semibold ${
                       mobilePeriod === p
-                        ? 'bg-sky-600 text-white'
+                        ? 'bg-indigo-600 text-white'
                         : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300'
                     }`}
                   >
@@ -801,7 +801,7 @@ export const PeriodicTableModule: React.FC<PeriodicTableModuleProps> = ({
                         overlayMode === 'categories'
                           ? cat.tileClasses
                           : 'bg-slate-50 dark:bg-slate-950/60 border-slate-200 dark:border-slate-800 text-slate-900 dark:text-slate-100'
-                      } ${isSel ? 'ring-2 ring-sky-500' : ''}`}
+                      } ${isSel ? 'ring-2 ring-indigo-500' : ''}`}
                     >
                       <div className="flex items-center justify-between font-mono text-[10px]">
                         <span className="font-bold text-xs">{el.symbol}</span>
@@ -862,10 +862,10 @@ export const PeriodicTableModule: React.FC<PeriodicTableModuleProps> = ({
                     onClick={() => handleGroupHeaderClick(grpNum)}
                     title={`Inspect Group ${grpNum}`}
                     aria-pressed={isGrpActive}
-                    className={`rounded font-mono text-[10px] lg:text-xs font-semibold transition-colors flex items-center justify-center focus-visible:outline-2 focus-visible:outline-sky-500 ${
+                    className={`rounded font-mono text-[10px] lg:text-xs font-semibold transition-colors flex items-center justify-center focus-visible:outline-2 focus-visible:outline-indigo-500 ${
                       isGrpActive
-                        ? 'bg-sky-600 text-white dark:bg-sky-500 dark:text-slate-950'
-                        : 'bg-slate-100 dark:bg-slate-800/80 text-slate-600 dark:text-slate-300 hover:bg-sky-100 dark:hover:bg-sky-900/50'
+                        ? 'bg-indigo-600 text-white dark:bg-cyan-500 dark:text-slate-950'
+                        : 'bg-slate-100 dark:bg-slate-800/80 text-slate-600 dark:text-slate-300 hover:bg-indigo-100 dark:hover:bg-cyan-900/50'
                     }`}
                   >
                     {grpNum}
@@ -876,7 +876,7 @@ export const PeriodicTableModule: React.FC<PeriodicTableModuleProps> = ({
               {/* CLEAN CENTER STAGE ELEMENT CARD inside empty cols 4-13, rows 2-4 */}
               <div
                 style={{ gridColumn: '4 / 14', gridRow: '2 / 5' }}
-                className="m-0.5 rounded-xl border border-slate-200 dark:border-slate-700/80 bg-slate-50/95 dark:bg-[#0D1526]/90 px-3 py-2 flex items-center justify-between gap-3 overflow-hidden"
+                className="m-0.5 rounded-xl border border-slate-200 dark:border-slate-700/80 bg-slate-50/95 dark:bg-[#080C15]/90 px-3 py-2 flex items-center justify-between gap-3 overflow-hidden"
                 aria-live="polite"
               >
                 {/* Left: Clean Tile + Static Bohr Filling Diagram + Beginner/Advanced Summary */}
@@ -933,7 +933,7 @@ export const PeriodicTableModule: React.FC<PeriodicTableModuleProps> = ({
                     {studyLevel === 'beginner' ? (
                       <div className="text-[11px] font-mono tabular-nums text-slate-700 dark:text-slate-300 truncate">
                         {previewElement.number} p⁺ · {approxNeutrons} n⁰ · {previewElement.number} e⁻{' '}
-                        <span className="text-sky-700 dark:text-sky-400 font-semibold">
+                        <span className="text-indigo-700 dark:text-cyan-400 font-semibold">
                           ({previewValence} valence · shells [{previewElement.shells.join('-')}])
                         </span>
                       </div>
@@ -968,7 +968,7 @@ export const PeriodicTableModule: React.FC<PeriodicTableModuleProps> = ({
                           setInspectorTab('element');
                           setRightOpen(true);
                         }}
-                        className="px-2.5 py-0.5 rounded bg-sky-600 hover:bg-sky-700 text-white text-[10px] font-semibold whitespace-nowrap"
+                        className="px-2.5 py-0.5 rounded bg-indigo-600 hover:bg-indigo-700 text-white text-[10px] font-semibold whitespace-nowrap"
                       >
                         Open Details →
                       </button>
@@ -980,14 +980,14 @@ export const PeriodicTableModule: React.FC<PeriodicTableModuleProps> = ({
                               setView3DMode('atom');
                               setStageMode('3d');
                             }}
-                            className="px-2 py-0.5 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-sky-50 dark:hover:bg-sky-950 text-[10px] font-semibold text-slate-700 dark:text-slate-200 whitespace-nowrap"
+                            className="px-2 py-0.5 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-indigo-50 dark:hover:bg-cyan-950 text-[10px] font-semibold text-slate-700 dark:text-slate-200 whitespace-nowrap"
                           >
                             3D Atom
                           </button>
                           <button
                             type="button"
                             onClick={() => onOpenSpectraForElement(previewElement)}
-                            className="px-2 py-0.5 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-sky-50 dark:hover:bg-sky-950 text-[10px] font-semibold text-slate-700 dark:text-slate-200 whitespace-nowrap"
+                            className="px-2 py-0.5 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-indigo-50 dark:hover:bg-cyan-950 text-[10px] font-semibold text-slate-700 dark:text-slate-200 whitespace-nowrap"
                           >
                             Spectrum
                           </button>
@@ -1052,10 +1052,10 @@ export const PeriodicTableModule: React.FC<PeriodicTableModuleProps> = ({
                     onClick={() => handlePeriodHeaderClick(periodNum)}
                     title={`Inspect Period ${periodNum}`}
                     aria-pressed={activePeriod === periodNum}
-                    className={`rounded font-mono text-[10px] font-semibold transition-colors flex items-center justify-center focus-visible:outline-2 focus-visible:outline-sky-500 ${
+                    className={`rounded font-mono text-[10px] font-semibold transition-colors flex items-center justify-center focus-visible:outline-2 focus-visible:outline-indigo-500 ${
                       activePeriod === periodNum
-                        ? 'bg-sky-600 text-white dark:bg-sky-500 dark:text-slate-950'
-                        : 'bg-slate-100 dark:bg-slate-800/80 text-slate-600 dark:text-slate-300 hover:bg-sky-100 dark:hover:bg-sky-900/50'
+                        ? 'bg-indigo-600 text-white dark:bg-cyan-500 dark:text-slate-950'
+                        : 'bg-slate-100 dark:bg-slate-800/80 text-slate-600 dark:text-slate-300 hover:bg-indigo-100 dark:hover:bg-cyan-900/50'
                     }`}
                   >
                     {periodNum}
@@ -1133,13 +1133,13 @@ export const PeriodicTableModule: React.FC<PeriodicTableModuleProps> = ({
                         onKeyDown={(e) => handleTileKeyDown(e, el)}
                         aria-label={`${el.name}, atomic number ${el.number}, ${cat.label}`}
                         aria-pressed={isSelected}
-                        className={`relative min-h-0 overflow-hidden p-0.5 lg:p-1 rounded border flex flex-col items-center justify-between text-center transition-all focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-sky-500 ${
+                        className={`relative min-h-0 overflow-hidden p-0.5 lg:p-1 rounded border flex flex-col items-center justify-between text-center transition-all focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-indigo-500 ${
                           overlayMode === 'categories'
                             ? cat.tileClasses
-                            : 'bg-white dark:bg-[#1C2A45]/80 border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 hover:border-slate-400 dark:hover:border-slate-500'
+                            : 'bg-white dark:bg-[#182238]/80 border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 hover:border-slate-400 dark:hover:border-slate-500'
                         } ${
                           isSelected
-                            ? 'ring-2 ring-sky-600 dark:ring-sky-400 z-10'
+                            ? 'ring-2 ring-indigo-600 dark:ring-cyan-400 z-10'
                             : ''
                         } ${dimmed ? 'opacity-25' : 'opacity-100'}`}
                       >
@@ -1200,11 +1200,11 @@ export const PeriodicTableModule: React.FC<PeriodicTableModuleProps> = ({
                     onKeyDown={(e) => handleTileKeyDown(e, el)}
                     aria-label={`${el.name}, atomic number ${el.number}`}
                     aria-pressed={isSelected}
-                    className={`min-h-0 overflow-hidden p-0.5 lg:p-1 rounded border flex flex-col items-center justify-between text-center transition-all focus-visible:outline-2 focus-visible:outline-sky-500 ${
+                    className={`min-h-0 overflow-hidden p-0.5 lg:p-1 rounded border flex flex-col items-center justify-between text-center transition-all focus-visible:outline-2 focus-visible:outline-indigo-500 ${
                       overlayMode === 'categories'
                         ? cat.tileClasses
                         : 'bg-white dark:bg-slate-950/80 border-slate-200 dark:border-slate-800 text-slate-900 dark:text-slate-100'
-                    } ${isSelected ? 'ring-2 ring-sky-600 dark:ring-sky-400 z-10' : ''} ${
+                    } ${isSelected ? 'ring-2 ring-indigo-600 dark:ring-cyan-400 z-10' : ''} ${
                       dimmed ? 'opacity-25' : 'opacity-100'
                     }`}
                   >
@@ -1256,11 +1256,11 @@ export const PeriodicTableModule: React.FC<PeriodicTableModuleProps> = ({
                     onKeyDown={(e) => handleTileKeyDown(e, el)}
                     aria-label={`${el.name}, atomic number ${el.number}`}
                     aria-pressed={isSelected}
-                    className={`min-h-0 overflow-hidden p-0.5 lg:p-1 rounded border flex flex-col items-center justify-between text-center transition-all focus-visible:outline-2 focus-visible:outline-sky-500 ${
+                    className={`min-h-0 overflow-hidden p-0.5 lg:p-1 rounded border flex flex-col items-center justify-between text-center transition-all focus-visible:outline-2 focus-visible:outline-indigo-500 ${
                       overlayMode === 'categories'
                         ? cat.tileClasses
                         : 'bg-white dark:bg-slate-950/80 border-slate-200 dark:border-slate-800 text-slate-900 dark:text-slate-100'
-                    } ${isSelected ? 'ring-2 ring-sky-600 dark:ring-sky-400 z-10' : ''} ${
+                    } ${isSelected ? 'ring-2 ring-indigo-600 dark:ring-cyan-400 z-10' : ''} ${
                       dimmed ? 'opacity-25' : 'opacity-100'
                     }`}
                   >
@@ -1301,7 +1301,7 @@ export const PeriodicTableModule: React.FC<PeriodicTableModuleProps> = ({
                   <button
                     type="button"
                     onClick={clearAllFilters}
-                    className="text-[11px] font-semibold text-sky-600 dark:text-sky-400 hover:underline"
+                    className="text-[11px] font-semibold text-indigo-600 dark:text-cyan-400 hover:underline"
                   >
                     Clear All
                   </button>
@@ -1317,7 +1317,7 @@ export const PeriodicTableModule: React.FC<PeriodicTableModuleProps> = ({
                       onClick={() => handleSuperGroupToggle(sg)}
                       className={`px-2 py-1.5 rounded-md font-semibold text-center transition-colors ${
                         active
-                          ? 'bg-sky-600 text-white dark:bg-sky-500 dark:text-slate-950'
+                          ? 'bg-indigo-600 text-white dark:bg-cyan-500 dark:text-slate-950'
                           : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300'
                       }`}
                     >
@@ -1371,7 +1371,7 @@ export const PeriodicTableModule: React.FC<PeriodicTableModuleProps> = ({
                       onClick={() => handlePhaseToggle(p)}
                       className={`py-1.5 rounded-md border font-semibold text-center transition-colors ${
                         active
-                          ? 'bg-sky-600 text-white border-sky-600'
+                          ? 'bg-indigo-600 text-white border-indigo-600'
                           : 'bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300'
                       }`}
                     >
@@ -1419,7 +1419,7 @@ export const PeriodicTableModule: React.FC<PeriodicTableModuleProps> = ({
                       <button
                         type="button"
                         onClick={() => setOverlayMode('heatmap')}
-                        className="text-[11px] font-semibold text-sky-600 dark:text-sky-400 hover:underline"
+                        className="text-[11px] font-semibold text-indigo-600 dark:text-cyan-400 hover:underline"
                       >
                         Activate
                       </button>
@@ -1439,7 +1439,7 @@ export const PeriodicTableModule: React.FC<PeriodicTableModuleProps> = ({
                           }}
                           className={`px-2 py-1 rounded-md text-[11px] font-medium text-left truncate transition-colors ${
                             active
-                              ? 'bg-sky-600 text-white dark:bg-sky-500 dark:text-slate-950'
+                              ? 'bg-indigo-600 text-white dark:bg-cyan-500 dark:text-slate-950'
                               : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300'
                           }`}
                         >
@@ -1460,7 +1460,7 @@ export const PeriodicTableModule: React.FC<PeriodicTableModuleProps> = ({
                 htmlFor="drawer-temp-slider"
                 className="inline-flex items-center gap-1.5 font-semibold text-slate-800 dark:text-slate-200"
               >
-                <Thermometer className="w-3.5 h-3.5 text-sky-600 dark:text-sky-400" />
+                <Thermometer className="w-3.5 h-3.5 text-indigo-600 dark:text-cyan-400" />
                 <span>Phase Temperature</span>
               </label>
               <span className="font-mono tabular-nums font-bold text-slate-900 dark:text-slate-100">
@@ -1475,7 +1475,7 @@ export const PeriodicTableModule: React.FC<PeriodicTableModuleProps> = ({
               step={10}
               value={temperatureK}
               onChange={(e) => setTemperatureK(Number(e.target.value))}
-              className="w-full accent-sky-600 dark:accent-sky-400 cursor-pointer"
+              className="w-full accent-indigo-600 dark:accent-cyan-400 cursor-pointer"
             />
             <div className="flex items-center justify-between">
               <div className="inline-flex p-0.5 bg-slate-200/70 dark:bg-slate-800 rounded-md">
@@ -1498,7 +1498,7 @@ export const PeriodicTableModule: React.FC<PeriodicTableModuleProps> = ({
                 <button
                   type="button"
                   onClick={() => setTemperatureK(298)}
-                  className="inline-flex items-center gap-1 text-[11px] font-semibold text-sky-600 dark:text-sky-400 hover:underline"
+                  className="inline-flex items-center gap-1 text-[11px] font-semibold text-indigo-600 dark:text-cyan-400 hover:underline"
                 >
                   <RotateCcw className="w-3 h-3" />
                   Reset STP
@@ -1606,7 +1606,7 @@ export const PeriodicTableModule: React.FC<PeriodicTableModuleProps> = ({
                         </div>
                         <div>
                           <dt className="text-slate-500 dark:text-slate-400">Valence Electrons</dt>
-                          <dd className="font-mono tabular-nums font-semibold text-sky-700 dark:text-sky-400">
+                          <dd className="font-mono tabular-nums font-semibold text-indigo-700 dark:text-cyan-400">
                             {selectedElement.shells[selectedElement.shells.length - 1]} outer e⁻
                           </dd>
                         </div>
@@ -1631,7 +1631,7 @@ export const PeriodicTableModule: React.FC<PeriodicTableModuleProps> = ({
                             <span className="text-amber-600 dark:text-amber-400">
                               {Math.round(selectedElement.atomicMass)}
                             </span>
-                            <span className="text-sky-600 dark:text-sky-400 mt-0.5">
+                            <span className="text-indigo-600 dark:text-cyan-400 mt-0.5">
                               {selectedElement.number}
                             </span>
                           </div>
@@ -1701,7 +1701,7 @@ export const PeriodicTableModule: React.FC<PeriodicTableModuleProps> = ({
                                 key={ox}
                                 className={`px-2 py-0.5 rounded border ${
                                   isCommon
-                                    ? 'bg-sky-50 dark:bg-sky-950/60 border-sky-300 dark:border-sky-700 text-sky-900 dark:text-sky-200 font-bold'
+                                    ? 'bg-indigo-50 dark:bg-cyan-950/60 border-indigo-300 dark:border-cyan-700 text-indigo-900 dark:text-cyan-200 font-bold'
                                     : 'bg-slate-50 dark:bg-slate-800/60 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400'
                                 }`}
                               >
@@ -1721,7 +1721,7 @@ export const PeriodicTableModule: React.FC<PeriodicTableModuleProps> = ({
                     onClick={() =>
                       onOpenTrendsForScope('period', selectedElement.period, 'atomicRadius')
                     }
-                    className="inline-flex items-center justify-center gap-1 px-2.5 py-2 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-sky-50 dark:hover:bg-sky-950 font-semibold text-slate-800 dark:text-slate-200"
+                    className="inline-flex items-center justify-center gap-1 px-2.5 py-2 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-indigo-50 dark:hover:bg-cyan-950 font-semibold text-slate-800 dark:text-slate-200"
                   >
                     Trends (P{selectedElement.period})
                     <ArrowRight className="w-3.5 h-3.5" />
@@ -1729,7 +1729,7 @@ export const PeriodicTableModule: React.FC<PeriodicTableModuleProps> = ({
                   <button
                     type="button"
                     onClick={() => onOpenSpectraForElement(selectedElement)}
-                    className="inline-flex items-center justify-center gap-1 px-2.5 py-2 rounded-lg bg-sky-600 hover:bg-sky-700 text-white font-semibold"
+                    className="inline-flex items-center justify-center gap-1 px-2.5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-semibold"
                   >
                     <Sparkles className="w-3.5 h-3.5" />
                     Atomic Spectrum
@@ -1858,7 +1858,7 @@ export const PeriodicTableModule: React.FC<PeriodicTableModuleProps> = ({
                     ))}
                   </select>
 
-                  <div className="text-[11px] font-mono text-sky-700 dark:text-sky-400">
+                  <div className="text-[11px] font-mono text-indigo-700 dark:text-cyan-400">
                     {effectiveGroupInfo.numberLabel} · Valence {effectiveGroupInfo.valenceConfig}
                   </div>
                   <p className="text-slate-700 dark:text-slate-300 leading-snug">
@@ -1904,7 +1904,7 @@ export const PeriodicTableModule: React.FC<PeriodicTableModuleProps> = ({
                         onClick={() => handleElementClick(m)}
                         className={`px-2 py-1 rounded border text-left flex items-center justify-between ${
                           m.number === selectedElement.number
-                            ? 'bg-sky-50 dark:bg-sky-950/60 border-sky-400 text-sky-900 dark:text-sky-100'
+                            ? 'bg-indigo-50 dark:bg-cyan-950/60 border-indigo-400 text-indigo-900 dark:text-cyan-100'
                             : 'bg-slate-50 dark:bg-slate-950/50 border-slate-200 dark:border-slate-800 text-slate-800 dark:text-slate-200'
                         }`}
                       >
@@ -1935,7 +1935,7 @@ export const PeriodicTableModule: React.FC<PeriodicTableModuleProps> = ({
                         }}
                         className={`flex-1 py-1 rounded font-mono font-semibold ${
                           effectivePeriodInfo.period === p
-                            ? 'bg-sky-600 text-white'
+                            ? 'bg-indigo-600 text-white'
                             : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300'
                         }`}
                       >
@@ -1943,14 +1943,14 @@ export const PeriodicTableModule: React.FC<PeriodicTableModuleProps> = ({
                       </button>
                     ))}
                   </div>
-                  <div className="text-[11px] font-mono text-sky-700 dark:text-sky-400">
+                  <div className="text-[11px] font-mono text-indigo-700 dark:text-cyan-400">
                     {effectivePeriodInfo.shells} Shells · Orbitals {effectivePeriodInfo.orbitalsFilled}
                   </div>
                   <p className="text-slate-700 dark:text-slate-300 leading-snug">
                     {effectivePeriodInfo.summary}
                   </p>
                   <div className="p-2 rounded-lg bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 text-[11px] text-slate-600 dark:text-slate-400">
-                    <Info className="w-3 h-3 inline mr-1 text-sky-600" />
+                    <Info className="w-3 h-3 inline mr-1 text-indigo-600" />
                     {effectivePeriodInfo.horizontalTrend}
                   </div>
                 </div>
@@ -1989,7 +1989,7 @@ export const PeriodicTableModule: React.FC<PeriodicTableModuleProps> = ({
                         onClick={() => handleElementClick(m)}
                         className={`px-2 py-1 rounded border text-left flex items-center justify-between ${
                           m.number === selectedElement.number
-                            ? 'bg-sky-50 dark:bg-sky-950/60 border-sky-400 text-sky-900 dark:text-sky-100'
+                            ? 'bg-indigo-50 dark:bg-cyan-950/60 border-indigo-400 text-indigo-900 dark:text-cyan-100'
                             : 'bg-slate-50 dark:bg-slate-950/50 border-slate-200 dark:border-slate-800 text-slate-800 dark:text-slate-200'
                         }`}
                       >

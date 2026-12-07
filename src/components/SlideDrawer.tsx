@@ -57,9 +57,9 @@ export const SlideDrawer: React.FC<SlideDrawerProps> = ({
       <aside
         aria-label={title}
         aria-hidden={!isOpen}
-        className={`absolute top-0 bottom-0 ${borderClass} ${widthClass} max-w-[92vw] z-30 bg-white dark:bg-[#152036] shadow-2xl flex flex-col overflow-hidden transition-transform duration-200 ease-out ${translateClass}`}
+        className={`absolute top-0 bottom-0 ${borderClass} ${widthClass} max-w-[92vw] z-30 bg-white dark:bg-[#11192A] shadow-2xl flex flex-col overflow-hidden transition-transform duration-200 ease-out ${translateClass}`}
       >
-        <div className="px-4 py-3 border-b border-slate-200 dark:border-slate-700/80 flex items-center justify-between gap-2 shrink-0 bg-slate-50 dark:bg-[#10192D]">
+        <div className="px-4 py-3 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2 shrink-0 bg-slate-50 dark:bg-[#0B101B]">
           <div className="min-w-0">
             <h2 className="text-sm font-bold text-slate-900 dark:text-slate-100 truncate">
               {title}
@@ -74,7 +74,7 @@ export const SlideDrawer: React.FC<SlideDrawerProps> = ({
             type="button"
             onClick={onClose}
             aria-label={`Close ${title}`}
-            className="p-1.5 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#1C2A45] text-slate-600 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors shrink-0"
+            className="p-1.5 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#182238] text-slate-600 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors shrink-0"
           >
             <X className="w-4 h-4" aria-hidden="true" />
           </button>

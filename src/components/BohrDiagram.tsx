@@ -213,7 +213,7 @@ export const BohrDiagram: React.FC<BohrDiagramProps> = ({
         <div className="w-full flex items-center justify-between gap-2 text-[11px]">
           <span className="font-medium text-slate-600 dark:text-slate-300">
             Static Shell Filling ·{' '}
-            <span className="font-mono font-semibold text-sky-700 dark:text-sky-400">
+            <span className="font-mono font-semibold text-indigo-700 dark:text-cyan-400">
               {valenceElectrons} valence e⁻
             </span>
           </span>
@@ -222,7 +222,7 @@ export const BohrDiagram: React.FC<BohrDiagramProps> = ({
             <button
               type="button"
               onClick={onOpen3DAtom}
-              className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-sky-600 hover:bg-sky-700 dark:bg-sky-500 dark:hover:bg-sky-400 text-white dark:text-slate-950 text-[11px] font-semibold transition-colors whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-indigo-600 hover:bg-indigo-700 dark:bg-cyan-500 dark:hover:bg-cyan-400 text-white dark:text-slate-950 text-[11px] font-semibold transition-colors whitespace-nowrap shrink-0"
             >
               <Box className="w-3 h-3" aria-hidden="true" />
               <span>3D Atom</span>
@@ -287,9 +287,9 @@ export const BohrDiagram: React.FC<BohrDiagramProps> = ({
                 strokeDasharray={isInspected || isOuterShell ? undefined : '2 3'}
                 className={
                   isInspected
-                    ? 'text-sky-600 dark:text-sky-400 transition-colors'
+                    ? 'text-indigo-600 dark:text-cyan-400 transition-colors'
                     : isOuterShell
-                      ? 'text-sky-500/60 dark:text-sky-400/50'
+                      ? 'text-indigo-500/60 dark:text-cyan-400/50'
                       : 'text-slate-300 dark:text-slate-700'
                 }
               />
@@ -313,10 +313,10 @@ export const BohrDiagram: React.FC<BohrDiagramProps> = ({
                   className={
                     isOuterShell
                       ? pos.paired
-                        ? 'fill-sky-600 dark:fill-sky-300'
+                        ? 'fill-indigo-600 dark:fill-cyan-300'
                         : 'fill-amber-500 dark:fill-amber-400'
                       : isInspected
-                        ? 'fill-sky-600 dark:fill-sky-400'
+                        ? 'fill-indigo-600 dark:fill-cyan-400'
                         : 'fill-slate-500 dark:fill-slate-400'
                   }
                 />
@@ -363,7 +363,7 @@ export const BohrDiagram: React.FC<BohrDiagramProps> = ({
               Unpaired Valence
             </span>
             <span className="inline-flex items-center gap-1">
-              <span className="w-2.5 h-2.5 rounded-full bg-sky-600 dark:bg-sky-300 inline-block" />
+              <span className="w-2.5 h-2.5 rounded-full bg-indigo-600 dark:bg-sky-300 inline-block" />
               Paired Valence
             </span>
             <span className="inline-flex items-center gap-1">
@@ -384,7 +384,7 @@ export const BohrDiagram: React.FC<BohrDiagramProps> = ({
                   onClick={() => setActiveShellIdx(idx)}
                   className={`px-2 py-0.5 rounded-md border text-[11px] font-mono tabular-nums transition-colors ${
                     isSelected
-                      ? 'bg-sky-600 text-white border-sky-600 dark:bg-sky-500 dark:text-slate-950 dark:border-sky-500 font-semibold'
+                      ? 'bg-indigo-600 text-white border-indigo-600 dark:bg-cyan-500 dark:text-slate-950 dark:border-cyan-400 font-semibold'
                       : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:border-slate-400'
                   }`}
                 >

@@ -298,7 +298,7 @@ export const TrendsLabModule: React.FC<TrendsLabModuleProps> = ({
   return (
     <div className="h-full w-full relative overflow-hidden flex flex-col gap-2 p-2.5 sm:p-3.5">
       {/* Visible Guided Control Panel (Always on screen — zero drawer hunting!) */}
-      <header className="shrink-0 bg-white dark:bg-[#152036] border border-slate-200 dark:border-slate-700/80 rounded-xl p-2.5 space-y-2">
+      <header className="shrink-0 bg-white dark:bg-[#11192A] border border-slate-200 dark:border-slate-700/80 rounded-xl p-2.5 space-y-2">
         {/* Row 1: Step 1 (Compare Across Row or Down Column) + Layout / Points Only */}
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2">
@@ -306,7 +306,7 @@ export const TrendsLabModule: React.FC<TrendsLabModuleProps> = ({
               1. Compare:
             </span>
             <div
-              className="inline-flex items-center p-0.5 bg-slate-100 dark:bg-[#1C2A45] rounded-lg"
+              className="inline-flex items-center p-0.5 bg-slate-100 dark:bg-[#182238] rounded-lg"
               role="group"
               aria-label="Comparison axis"
             >
@@ -328,7 +328,7 @@ export const TrendsLabModule: React.FC<TrendsLabModuleProps> = ({
                   }}
                   className={`px-2.5 py-1 rounded-md text-xs font-semibold transition-colors whitespace-nowrap ${
                     axisMode === opt.id
-                      ? 'bg-sky-600 text-white dark:bg-sky-500 dark:text-slate-950 shadow-xs'
+                      ? 'bg-indigo-600 text-white dark:bg-cyan-500 dark:text-slate-950 shadow-xs'
                       : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100'
                   }`}
                 >
@@ -339,7 +339,7 @@ export const TrendsLabModule: React.FC<TrendsLabModuleProps> = ({
 
             {/* Inline Period or Group Picker right next to Axis */}
             {axisMode === 'period' && (
-              <div className="inline-flex items-center gap-0.5 p-0.5 bg-slate-100 dark:bg-[#1C2A45] rounded-lg">
+              <div className="inline-flex items-center gap-0.5 p-0.5 bg-slate-100 dark:bg-[#182238] rounded-lg">
                 {[1, 2, 3, 4, 5, 6, 7].map((p) => (
                   <button
                     key={p}
@@ -350,7 +350,7 @@ export const TrendsLabModule: React.FC<TrendsLabModuleProps> = ({
                     }}
                     className={`px-2 py-1 rounded-md text-xs font-mono font-semibold transition-colors ${
                       selectedPeriod === p
-                        ? 'bg-white dark:bg-[#0D1526] text-slate-900 dark:text-slate-100 shadow-xs'
+                        ? 'bg-white dark:bg-[#080C15] text-slate-900 dark:text-slate-100 shadow-xs'
                         : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100'
                     }`}
                   >
@@ -371,7 +371,7 @@ export const TrendsLabModule: React.FC<TrendsLabModuleProps> = ({
                   );
                   setTablePage(0);
                 }}
-                className="px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#1C2A45] text-xs font-medium text-slate-900 dark:text-slate-100 max-w-[230px]"
+                className="px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#182238] text-xs font-medium text-slate-900 dark:text-slate-100 max-w-[230px]"
               >
                 {GROUPS_INFO.filter(
                   (g) =>
@@ -396,7 +396,7 @@ export const TrendsLabModule: React.FC<TrendsLabModuleProps> = ({
               className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-semibold transition-colors whitespace-nowrap ${
                 !showTrendLines
                   ? 'bg-slate-900 text-white border-slate-900 dark:bg-slate-100 dark:text-slate-900'
-                  : 'bg-slate-50 dark:bg-[#1C2A45] border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200'
+                  : 'bg-slate-50 dark:bg-[#182238] border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200'
               }`}
             >
               {showTrendLines ? (
@@ -414,7 +414,7 @@ export const TrendsLabModule: React.FC<TrendsLabModuleProps> = ({
 
             {/* View Layout Switcher */}
             <div
-              className="inline-flex items-center p-0.5 bg-slate-100 dark:bg-[#1C2A45] rounded-lg"
+              className="inline-flex items-center p-0.5 bg-slate-100 dark:bg-[#182238] rounded-lg"
               role="group"
               aria-label="Chart layout"
             >
@@ -431,7 +431,7 @@ export const TrendsLabModule: React.FC<TrendsLabModuleProps> = ({
                   onClick={() => setLayoutMode(m.id)}
                   className={`px-2 py-1 text-xs font-semibold rounded-md transition-colors whitespace-nowrap ${
                     layoutMode === m.id
-                      ? 'bg-white dark:bg-[#0D1526] text-slate-900 dark:text-slate-100 shadow-xs'
+                      ? 'bg-white dark:bg-[#080C15] text-slate-900 dark:text-slate-100 shadow-xs'
                       : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100'
                   }`}
                 >
@@ -443,7 +443,7 @@ export const TrendsLabModule: React.FC<TrendsLabModuleProps> = ({
                 onClick={() => setLayoutMode('3d')}
                 className={`inline-flex items-center gap-1 px-2 py-1 text-xs font-semibold rounded-md transition-colors whitespace-nowrap ${
                   layoutMode === '3d'
-                    ? 'bg-sky-600 text-white dark:bg-sky-500 dark:text-slate-950 shadow-xs'
+                    ? 'bg-indigo-600 text-white dark:bg-cyan-500 dark:text-slate-950 shadow-xs'
                     : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100'
                 }`}
               >
@@ -455,19 +455,19 @@ export const TrendsLabModule: React.FC<TrendsLabModuleProps> = ({
             <button
               type="button"
               onClick={() => setLeftOpen((o) => !o)}
-              className="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#1C2A45] hover:bg-sky-50 dark:hover:bg-sky-950 text-xs font-semibold text-slate-800 dark:text-slate-100 whitespace-nowrap"
+              className="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#182238] hover:bg-indigo-50 dark:hover:bg-cyan-950 text-xs font-semibold text-slate-800 dark:text-slate-100 whitespace-nowrap"
             >
-              <PanelLeft className="w-3.5 h-3.5 text-sky-600 dark:text-sky-400" />
+              <PanelLeft className="w-3.5 h-3.5 text-indigo-600 dark:text-cyan-400" />
               <span className="hidden lg:inline">Custom / CSV</span>
             </button>
 
             <button
               type="button"
               onClick={() => setRightOpen((o) => !o)}
-              className="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#1C2A45] hover:bg-sky-50 dark:hover:bg-sky-950 text-xs font-semibold text-slate-800 dark:text-slate-100 whitespace-nowrap"
+              className="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#182238] hover:bg-indigo-50 dark:hover:bg-cyan-950 text-xs font-semibold text-slate-800 dark:text-slate-100 whitespace-nowrap"
             >
               <span>Table ({seriesElements.length})</span>
-              <PanelRight className="w-3.5 h-3.5 text-sky-600 dark:text-sky-400" />
+              <PanelRight className="w-3.5 h-3.5 text-indigo-600 dark:text-cyan-400" />
             </button>
           </div>
         </div>
@@ -492,7 +492,7 @@ export const TrendsLabModule: React.FC<TrendsLabModuleProps> = ({
                 className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs transition-colors whitespace-nowrap ${
                   isActive
                     ? 'bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 border-slate-900 dark:border-slate-100 font-semibold'
-                    : 'bg-slate-50 dark:bg-[#1C2A45]/80 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-slate-400'
+                    : 'bg-slate-50 dark:bg-[#182238]/80 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-slate-400'
                 }`}
               >
                 <span
@@ -509,10 +509,10 @@ export const TrendsLabModule: React.FC<TrendsLabModuleProps> = ({
       </header>
 
       {/* Plain-English "Why This Happens" + Focused Element Strip */}
-      <section className="shrink-0 bg-white dark:bg-[#152036] border border-slate-200 dark:border-slate-700/80 rounded-xl px-3.5 py-2 flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
+      <section className="shrink-0 bg-white dark:bg-[#11192A] border border-slate-200 dark:border-slate-700/80 rounded-xl px-3.5 py-2 flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
         <div className="flex items-start gap-2 min-w-0 flex-1">
           <HelpCircle
-            className="w-4 h-4 text-sky-600 dark:text-sky-400 shrink-0 mt-0.5"
+            className="w-4 h-4 text-indigo-600 dark:text-cyan-400 shrink-0 mt-0.5"
             aria-hidden="true"
           />
           <div className="min-w-0 text-xs">
@@ -521,7 +521,7 @@ export const TrendsLabModule: React.FC<TrendsLabModuleProps> = ({
                 {trendTakeaway.title}
               </span>
               {trendTakeaway.rangeText && (
-                <span className="font-mono text-xs font-semibold text-sky-700 dark:text-sky-400">
+                <span className="font-mono text-xs font-semibold text-indigo-700 dark:text-cyan-400">
                   {trendTakeaway.rangeText}
                 </span>
               )}
@@ -547,7 +547,7 @@ export const TrendsLabModule: React.FC<TrendsLabModuleProps> = ({
                 <div className="text-xs font-bold text-slate-900 dark:text-slate-100 truncate">
                   {focusedElement.name}
                 </div>
-                <div className="text-xs font-mono tabular-nums text-sky-700 dark:text-sky-400 font-semibold">
+                <div className="text-xs font-mono tabular-nums text-indigo-700 dark:text-cyan-400 font-semibold">
                   {formatFocusedMetricValue(focusedElement)}
                 </div>
               </div>
@@ -557,7 +557,7 @@ export const TrendsLabModule: React.FC<TrendsLabModuleProps> = ({
               <button
                 type="button"
                 onClick={() => onInspectElementInTable(focusedElement)}
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-slate-100 dark:bg-[#1C2A45] hover:bg-sky-50 dark:hover:bg-sky-950 text-xs font-semibold text-sky-700 dark:text-sky-300"
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-slate-100 dark:bg-[#182238] hover:bg-indigo-50 dark:hover:bg-cyan-950 text-xs font-semibold text-indigo-700 dark:text-cyan-300"
               >
                 Table
                 <ArrowRight className="w-3 h-3" />
@@ -565,7 +565,7 @@ export const TrendsLabModule: React.FC<TrendsLabModuleProps> = ({
               <button
                 type="button"
                 onClick={() => onOpenSpectraForElement(focusedElement)}
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-sky-600 hover:bg-sky-700 text-white text-xs font-semibold"
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold"
               >
                 <Sparkles className="w-3 h-3" />
                 Spectrum
@@ -578,7 +578,7 @@ export const TrendsLabModule: React.FC<TrendsLabModuleProps> = ({
       {/* Main Center Stage Chart Area */}
       <div className="flex-1 min-h-0 overflow-hidden flex flex-col">
         {layoutMode === '3d' ? (
-          <div className="flex-1 min-h-0 bg-white dark:bg-[#152036] border border-slate-200 dark:border-slate-700/80 rounded-xl p-2 sm:p-3 overflow-hidden">
+          <div className="flex-1 min-h-0 bg-white dark:bg-[#11192A] border border-slate-200 dark:border-slate-700/80 rounded-xl p-2 sm:p-3 overflow-hidden">
             <Periodic3DView
               selectedElement={focusedElement ?? selectedElement}
               onSelectElement={(el) => setHoveredNumber(el.number)}
@@ -684,7 +684,7 @@ export const TrendsLabModule: React.FC<TrendsLabModuleProps> = ({
                     type="checkbox"
                     checked={includeFBlockInPeriod}
                     onChange={(e) => setIncludeFBlockInPeriod(e.target.checked)}
-                    className="rounded border-slate-300 text-sky-600"
+                    className="rounded border-slate-300 text-indigo-600"
                   />
                   Include 14 f-block elements in Period {selectedPeriod}
                 </label>
@@ -700,7 +700,7 @@ export const TrendsLabModule: React.FC<TrendsLabModuleProps> = ({
                   <button
                     type="button"
                     onClick={() => setAxisMode('custom')}
-                    className="text-[11px] font-semibold text-sky-600 dark:text-sky-400 hover:underline"
+                    className="text-[11px] font-semibold text-indigo-600 dark:text-cyan-400 hover:underline"
                   >
                     Activate Custom
                   </button>
@@ -759,7 +759,7 @@ export const TrendsLabModule: React.FC<TrendsLabModuleProps> = ({
             <div className="rounded-lg bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 p-2.5 space-y-1.5 text-[11px]">
               <div className="font-semibold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
                 {showTrendLines ? (
-                  <LineChart className="w-3.5 h-3.5 text-sky-600" />
+                  <LineChart className="w-3.5 h-3.5 text-indigo-600" />
                 ) : (
                   <ScatterChart className="w-3.5 h-3.5 text-amber-600" />
                 )}
@@ -775,7 +775,7 @@ export const TrendsLabModule: React.FC<TrendsLabModuleProps> = ({
           <button
             type="button"
             onClick={handleExportCSV}
-            className="w-full py-2 px-3 rounded-lg bg-sky-600 hover:bg-sky-700 text-white font-semibold flex items-center justify-center gap-1.5"
+            className="w-full py-2 px-3 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-semibold flex items-center justify-center gap-1.5"
           >
             <Download className="w-3.5 h-3.5" />
             Export Scope CSV ({seriesElements.length})
@@ -813,7 +813,7 @@ export const TrendsLabModule: React.FC<TrendsLabModuleProps> = ({
                     onClick={() => onInspectElementInTable(el)}
                     className={`w-full grid grid-cols-12 gap-1 items-center px-2 py-2 text-left rounded transition-colors ${
                       isFocused
-                        ? 'bg-sky-50 dark:bg-sky-950/50 text-sky-900 dark:text-sky-100'
+                        ? 'bg-indigo-50 dark:bg-cyan-950/50 text-indigo-900 dark:text-cyan-100'
                         : 'hover:bg-slate-50 dark:hover:bg-slate-800/60 text-slate-800 dark:text-slate-200'
                     }`}
                   >
@@ -891,7 +891,7 @@ const EmptyTrendsState: React.FC<{ onEnableDefaults: () => void }> = ({ onEnable
     <button
       type="button"
       onClick={onEnableDefaults}
-      className="px-3.5 py-2 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-xs font-semibold"
+      className="px-3.5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold"
     >
       Show Radius vs Electronegativity
     </button>
@@ -991,7 +991,7 @@ const SingleMetricChart: React.FC<SingleMetricChartProps> = ({
   const showEveryXLabel = elements.length > 26 ? Math.ceil(elements.length / 18) : 1;
 
   return (
-    <section className="h-full min-h-0 bg-white dark:bg-[#152036] border border-slate-200 dark:border-slate-700/80 rounded-xl p-3 flex flex-col overflow-hidden">
+    <section className="h-full min-h-0 bg-white dark:bg-[#11192A] border border-slate-200 dark:border-slate-700/80 rounded-xl p-3 flex flex-col overflow-hidden">
       <div className="flex items-center justify-between gap-2 shrink-0 mb-1">
         <div className="flex items-baseline gap-2 min-w-0">
           <h3 className="text-sm font-bold text-slate-900 dark:text-slate-50 truncate">
@@ -1145,7 +1145,7 @@ const SingleMetricChart: React.FC<SingleMetricChartProps> = ({
                         textAnchor="middle"
                         className={`text-[11px] font-mono ${
                           isFocused
-                            ? 'fill-sky-600 dark:fill-sky-400 font-bold'
+                            ? 'fill-indigo-600 dark:fill-cyan-400 font-bold'
                             : 'fill-slate-600 dark:fill-slate-300'
                         }`}
                       >
@@ -1229,7 +1229,7 @@ const NormalizedOverlayChart: React.FC<NormalizedOverlayChartProps> = ({
   const showEveryXLabel = elements.length > 26 ? Math.ceil(elements.length / 22) : 1;
 
   return (
-    <section className="flex-1 min-h-0 bg-white dark:bg-[#152036] border border-slate-200 dark:border-slate-700/80 rounded-xl p-3 sm:p-4 flex flex-col gap-2 overflow-hidden">
+    <section className="flex-1 min-h-0 bg-white dark:bg-[#11192A] border border-slate-200 dark:border-slate-700/80 rounded-xl p-3 sm:p-4 flex flex-col gap-2 overflow-hidden">
       <div className="flex flex-wrap items-center justify-between gap-2 shrink-0">
         <div>
           <h3 className="text-sm font-bold text-slate-900 dark:text-slate-50">
@@ -1375,7 +1375,7 @@ const NormalizedOverlayChart: React.FC<NormalizedOverlayChartProps> = ({
                     textAnchor="middle"
                     className={`text-[10px] font-mono ${
                       isFocused
-                        ? 'fill-sky-600 dark:fill-sky-400 font-bold'
+                        ? 'fill-indigo-600 dark:fill-cyan-400 font-bold'
                         : 'fill-slate-500 dark:fill-slate-400'
                     }`}
                   >
@@ -1450,7 +1450,7 @@ const OxidationStatesChart: React.FC<OxidationStatesChartProps> = ({
   const showEveryXLabel = elements.length > 26 ? Math.ceil(elements.length / 22) : 1;
 
   return (
-    <section className="flex-1 min-h-0 bg-white dark:bg-[#152036] border border-slate-200 dark:border-slate-700/80 rounded-xl p-3 sm:p-4 flex flex-col gap-2 overflow-hidden">
+    <section className="flex-1 min-h-0 bg-white dark:bg-[#11192A] border border-slate-200 dark:border-slate-700/80 rounded-xl p-3 sm:p-4 flex flex-col gap-2 overflow-hidden">
       <div className="flex flex-wrap items-center justify-between gap-2 shrink-0">
         <div>
           <h3 className="text-sm font-bold text-slate-900 dark:text-slate-50">
@@ -1595,7 +1595,7 @@ const OxidationStatesChart: React.FC<OxidationStatesChartProps> = ({
                     textAnchor="middle"
                     className={`text-[10px] font-mono ${
                       isFocused
-                        ? 'fill-sky-600 dark:fill-sky-400 font-bold'
+                        ? 'fill-indigo-600 dark:fill-cyan-400 font-bold'
                         : 'fill-slate-500 dark:fill-slate-400'
                     }`}
                   >

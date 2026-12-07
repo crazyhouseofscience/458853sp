@@ -45,9 +45,9 @@ export const HydrogenQuantumModule: React.FC<HydrogenQuantumModuleProps> = ({
           <button
             type="button"
             onClick={() => setLeftOpen((o) => !o)}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#152036] hover:bg-sky-50 dark:hover:bg-[#1C2A45] text-xs font-semibold text-slate-800 dark:text-slate-100 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#11192A] hover:bg-indigo-50 dark:hover:bg-[#182238] text-xs font-semibold text-slate-800 dark:text-slate-100 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
-            <PanelLeft className="w-3.5 h-3.5 text-sky-600 dark:text-sky-400" aria-hidden="true" />
+            <PanelLeft className="w-3.5 h-3.5 text-indigo-600 dark:text-cyan-400" aria-hidden="true" />
             <span>Formulas &amp; Rules</span>
           </button>
 
@@ -65,26 +65,26 @@ export const HydrogenQuantumModule: React.FC<HydrogenQuantumModuleProps> = ({
           <button
             type="button"
             onClick={() => onOpenSpectraForElement(hydrogen)}
-            className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#152036] hover:bg-sky-50 dark:hover:bg-[#1C2A45] text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors whitespace-nowrap cursor-pointer"
+            className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#11192A] hover:bg-indigo-50 dark:hover:bg-[#182238] text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors whitespace-nowrap cursor-pointer"
           >
-            <Sparkles className="w-3.5 h-3.5 text-sky-600 dark:text-sky-400" aria-hidden="true" />
+            <Sparkles className="w-3.5 h-3.5 text-indigo-600 dark:text-cyan-400" aria-hidden="true" />
             <span>Spectrometer</span>
           </button>
 
           <button
             type="button"
             onClick={() => setRightOpen((o) => !o)}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#152036] hover:bg-sky-50 dark:hover:bg-[#1C2A45] text-xs font-semibold text-slate-800 dark:text-slate-100 transition-colors whitespace-nowrap cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#11192A] hover:bg-indigo-50 dark:hover:bg-[#182238] text-xs font-semibold text-slate-800 dark:text-slate-100 transition-colors whitespace-nowrap cursor-pointer"
           >
             <span>Models &amp; Transitions</span>
-            <PanelRight className="w-3.5 h-3.5 text-sky-600 dark:text-sky-400" aria-hidden="true" />
+            <PanelRight className="w-3.5 h-3.5 text-indigo-600 dark:text-cyan-400" aria-hidden="true" />
           </button>
 
           <button
             type="button"
             onClick={onToggleTheme}
             aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#152036] hover:bg-slate-50 dark:hover:bg-[#1C2A45] text-xs font-semibold text-slate-800 dark:text-slate-100 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#11192A] hover:bg-slate-50 dark:hover:bg-[#182238] text-xs font-semibold text-slate-800 dark:text-slate-100 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
             {isDark ? (
               <>
@@ -117,11 +117,11 @@ export const HydrogenQuantumModule: React.FC<HydrogenQuantumModuleProps> = ({
       >
         <div className="flex-1 min-h-0 flex flex-col justify-between gap-3 text-xs">
           <div className="space-y-2.5">
-            <div className="rounded-lg bg-slate-50 dark:bg-[#0D1526] border border-slate-200 dark:border-slate-700/80 p-2.5 space-y-1 font-mono text-xs">
+            <div className="rounded-lg bg-slate-50 dark:bg-[#080C15] border border-slate-200 dark:border-slate-700/80 p-2.5 space-y-1 font-mono text-xs">
               <div className="font-sans font-semibold text-slate-900 dark:text-slate-100">
                 Core Quantized Photon Equations
               </div>
-              <div className="text-sky-700 dark:text-sky-400">ΔE = E_upper − E_lower = hν = hc / λ</div>
+              <div className="text-indigo-700 dark:text-cyan-400">ΔE = E_upper − E_lower = hν = hc / λ</div>
               <div className="text-slate-600 dark:text-slate-300">Eₙ(H) = −13.598 eV / n²</div>
               <div className="text-slate-600 dark:text-slate-300">1 / λ = R_H (1/n₁² − 1/n₂²)</div>
               <div className="text-slate-500 dark:text-slate-400">R_H = 1.09678×10⁷ m⁻¹ · hc = 1239.84 eV·nm</div>
@@ -161,7 +161,7 @@ export const HydrogenQuantumModule: React.FC<HydrogenQuantumModuleProps> = ({
             </div>
           </div>
 
-          <div className="rounded-lg bg-sky-50 dark:bg-sky-950/40 border border-sky-200 dark:border-sky-900 p-2.5 text-[11px] text-sky-900 dark:text-sky-200 flex items-start gap-2">
+          <div className="rounded-lg bg-indigo-50 dark:bg-cyan-950/40 border border-indigo-200 dark:border-sky-900 p-2.5 text-[11px] text-indigo-900 dark:text-cyan-200 flex items-start gap-2">
             <BookOpen className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
             <span>
               Tip: Try firing UV Light at n=1 Ground with Cascade Return enabled to watch UV excitation create visible Balmer emission!
@@ -220,16 +220,16 @@ export const HydrogenQuantumModule: React.FC<HydrogenQuantumModuleProps> = ({
                     onClick={() => setSelectedModel(m.id)}
                     className={`w-full text-left p-2 rounded-lg border transition-colors ${
                       active
-                        ? 'border-sky-500 bg-sky-50 dark:bg-sky-950/50'
-                        : 'border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/50 hover:border-sky-300'
+                        ? 'border-indigo-500 bg-indigo-50 dark:bg-cyan-950/50'
+                        : 'border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/50 hover:border-indigo-300'
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2">
                       <span className="font-bold text-slate-900 dark:text-slate-100 text-[11px] flex items-center gap-1.5">
-                        <Atom className="w-3.5 h-3.5 text-sky-600 dark:text-sky-400 shrink-0" />
+                        <Atom className="w-3.5 h-3.5 text-indigo-600 dark:text-cyan-400 shrink-0" />
                         {m.name}
                       </span>
-                      <span className="font-mono text-[10px] text-sky-700 dark:text-sky-400">
+                      <span className="font-mono text-[10px] text-indigo-700 dark:text-cyan-400">
                         {m.supportsQuantizedJumps ? 'Quantized' : 'Pre-Quantum'}
                       </span>
                     </div>
@@ -264,14 +264,14 @@ export const HydrogenQuantumModule: React.FC<HydrogenQuantumModuleProps> = ({
                       <span className="col-span-2 text-right text-slate-700 dark:text-slate-300">
                         {t.wavelengthNm >= 1000 ? t.wavelengthNm.toFixed(0) : t.wavelengthNm.toFixed(1)}
                       </span>
-                      <span className="col-span-3 text-right text-sky-700 dark:text-sky-400 font-semibold">
+                      <span className="col-span-3 text-right text-indigo-700 dark:text-cyan-400 font-semibold">
                         {t.deltaEv.toFixed(2)}
                       </span>
                     </div>
                   ))}
                 </div>
               </div>
-              <div className="rounded-lg bg-slate-50 dark:bg-[#0D1526] border border-slate-200 dark:border-slate-700/80 p-2 text-xs text-slate-600 dark:text-slate-300">
+              <div className="rounded-lg bg-slate-50 dark:bg-[#080C15] border border-slate-200 dark:border-slate-700/80 p-2 text-xs text-slate-600 dark:text-slate-300">
                 Click any upper energy rung (n=2..5) on the Energy Level Diagram to fire that exact transition wavelength.
               </div>
             </>

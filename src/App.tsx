@@ -17,11 +17,12 @@ import {
 import { AtomicSpectraModule } from './components/AtomicSpectraModule';
 import { EmissionTubesModule } from './components/EmissionTubesModule';
 import { HydrogenQuantumModule } from './components/HydrogenQuantumModule';
+import { SpectroscopeModule } from './components/SpectroscopeModule';
 import { PeriodicTableModule, StudyLevel } from './components/PeriodicTableModule';
 import { SearchModal } from './components/SearchModal';
 import { TrendsLabModule } from './components/TrendsLabModule';
 
-type AppModule = 'table' | 'trends' | 'spectra' | 'tubes' | 'quantum';
+type AppModule = 'table' | 'trends' | 'spectra' | 'tubes' | 'quantum' | 'spectroscope';
 
 export default function App() {
   const [authToken, setAuthToken] = useState<string | null>(null);
@@ -126,6 +127,7 @@ export default function App() {
     { id: 'spectra', label: 'Atomic Spectra' },
     { id: 'tubes', label: 'Emission Tubes' },
     { id: 'quantum', label: 'H Quantum' },
+    { id: 'spectroscope', label: 'Spectroscope' },
   ] as const;
 
   if (!authToken) {
@@ -139,23 +141,28 @@ export default function App() {
   }
 
   return (
-    <div className="h-dvh w-screen overflow-hidden flex flex-col bg-[#F4F7FB] dark:bg-[#0D1526] text-slate-900 dark:text-slate-100 transition-colors">
+    <div className="h-dvh w-screen overflow-hidden flex flex-col bg-[#F5F7FB] dark:bg-[#080C15] text-slate-900 dark:text-slate-100 transition-colors">
+      {/* Subtle 2px Visible-Spectrum Optical Accent */}
+      <div className="h-[2px] w-full shrink-0 prism-hairline" aria-hidden="true" />
+
       {/* Top Bar Contract: Strict 3-zone single row */}
-      <header className="shrink-0 bg-white dark:bg-[#152036] border-b border-slate-200 dark:border-slate-700/80">
-        <div className="w-full px-3 sm:px-5 h-11 flex items-center justify-between gap-6">
-          {/* Zone 1: Single-element wordmark */}
+      <header className="shrink-0 bg-white/95 dark:bg-[#0F1624]/95 backdrop-blur-xs border-b border-slate-200/90 dark:border-slate-800">
+        <div className="w-full px-3 sm:px-5 h-11 flex items-center justify-between gap-4">
+          {/* Zone 1: Wordmark */}
           <button
             type="button"
             onClick={() => setActiveModule('table')}
-            className="text-base sm:text-lg font-extrabold tracking-tight text-slate-900 dark:text-slate-50 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-sky-500"
+            className="inline-flex items-center gap-1.5 text-base sm:text-lg font-extrabold tracking-tight text-slate-900 dark:text-white whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-indigo-500 cursor-pointer"
           >
-            ElementAtlas
+            <span>
+              Element<span className="text-indigo-600 dark:text-cyan-400">Atlas</span>
+            </span>
           </button>
 
-          {/* Zone 2: 5 concise single-line nav links */}
+          {/* Zone 2: Concise single-line nav links */}
           <nav
             aria-label="Primary navigation"
-            className="hidden md:flex items-center gap-6 text-sm font-medium"
+            className="hidden md:flex items-center gap-5 lg:gap-6 text-sm font-medium"
           >
             {navItems.map((item) => {
               const active = activeModule === item.id;
@@ -165,9 +172,9 @@ export default function App() {
                   type="button"
                   onClick={() => setActiveModule(item.id)}
                   aria-current={active ? 'page' : undefined}
-                  className={`py-1 border-b-2 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-sky-500 ${
+                  className={`py-1 border-b-2 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-indigo-500 cursor-pointer ${
                     active
-                      ? 'border-sky-600 dark:border-sky-400 text-slate-900 dark:text-slate-50 font-bold'
+                      ? 'border-indigo-600 dark:border-cyan-400 text-indigo-700 dark:text-cyan-300 font-bold'
                       : 'border-transparent text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
                   }`}
                 >
@@ -177,12 +184,12 @@ export default function App() {
             })}
           </nav>
 
-          {/* Zone 3: 1 Primary Action */}
+          {/* Zone 3: Primary Action */}
           <div className="flex items-center shrink-0">
             <button
               type="button"
               onClick={() => setIsSearchOpen(true)}
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-700 dark:bg-sky-500 dark:hover:bg-sky-400 text-white dark:text-slate-950 text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-500"
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 dark:bg-cyan-500 dark:hover:bg-cyan-400 text-white dark:text-slate-950 text-xs sm:text-sm font-semibold shadow-xs transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500 cursor-pointer"
             >
               <Search className="w-3.5 h-3.5" aria-hidden="true" />
               <span>Find Element</span>
@@ -204,7 +211,7 @@ export default function App() {
                 onClick={() => setActiveModule(item.id)}
                 className={`flex-1 py-1 px-1 rounded-md text-[10px] font-semibold whitespace-nowrap truncate transition-colors ${
                   active
-                    ? 'bg-sky-600 text-white dark:bg-sky-500 dark:text-slate-950'
+                    ? 'bg-indigo-600 text-white dark:bg-cyan-500 dark:text-slate-950'
                     : 'text-slate-600 dark:text-slate-400'
                 }`}
               >
@@ -215,12 +222,12 @@ export default function App() {
         </nav>
       </header>
 
-      {/* Slim Workspace Utility Strip: Quick Jump + Active Element + Theme Switch (hidden on H Quantum to maximize lab height) */}
-      {activeModule !== 'quantum' && (
-        <div className="shrink-0 border-b border-slate-200/80 dark:border-slate-700/70 bg-slate-100/80 dark:bg-[#10192D]">
+      {/* Slim Workspace Utility Strip: Quick Jump + Active Element + Theme Switch (hidden on H Quantum and Spectroscope to maximize viewport height) */}
+      {activeModule !== 'quantum' && activeModule !== 'spectroscope' && (
+        <div className="shrink-0 border-b border-slate-200/80 dark:border-slate-800 bg-slate-100/80 dark:bg-[#0B101B]">
           <div className="w-full px-3 sm:px-5 h-8 flex items-center justify-between gap-3">
             <div className="relative flex-1 min-w-[180px] max-w-sm">
-              <div className="flex items-center gap-2 px-2.5 py-1 rounded-md bg-white dark:bg-[#152036] border border-slate-200 dark:border-slate-700 focus-within:border-sky-500">
+              <div className="flex items-center gap-2 px-2.5 py-1 rounded-md bg-white dark:bg-[#131B2C] border border-slate-200 dark:border-slate-700/80 focus-within:border-indigo-500">
                 <Search className="w-3.5 h-3.5 text-slate-400 shrink-0" aria-hidden="true" />
                 <input
                   type="text"
@@ -251,7 +258,7 @@ export default function App() {
                 <div
                   role="listbox"
                   aria-label="Quick element suggestions"
-                  className="absolute left-0 right-0 mt-1 z-50 bg-white dark:bg-[#152036] border border-slate-200 dark:border-slate-700 rounded-xl shadow-lg overflow-hidden divide-y divide-slate-100 dark:divide-slate-800"
+                  className="absolute left-0 right-0 mt-1 z-50 bg-white dark:bg-[#11192A] border border-slate-200 dark:border-slate-700 rounded-xl shadow-lg overflow-hidden divide-y divide-slate-100 dark:divide-slate-800"
                 >
                   {inlineMatches.map((el) => (
                     <button
@@ -267,7 +274,7 @@ export default function App() {
                           handleInspectElement(el);
                         }
                       }}
-                      className="w-full px-3 py-2 flex items-center justify-between text-left text-xs hover:bg-sky-50 dark:hover:bg-[#1C2A45] transition-colors"
+                      className="w-full px-3 py-2 flex items-center justify-between text-left text-xs hover:bg-indigo-50 dark:hover:bg-[#182238] transition-colors"
                     >
                       <span className="flex items-center gap-2 font-medium text-slate-900 dark:text-slate-100">
                         <span
@@ -304,7 +311,7 @@ export default function App() {
                 type="button"
                 onClick={() => setIsDark((prev) => !prev)}
                 aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
-                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#152036] hover:bg-slate-50 dark:hover:bg-[#1C2A45] text-xs font-semibold text-slate-800 dark:text-slate-100 transition-colors whitespace-nowrap shrink-0"
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#131B2C] hover:bg-slate-50 dark:hover:bg-[#182238] text-xs font-semibold text-slate-800 dark:text-slate-100 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
               >
                 {isDark ? (
                   <>
@@ -381,6 +388,13 @@ export default function App() {
             onToggleTheme={() => setIsDark((prev) => !prev)}
           />
         )}
+
+        {activeModule === 'spectroscope' && (
+          <SpectroscopeModule
+            isDark={isDark}
+            onToggleTheme={() => setIsDark((prev) => !prev)}
+          />
+        )}
       </main>
 
       {/* Command Search Modal */}
@@ -396,7 +410,7 @@ export default function App() {
       />
 
       {/* Document Attribution & Lock Footer */}
-      <footer className="shrink-0 border-t border-slate-200/80 dark:border-slate-800/80 bg-white dark:bg-[#10192D] px-3 sm:px-5 h-6 flex items-center justify-between gap-4 text-[11px] text-slate-600 dark:text-slate-300">
+      <footer className="shrink-0 border-t border-slate-200/90 dark:border-slate-800 bg-white dark:bg-[#0B101B] px-3 sm:px-5 h-6 flex items-center justify-between gap-4 text-[11px] text-slate-600 dark:text-slate-300">
         <span className="truncate">
           Designed by Keith Chapman 2026 v2.0 using Google AI Studio
         </span>
@@ -408,7 +422,7 @@ export default function App() {
             type="button"
             onClick={() => setAuthToken(null)}
             title="Lock workspace"
-            className="inline-flex items-center gap-1 px-2 py-0.5 rounded border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#152036] hover:bg-slate-100 dark:hover:bg-[#1C2A45] text-[11px] font-medium text-slate-700 dark:text-slate-200 transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1 px-2 py-0.5 rounded border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#131B2C] hover:bg-slate-100 dark:hover:bg-[#1C2740] text-[11px] font-medium text-slate-700 dark:text-slate-200 transition-colors cursor-pointer"
           >
             <Lock className="w-3 h-3 text-slate-500 dark:text-slate-400" aria-hidden="true" />
             <span>Lock</span>
