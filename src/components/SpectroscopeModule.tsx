@@ -177,6 +177,27 @@ const LightFixtureIllustration: React.FC<{
         </g>
       );
 
+    case 'sunlight-solar':
+      return (
+        <g>
+          {/* Solar rays & glowing golden sun disk */}
+          {isOn && (
+            <g opacity="0.65" stroke="#FBBF24" strokeWidth="1.5" strokeLinecap="round">
+              <line x1="55" y1="52" x2="55" y2="40" />
+              <line x1="55" y1="140" x2="55" y2="152" />
+              <line x1="21" y1="96" x2="9" y2="96" />
+              <line x1="89" y1="96" x2="101" y2="96" />
+              <line x1="31" y1="72" x2="22" y2="63" />
+              <line x1="79" y1="120" x2="88" y2="129" />
+              <line x1="79" y1="72" x2="88" y2="63" />
+              <line x1="31" y1="120" x2="22" y2="129" />
+            </g>
+          )}
+          <circle cx="55" cy="96" r="28" fill={glow} fillOpacity={glowOpacity} stroke="#F59E0B" strokeWidth="2" />
+          {isOn && <circle cx="55" cy="96" r="36" fill="#FEF3C7" fillOpacity="0.25" />}
+        </g>
+      );
+
     case 'halogen-bulb':
     default:
       return (

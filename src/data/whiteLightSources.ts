@@ -170,6 +170,42 @@ export const WHITE_LIGHT_SOURCES: WhiteLightSourceSpec[] = [
     getRawSpectrum: (nm: number) => blackbodyPlanck(nm, 2850),
   },
   {
+    id: 'sunlight-solar',
+    name: 'Sunlight / Solar Spectrum',
+    shortName: 'Sunlight',
+    category: 'Incandescent',
+    spectrumType: 'Continuous Thermal Blackbody',
+    wattage: 'Natural',
+    cctKelvin: 5778,
+    cctLabel: '5778K Solar Photosphere',
+    bulbGlowCss: '#FFFBEB',
+    technology: '5778K Blackbody Photosphere + Fraunhofer Absorption',
+    description: 'Direct sunlight viewed through a spectroscope revealing famous dark Fraunhofer absorption lines.',
+    whatStudentsSee:
+      'A dazzling continuous rainbow crossed by sharp dark vertical lines (Fraunhofer lines)—especially the Sodium D doublet at 589 nm and Hydrogen Balmer lines!',
+    physicsNotes:
+      'Sunlight is a 5778K thermal blackbody from the Sun’s photosphere. Cooler solar atmosphere gases absorb exact discrete wavelengths, creating dark absorption lines.',
+    hasMercuryLines: false,
+    emissionSpikes: [
+      { wavelengthNm: 434.0, intensity: 0.72, label: 'H-delta 434 nm' },
+      { wavelengthNm: 486.1, intensity: 0.68, label: 'H-beta 486 nm' },
+      { wavelengthNm: 518.4, intensity: 0.76, label: 'Mg b 518 nm' },
+      { wavelengthNm: 589.0, intensity: 0.54, label: 'Sodium D 589 nm' },
+      { wavelengthNm: 656.3, intensity: 0.62, label: 'H-alpha 656 nm' },
+    ],
+    getRawSpectrum: (nm: number) => {
+      const solarPlanck = blackbodyPlanck(nm, 5778);
+      // Fraunhofer absorption dips (dark lines)
+      const fraunhoferDips =
+        (1 - 0.48 * gaussian(nm, 434.0, 1.2)) *
+        (1 - 0.52 * gaussian(nm, 486.1, 1.3)) *
+        (1 - 0.45 * gaussian(nm, 518.4, 1.4)) *
+        (1 - 0.65 * gaussian(nm, 589.0, 1.1)) *
+        (1 - 0.58 * gaussian(nm, 656.3, 1.3));
+      return Math.max(0.02, Math.min(1.0, solarPlanck * fraunhoferDips));
+    },
+  },
+  {
     id: 'halogen-bulb',
     name: 'Halogen Bulb',
     shortName: 'Halogen Bulb',
