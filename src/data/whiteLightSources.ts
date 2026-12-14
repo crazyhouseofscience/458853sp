@@ -10,8 +10,13 @@ export interface WhiteLightSourceSpec {
   id: string;
   name: string;
   shortName: string;
-  category: 'LED' | 'Fluorescent' | 'Incandescent' | 'Halogen';
-  spectrumType: 'Blue Pump + Phosphor' | 'Discrete Lines + Phosphor' | 'Continuous Thermal Blackbody';
+  category: 'LED' | 'Screen' | 'Fluorescent' | 'Incandescent' | 'Halogen' | 'Sunlight';
+  spectrumType:
+    | 'Blue Pump + Phosphor'
+    | 'RGB Subpixel Peaks (LCD/QLED)'
+    | 'Discrete Lines + Phosphor'
+    | 'Continuous Thermal Blackbody'
+    | 'Continuous + Fraunhofer Absorption';
   wattage: string;
   cctKelvin: number;
   cctLabel: string;
@@ -170,11 +175,72 @@ export const WHITE_LIGHT_SOURCES: WhiteLightSourceSpec[] = [
     getRawSpectrum: (nm: number) => blackbodyPlanck(nm, 2850),
   },
   {
+    id: 'computer-screen-white',
+    name: 'Computer Screen (White Screen)',
+    shortName: 'Computer Screen',
+    category: 'Screen',
+    spectrumType: 'RGB Subpixel Peaks (LCD/QLED)',
+    wattage: '35W',
+    cctKelvin: 6500,
+    cctLabel: '6500K sRGB White',
+    bulbGlowCss: '#F5F9FF',
+    technology: 'White-LED Backlight + RGB LCD Color Filters',
+    description: 'Desktop computer monitor displaying a solid white screen (#FFFFFF) at full brightness.',
+    whatStudentsSee:
+      'Three distinct color regions—a sharp Blue band (450 nm), a broad Green hump (535 nm), and a Red band (618 nm)—with noticeable dark dips in cyan and yellow!',
+    physicsNotes:
+      'Monitors create white by turning on Red, Green, and Blue subpixels simultaneously. The LCD color filters carve three separate R-G-B bands out of the LED backlight.',
+    hasMercuryLines: false,
+    emissionSpikes: [
+      { wavelengthNm: 450, intensity: 0.98, label: 'Blue Subpixel (~450 nm)' },
+      { wavelengthNm: 536, intensity: 0.82, label: 'Green Subpixel (~536 nm)' },
+      { wavelengthNm: 618, intensity: 0.86, label: 'Red Subpixel (~618 nm)' },
+    ],
+    getRawSpectrum: (nm: number) => {
+      const blueSub = 0.98 * gaussian(nm, 450, 10.5);
+      const greenSub = 0.82 * gaussian(nm, 536, 20);
+      const redSub = 0.86 * gaussian(nm, 618, 18);
+      const redTail = 0.22 * gaussian(nm, 650, 16);
+      const uvCutoff = nm < 415 ? gaussian(nm, 415, 10) : 1;
+      return Math.max(0.01, Math.min(1.0, (blueSub + greenSub + redSub + redTail) * uvCutoff));
+    },
+  },
+  {
+    id: 'tv-led-screen-white',
+    name: 'TV LED Screen (White)',
+    shortName: 'TV LED Screen',
+    category: 'Screen',
+    spectrumType: 'RGB Subpixel Peaks (LCD/QLED)',
+    wattage: '95W',
+    cctKelvin: 6800,
+    cctLabel: '6800K Wide-Gamut QLED',
+    bulbGlowCss: '#F2F8FF',
+    technology: 'Blue LED + Quantum-Dot (QLED) RGB Narrow Emitters',
+    description: 'Modern wide-gamut LED/QLED flat-screen television displaying an all-white test screen.',
+    whatStudentsSee:
+      'Three very narrow, vivid Blue (448 nm), Green (528 nm), and deep Red (632 nm) stripes separated by deep dark gaps in cyan and yellow!',
+    physicsNotes:
+      'LED TVs use narrow quantum-dot or KSF phosphors so Red, Green, and Blue barely overlap. Narrower RGB peaks produce richer TV colors while still looking pure white.',
+    hasMercuryLines: false,
+    emissionSpikes: [
+      { wavelengthNm: 448, intensity: 1.0, label: 'Blue LED (~448 nm)' },
+      { wavelengthNm: 528, intensity: 0.88, label: 'QLED Green (~528 nm)' },
+      { wavelengthNm: 632, intensity: 0.94, label: 'QLED Red (~632 nm)' },
+    ],
+    getRawSpectrum: (nm: number) => {
+      const bluePeak = 1.0 * gaussian(nm, 448, 8.5);
+      const greenPeak = 0.88 * gaussian(nm, 528, 12.5);
+      const redPeak = 0.94 * gaussian(nm, 632, 9.5);
+      const uvCutoff = nm < 415 ? gaussian(nm, 415, 9) : 1;
+      return Math.max(0.01, Math.min(1.0, (bluePeak + greenPeak + redPeak) * uvCutoff));
+    },
+  },
+  {
     id: 'sunlight-solar',
     name: 'Sunlight / Solar Spectrum',
     shortName: 'Sunlight',
-    category: 'Incandescent',
-    spectrumType: 'Continuous Thermal Blackbody',
+    category: 'Sunlight',
+    spectrumType: 'Continuous + Fraunhofer Absorption',
     wattage: 'Natural',
     cctKelvin: 5778,
     cctLabel: '5778K Solar Photosphere',

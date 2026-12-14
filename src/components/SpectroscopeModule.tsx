@@ -11,6 +11,7 @@ import {
   Power,
   Sparkles,
   Sun,
+  X,
 } from 'lucide-react';
 import { wavelengthToCssColor, wavelengthToEnergyEv, wavelengthToFrequencyThz, wavelengthToRgb } from '../data/spectra';
 import {
@@ -177,6 +178,38 @@ const LightFixtureIllustration: React.FC<{
         </g>
       );
 
+    case 'computer-screen-white':
+      return (
+        <g>
+          {/* Desktop Monitor Stand */}
+          <rect x="40" y="145" width="30" height="5" rx="2" fill="#64748B" />
+          <rect x="51" y="131" width="8" height="15" fill="#475569" />
+          {/* Monitor Bezel & Glowing Pure White Screen */}
+          <rect x="18" y="58" width="74" height="75" rx="5" fill="#1E293B" stroke="#64748B" strokeWidth="1.5" />
+          <rect x="23" y="63" width="64" height="62" rx="2" fill={glow} fillOpacity={glowOpacity} stroke={isOn ? '#E2E8F0' : '#334155'} strokeWidth="1" />
+          {/* Tiny RGB subpixel corner accent */}
+          <rect x="26" y="119" width="4" height="3" fill="#EF4444" fillOpacity={isOn ? 0.85 : 0.25} />
+          <rect x="31" y="119" width="4" height="3" fill="#22C55E" fillOpacity={isOn ? 0.85 : 0.25} />
+          <rect x="36" y="119" width="4" height="3" fill="#3B82F6" fillOpacity={isOn ? 0.85 : 0.25} />
+          {isOn && <rect x="19" y="59" width="72" height="72" rx="6" fill={glow} fillOpacity="0.16" />}
+        </g>
+      );
+
+    case 'tv-led-screen-white':
+      return (
+        <g>
+          {/* Wide Flat-Screen LED TV Dual V-Stand Legs */}
+          <line x1="34" y1="136" x2="26" y2="150" stroke="#94A3B8" strokeWidth="2.5" strokeLinecap="round" />
+          <line x1="76" y1="136" x2="84" y2="150" stroke="#94A3B8" strokeWidth="2.5" strokeLinecap="round" />
+          {/* Ultra-Thin Flat TV Panel Frame */}
+          <rect x="10" y="54" width="90" height="82" rx="3" fill="#0F172A" stroke="#64748B" strokeWidth="1.4" />
+          <rect x="14" y="58" width="82" height="72" rx="1.5" fill={glow} fillOpacity={glowOpacity} stroke={isOn ? '#DBEAFE' : '#334155'} strokeWidth="1" />
+          {/* Bottom center status LED */}
+          <circle cx="55" cy="133" r="1.6" fill={isOn ? '#38BDF8' : '#475569'} />
+          {isOn && <rect x="10" y="54" width="90" height="82" rx="4" fill={glow} fillOpacity="0.18" />}
+        </g>
+      );
+
     case 'sunlight-solar':
       return (
         <g>
@@ -339,10 +372,18 @@ export const SpectroscopeModule: React.FC<SpectroscopeModuleProps> = ({
     [activeSource.id]
   );
 
+  const selectPrimarySource = (id: string) => {
+    setSelectedSourceId(id);
+    setIsLightOn(true);
+    if (compareSourceId === id) {
+      const fallback = WHITE_LIGHT_SOURCES.find((s) => s.id !== id)?.id ?? null;
+      setCompareSourceId(fallback);
+    }
+  };
+
   const stepSource = (delta: number) => {
     const nextIdx = (activeIndex + delta + WHITE_LIGHT_SOURCES.length) % WHITE_LIGHT_SOURCES.length;
-    setSelectedSourceId(WHITE_LIGHT_SOURCES[nextIdx].id);
-    setIsLightOn(true);
+    selectPrimarySource(WHITE_LIGHT_SOURCES[nextIdx].id);
   };
 
   const displayNm = probeNm ?? activeSource.emissionSpikes[0]?.wavelengthNm ?? 550;
@@ -395,48 +436,62 @@ export const SpectroscopeModule: React.FC<SpectroscopeModuleProps> = ({
 
   return (
     <div className="h-full w-full relative overflow-hidden flex flex-col gap-1.5 px-2.5 py-1.5 sm:px-3.5 sm:py-2">
-      {/* Slim Header Toolbar with Easy Dropdowns */}
+      {/* Organized Header Toolbar */}
       <header className="shrink-0 flex flex-wrap items-center justify-between gap-2 px-0.5">
         <div className="flex flex-wrap items-center gap-2 min-w-0">
           <h1 className="text-sm sm:text-base font-bold text-slate-900 dark:text-slate-50 whitespace-nowrap">
-            Optical Bench Spectroscope
+            Spectroscope
           </h1>
 
-          {/* Primary Light Source Stepper & Dropdown */}
-          <div className="inline-flex items-center gap-1">
+          {/* Clear Light Source Selector */}
+          <div className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-50/70 dark:bg-[#131B2C] border border-indigo-200/80 dark:border-slate-700/90 px-2 py-0.5">
+            <span className="text-[11px] font-bold text-indigo-700 dark:text-cyan-400 whitespace-nowrap">
+              Light Source:
+            </span>
             <button
               type="button"
               onClick={() => stepSource(-1)}
-              title="Previous white light source"
-              aria-label="Previous white light source"
-              className="p-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#131B2C] text-slate-600 dark:text-slate-300 hover:border-indigo-500 dark:hover:border-cyan-400 cursor-pointer"
+              title="Previous light source"
+              aria-label="Previous light source"
+              className="p-0.5 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0B101B] text-slate-600 dark:text-slate-300 hover:border-indigo-500 dark:hover:border-cyan-400 cursor-pointer"
             >
               <ChevronLeft className="w-3.5 h-3.5" />
             </button>
             <select
-              aria-label="Select white light source"
+              aria-label="Select light source"
               value={selectedSourceId}
-              onChange={(e) => {
-                setSelectedSourceId(e.target.value);
-                setIsLightOn(true);
-              }}
-              className="px-2.5 py-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#131B2C] text-slate-900 dark:text-slate-100 text-xs font-semibold focus:outline-none focus:border-indigo-500 dark:focus:border-cyan-400 cursor-pointer"
+              onChange={(e) => selectPrimarySource(e.target.value)}
+              className="px-2 py-0.5 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0B101B] text-slate-900 dark:text-slate-100 text-xs font-semibold focus:outline-none focus:border-indigo-500 dark:focus:border-cyan-400 cursor-pointer"
             >
-              <optgroup label="LED White Sources">
+              <optgroup label="Natural Sunlight">
+                {WHITE_LIGHT_SOURCES.filter((s) => s.category === 'Sunlight').map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.name} ({s.cctKelvin}K)
+                  </option>
+                ))}
+              </optgroup>
+              <optgroup label="LED Bulbs & Fixtures">
                 {WHITE_LIGHT_SOURCES.filter((s) => s.category === 'LED').map((s) => (
                   <option key={s.id} value={s.id}>
                     {s.name} ({s.cctKelvin}K)
                   </option>
                 ))}
               </optgroup>
-              <optgroup label="Fluorescent Mercury-Vapor Sources">
+              <optgroup label="Digital Screens (White)">
+                {WHITE_LIGHT_SOURCES.filter((s) => s.category === 'Screen').map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.name} ({s.cctKelvin}K)
+                  </option>
+                ))}
+              </optgroup>
+              <optgroup label="Fluorescent (Mercury Vapor)">
                 {WHITE_LIGHT_SOURCES.filter((s) => s.category === 'Fluorescent').map((s) => (
                   <option key={s.id} value={s.id}>
                     {s.name} ({s.cctKelvin}K)
                   </option>
                 ))}
               </optgroup>
-              <optgroup label="Thermal Incandescent & Halogen">
+              <optgroup label="Incandescent & Halogen">
                 {WHITE_LIGHT_SOURCES.filter((s) => s.category === 'Incandescent' || s.category === 'Halogen').map((s) => (
                   <option key={s.id} value={s.id}>
                     {s.name} ({s.cctKelvin}K)
@@ -447,9 +502,9 @@ export const SpectroscopeModule: React.FC<SpectroscopeModuleProps> = ({
             <button
               type="button"
               onClick={() => stepSource(1)}
-              title="Next white light source"
-              aria-label="Next white light source"
-              className="p-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#131B2C] text-slate-600 dark:text-slate-300 hover:border-indigo-500 dark:hover:border-cyan-400 cursor-pointer"
+              title="Next light source"
+              aria-label="Next light source"
+              className="p-0.5 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0B101B] text-slate-600 dark:text-slate-300 hover:border-indigo-500 dark:hover:border-cyan-400 cursor-pointer"
             >
               <ChevronRight className="w-3.5 h-3.5" />
             </button>
@@ -466,7 +521,7 @@ export const SpectroscopeModule: React.FC<SpectroscopeModuleProps> = ({
             }`}
           >
             <Power className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>{isLightOn ? 'Light ON' : 'Light OFF'}</span>
+            <span>{isLightOn ? 'ON' : 'OFF'}</span>
           </button>
 
           {/* Slit Width Selector */}
@@ -498,41 +553,31 @@ export const SpectroscopeModule: React.FC<SpectroscopeModuleProps> = ({
           </div>
         </div>
 
+        {/* Right Toolbar Actions */}
         <div className="flex items-center gap-2 shrink-0">
-          {/* Toggle Compare Mode Button */}
           <button
             type="button"
-            onClick={() => setCompareSourceId(compareSourceId ? null : WHITE_LIGHT_SOURCES.find(s => s.id !== activeSource.id)?.id ?? null)}
+            onClick={() =>
+              setCompareSourceId(
+                compareSourceId
+                  ? null
+                  : (WHITE_LIGHT_SOURCES.find((s) => s.id !== activeSource.id)?.id ?? null)
+              )
+            }
             className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
               compareSourceId
-                ? 'border-indigo-500 bg-indigo-50 dark:bg-cyan-950/60 text-indigo-700 dark:text-cyan-300'
+                ? 'border-indigo-500 bg-indigo-600 text-white dark:border-cyan-400 dark:bg-cyan-500 dark:text-slate-950'
                 : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-[#131B2C] text-slate-700 dark:text-slate-200 hover:border-indigo-400'
             }`}
           >
-            <GitCompare className="w-3.5 h-3.5 text-indigo-600 dark:text-cyan-400" aria-hidden="true" />
-            <span>{compareSourceId ? 'Comparing Active' : 'Compare Mode'}</span>
+            <GitCompare className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>{compareSourceId ? 'Comparing' : 'Compare'}</span>
           </button>
-
-          {/* Conditional Compare Dropdown when active */}
-          {compareSourceId && (
-            <select
-              aria-label="Compare with second light source"
-              value={compareSourceId}
-              onChange={(e) => setCompareSourceId(e.target.value || null)}
-              className="px-2 py-1 rounded-lg border border-indigo-300 dark:border-cyan-700 bg-indigo-50/50 dark:bg-[#131B2C] text-slate-800 dark:text-slate-200 text-xs font-medium focus:outline-none focus:border-indigo-500 cursor-pointer"
-            >
-              {WHITE_LIGHT_SOURCES.filter((s) => s.id !== activeSource.id).map((s) => (
-                <option key={s.id} value={s.id}>
-                  vs {s.shortName}
-                </option>
-              ))}
-            </select>
-          )}
 
           <button
             type="button"
             onClick={() => setGuideOpen(true)}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#131B2C] hover:bg-indigo-50 dark:hover:bg-[#1C2740] text-xs font-semibold text-slate-800 dark:text-slate-100 transition-colors whitespace-nowrap cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#131B2C] hover:bg-indigo-50 dark:hover:bg-[#182238] text-xs font-semibold text-slate-800 dark:text-slate-100 transition-colors whitespace-nowrap cursor-pointer"
           >
             <BookOpen className="w-3.5 h-3.5 text-indigo-600 dark:text-cyan-400" aria-hidden="true" />
             <span>Guided Lab</span>
@@ -542,7 +587,7 @@ export const SpectroscopeModule: React.FC<SpectroscopeModuleProps> = ({
             type="button"
             onClick={onToggleTheme}
             aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#131B2C] hover:bg-slate-50 dark:hover:bg-[#1C2740] text-xs font-semibold text-slate-800 dark:text-slate-100 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#131B2C] hover:bg-slate-50 dark:hover:bg-[#182238] text-xs font-semibold text-slate-800 dark:text-slate-100 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
             {isDark ? (
               <>
@@ -559,58 +604,104 @@ export const SpectroscopeModule: React.FC<SpectroscopeModuleProps> = ({
         </div>
       </header>
 
-      {/* Guided 3-Step Strip */}
-      <div className="shrink-0 rounded-lg bg-white dark:bg-[#0F1624] border border-slate-200 dark:border-slate-800 px-3 py-1 flex flex-wrap items-center justify-between gap-2 text-xs">
-        <div className="flex flex-wrap items-center gap-3 text-slate-700 dark:text-slate-300">
-          <span className="inline-flex items-center gap-1.5">
-            <span className="w-4 h-4 rounded-full bg-indigo-600 dark:bg-cyan-500 text-white dark:text-slate-950 font-mono text-[10px] font-bold inline-flex items-center justify-center">
-              1
+      {/* Secondary Row: Clean 3-Step Guide OR Dedicated Comparison Toolbar when Compare is ON */}
+      {compareSourceId ? (
+        <div className="shrink-0 rounded-lg bg-indigo-50/70 dark:bg-[#11192A] border border-indigo-200 dark:border-cyan-800/70 px-3 py-1 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center gap-1.5 font-bold text-indigo-700 dark:text-cyan-400">
+              <GitCompare className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>Compare With:</span>
             </span>
-            <span>Pick bulb above</span>
-          </span>
-          <span className="text-slate-300 dark:text-slate-700" aria-hidden="true">→</span>
-          <span className="inline-flex items-center gap-1.5">
-            <span className="w-4 h-4 rounded-full bg-indigo-600 dark:bg-cyan-500 text-white dark:text-slate-950 font-mono text-[10px] font-bold inline-flex items-center justify-center">
-              2
-            </span>
-            <span>Aim entrance slit at bulb</span>
-          </span>
-          <span className="text-slate-300 dark:text-slate-700" aria-hidden="true">→</span>
-          <span className="inline-flex items-center gap-1.5">
-            <span className="w-4 h-4 rounded-full bg-indigo-600 dark:bg-cyan-500 text-white dark:text-slate-950 font-mono text-[10px] font-bold inline-flex items-center justify-center">
-              3
-            </span>
-            <span>Inspect grating spectrum &amp; mercury/LED spikes</span>
-          </span>
-        </div>
+            <select
+              aria-label="Compare with second light source"
+              value={compareSourceId}
+              onChange={(e) => setCompareSourceId(e.target.value || null)}
+              className="px-2.5 py-0.5 rounded-md border border-indigo-300 dark:border-cyan-700 bg-white dark:bg-[#0B101B] text-slate-900 dark:text-slate-100 text-xs font-semibold focus:outline-none focus:border-indigo-500 cursor-pointer"
+            >
+              {WHITE_LIGHT_SOURCES.filter((s) => s.id !== activeSource.id).map((s) => (
+                <option key={s.id} value={s.id}>
+                  vs {s.name} ({s.cctKelvin}K)
+                </option>
+              ))}
+            </select>
 
-        {/* Quick 1-click guided lab comparisons */}
-        <div className="hidden lg:flex items-center gap-1.5 text-[11px]">
-          <span className="text-slate-400 font-medium">Quick Compare:</span>
+            <div className="hidden xl:flex items-center gap-1.5 text-[11px] ml-2">
+              <span className="text-slate-500 dark:text-slate-400 font-medium">Presets:</span>
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectedSourceId('fluorescent-swirly');
+                  setCompareSourceId('incandescent-100w');
+                  setIsLightOn(true);
+                }}
+                className="px-2 py-0.5 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#182238] hover:border-indigo-400 dark:hover:border-cyan-400 text-slate-700 dark:text-slate-200 font-medium cursor-pointer"
+              >
+                Swirly CFL vs 100W Incandescent
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectedSourceId('sunlight-solar');
+                  setCompareSourceId('led-house');
+                  setIsLightOn(true);
+                }}
+                className="px-2 py-0.5 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#182238] hover:border-indigo-400 dark:hover:border-cyan-400 text-slate-700 dark:text-slate-200 font-medium cursor-pointer"
+              >
+                Sunlight vs LED House
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectedSourceId('tv-led-screen-white');
+                  setCompareSourceId('computer-screen-white');
+                  setIsLightOn(true);
+                }}
+                className="px-2 py-0.5 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#182238] hover:border-indigo-400 dark:hover:border-cyan-400 text-slate-700 dark:text-slate-200 font-medium cursor-pointer"
+              >
+                TV LED vs Computer Screen
+              </button>
+            </div>
+          </div>
+
           <button
             type="button"
-            onClick={() => {
-              setSelectedSourceId('fluorescent-swirly');
-              setCompareSourceId('incandescent-100w');
-              setIsLightOn(true);
-            }}
-            className="px-2 py-0.5 rounded border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#162033] hover:border-indigo-400 dark:hover:border-cyan-400 text-slate-700 dark:text-slate-200 font-medium cursor-pointer"
+            onClick={() => setCompareSourceId(null)}
+            className="inline-flex items-center gap-1 px-2 py-0.5 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#182238] text-[11px] font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
           >
-            Swirly CFL vs 100W Incandescent
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setSelectedSourceId('led-house');
-              setCompareSourceId('led-cell');
-              setIsLightOn(true);
-            }}
-            className="px-2 py-0.5 rounded border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#162033] hover:border-indigo-400 dark:hover:border-cyan-400 text-slate-700 dark:text-slate-200 font-medium cursor-pointer"
-          >
-            House LED vs Cell LED
+            <X className="w-3 h-3" aria-hidden="true" />
+            <span>Single View</span>
           </button>
         </div>
-      </div>
+      ) : (
+        <div className="shrink-0 rounded-lg bg-white dark:bg-[#0F1624] border border-slate-200 dark:border-slate-800 px-3 py-1 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div className="flex flex-wrap items-center gap-3 text-slate-700 dark:text-slate-300">
+            <span className="inline-flex items-center gap-1.5">
+              <span className="w-4 h-4 rounded-full bg-indigo-600 dark:bg-cyan-500 text-white dark:text-slate-950 font-mono text-[10px] font-bold inline-flex items-center justify-center">
+                1
+              </span>
+              <span>Choose a light source in the top bar</span>
+            </span>
+            <span className="text-slate-300 dark:text-slate-700" aria-hidden="true">→</span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="w-4 h-4 rounded-full bg-indigo-600 dark:bg-cyan-500 text-white dark:text-slate-950 font-mono text-[10px] font-bold inline-flex items-center justify-center">
+                2
+              </span>
+              <span>Light enters the entrance slit &amp; black tube</span>
+            </span>
+            <span className="text-slate-300 dark:text-slate-700" aria-hidden="true">→</span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="w-4 h-4 rounded-full bg-indigo-600 dark:bg-cyan-500 text-white dark:text-slate-950 font-mono text-[10px] font-bold inline-flex items-center justify-center">
+                3
+              </span>
+              <span>Inspect the grating spectrum &amp; hover to measure nm</span>
+            </span>
+          </div>
+
+          <span className="hidden lg:inline text-[11px] font-mono text-slate-500 dark:text-slate-400">
+            Viewing 1 of {WHITE_LIGHT_SOURCES.length} sources · Click Compare to view 2 side-by-side
+          </span>
+        </div>
+      )}
 
       {/* Main 12-Column Zero-Scrollbar Lab Stage */}
       <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12 gap-2 overflow-hidden">
@@ -620,11 +711,11 @@ export const SpectroscopeModule: React.FC<SpectroscopeModuleProps> = ({
           <div className="flex-[11] min-h-0 rounded-xl bg-white dark:bg-[#11192A] border border-slate-200 dark:border-slate-800 p-2.5 flex flex-col gap-1.5 overflow-hidden">
             <div className="shrink-0 flex items-center justify-between gap-2">
               <div className="flex items-center gap-2 min-w-0">
-                <span className="text-xs sm:text-sm font-bold text-slate-900 dark:text-slate-100 truncate">
-                  Spectroscope Optical Bench
+                <span className="text-xs sm:text-sm font-bold text-slate-900 dark:text-slate-100 whitespace-nowrap">
+                  Optical Bench
                 </span>
-                <span className="text-[11px] font-mono text-slate-500 dark:text-slate-400 hidden sm:inline">
-                  Slit → Black Tube → Diffraction Grating
+                <span className="text-[11px] font-mono text-slate-500 dark:text-slate-400 hidden sm:inline truncate">
+                  Slit → Black Tube → Grating
                 </span>
               </div>
 
@@ -1069,13 +1160,19 @@ export const SpectroscopeModule: React.FC<SpectroscopeModuleProps> = ({
 
           <div className="rounded-lg bg-slate-50 dark:bg-[#0B101B] border border-slate-200 dark:border-slate-800 p-3 space-y-1.5">
             <div className="font-bold text-slate-900 dark:text-slate-100">
-              Classroom Bulb Identification Clues
+              Classroom Light Identification Clues
             </div>
+            <p>
+              <strong>Sunlight:</strong> Continuous rainbow crossed by thin dark <strong>Fraunhofer absorption lines</strong> (e.g., Sodium D at 589 nm).
+            </p>
             <p>
               <strong>Incandescent / Halogen:</strong> Smooth unbroken rainbow with no gaps or spikes (thermal blackbody radiation).
             </p>
             <p>
               <strong>LED Lights (House, School, Cell, Stick):</strong> Bright narrow blue diode peak near <strong>446–452 nm</strong>, a dim cyan dip near 480 nm, and a smooth broad phosphor hump.
+            </p>
+            <p>
+              <strong>Computer &amp; TV Screens (White):</strong> Three separate <strong>Red, Green, Blue</strong> subpixel peaks with dark cyan and yellow valleys between them.
             </p>
             <p>
               <strong>Fluorescent Lights (Ceiling, Swirly CFL, Shop Drop):</strong> Sharp, separated color bands—especially bright blue (<strong>436 nm</strong>), intense green (<strong>546 nm</strong>), and yellow (<strong>578 nm</strong>) mercury vapor lines!
