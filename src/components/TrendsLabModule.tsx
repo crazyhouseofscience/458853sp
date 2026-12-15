@@ -341,12 +341,13 @@ export const TrendsLabModule: React.FC<TrendsLabModuleProps> = ({
                 <button
                   key={opt.id}
                   type="button"
+                  aria-pressed={axisMode === opt.id}
                   onClick={() => {
                     setAxisMode(opt.id);
                     setTablePage(0);
                     if (opt.id === 'custom') setLeftOpen(true);
                   }}
-                  className={`px-2.5 py-1 rounded-md text-xs font-semibold transition-colors whitespace-nowrap ${
+                  className={`px-2.5 py-1 rounded-md text-xs font-semibold transition-colors whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-indigo-500 dark:focus-visible:outline-cyan-400 ${
                     axisMode === opt.id
                       ? 'bg-indigo-600 text-white dark:bg-cyan-500 dark:text-slate-950 shadow-xs'
                       : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100'
@@ -359,16 +360,22 @@ export const TrendsLabModule: React.FC<TrendsLabModuleProps> = ({
 
             {/* Inline Period or Group Picker right next to Axis */}
             {axisMode === 'period' && (
-              <div className="inline-flex items-center gap-0.5 p-0.5 bg-slate-100 dark:bg-[#182238] rounded-lg">
+              <div
+                className="inline-flex items-center gap-0.5 p-0.5 bg-slate-100 dark:bg-[#182238] rounded-lg"
+                role="group"
+                aria-label="Select period row"
+              >
                 {[1, 2, 3, 4, 5, 6, 7].map((p) => (
                   <button
                     key={p}
                     type="button"
+                    aria-pressed={selectedPeriod === p}
+                    aria-label={`Period ${p}`}
                     onClick={() => {
                       setSelectedPeriod(p);
                       setTablePage(0);
                     }}
-                    className={`px-2 py-1 rounded-md text-xs font-mono font-semibold transition-colors ${
+                    className={`px-2 py-1 rounded-md text-xs font-mono font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-indigo-500 dark:focus-visible:outline-cyan-400 ${
                       selectedPeriod === p
                         ? 'bg-white dark:bg-[#080C15] text-slate-900 dark:text-slate-100 shadow-xs'
                         : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100'
@@ -391,7 +398,7 @@ export const TrendsLabModule: React.FC<TrendsLabModuleProps> = ({
                   );
                   setTablePage(0);
                 }}
-                className="px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#182238] text-xs font-medium text-slate-900 dark:text-slate-100 max-w-[230px]"
+                className="px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#182238] text-xs font-medium text-slate-900 dark:text-slate-100 max-w-[230px] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-indigo-500 dark:focus-visible:outline-cyan-400"
               >
                 {GROUPS_INFO.filter(
                   (g) =>
@@ -414,7 +421,7 @@ export const TrendsLabModule: React.FC<TrendsLabModuleProps> = ({
                 type="button"
                 onClick={() => setShowTrendLines((prev) => !prev)}
                 aria-pressed={!showTrendLines}
-                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-semibold transition-colors whitespace-nowrap ${
+                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-semibold transition-colors whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-indigo-500 dark:focus-visible:outline-cyan-400 ${
                   !showTrendLines
                     ? 'bg-slate-900 text-white border-slate-900 dark:bg-slate-100 dark:text-slate-900'
                     : 'bg-slate-50 dark:bg-[#182238] border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200'
@@ -437,8 +444,8 @@ export const TrendsLabModule: React.FC<TrendsLabModuleProps> = ({
             {/* View Layout Switcher */}
             <div
               className="inline-flex items-center p-0.5 bg-slate-100 dark:bg-[#182238] rounded-lg"
-              role="group"
-              aria-label="Chart layout"
+              role="tablist"
+              aria-label="Trends view mode"
             >
               {(
                 [
@@ -450,8 +457,10 @@ export const TrendsLabModule: React.FC<TrendsLabModuleProps> = ({
                 <button
                   key={m.id}
                   type="button"
+                  role="tab"
+                  aria-selected={layoutMode === m.id}
                   onClick={() => setLayoutMode(m.id)}
-                  className={`px-2 py-1 text-xs font-semibold rounded-md transition-colors whitespace-nowrap ${
+                  className={`px-2 py-1 text-xs font-semibold rounded-md transition-colors whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-indigo-500 dark:focus-visible:outline-cyan-400 ${
                     layoutMode === m.id
                       ? 'bg-white dark:bg-[#080C15] text-slate-900 dark:text-slate-100 shadow-xs'
                       : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100'
@@ -462,8 +471,10 @@ export const TrendsLabModule: React.FC<TrendsLabModuleProps> = ({
               ))}
               <button
                 type="button"
+                role="tab"
+                aria-selected={layoutMode === '3d'}
                 onClick={() => setLayoutMode('3d')}
-                className={`inline-flex items-center gap-1 px-2 py-1 text-xs font-semibold rounded-md transition-colors whitespace-nowrap ${
+                className={`inline-flex items-center gap-1 px-2 py-1 text-xs font-semibold rounded-md transition-colors whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-indigo-500 dark:focus-visible:outline-cyan-400 ${
                   layoutMode === '3d'
                     ? 'bg-indigo-600 text-white dark:bg-cyan-500 dark:text-slate-950 shadow-xs'
                     : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100'
@@ -474,11 +485,13 @@ export const TrendsLabModule: React.FC<TrendsLabModuleProps> = ({
               </button>
               <button
                 type="button"
+                role="tab"
+                aria-selected={layoutMode === 'guide'}
                 onClick={() => {
                   setGuideAxis(axisMode === 'group' ? 'group' : 'period');
                   setLayoutMode('guide');
                 }}
-                className={`inline-flex items-center gap-1 px-2 py-1 text-xs font-semibold rounded-md transition-colors whitespace-nowrap ${
+                className={`inline-flex items-center gap-1 px-2 py-1 text-xs font-semibold rounded-md transition-colors whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-indigo-500 dark:focus-visible:outline-cyan-400 ${
                   layoutMode === 'guide'
                     ? 'bg-indigo-600 text-white dark:bg-cyan-500 dark:text-slate-950 shadow-xs'
                     : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100'
@@ -491,46 +504,52 @@ export const TrendsLabModule: React.FC<TrendsLabModuleProps> = ({
 
             <button
               type="button"
+              aria-expanded={leftOpen}
+              aria-label="Open Custom Element Set and CSV Export drawer"
               onClick={() => setLeftOpen((o) => !o)}
-              className="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#182238] hover:bg-indigo-50 dark:hover:bg-cyan-950 text-xs font-semibold text-slate-800 dark:text-slate-100 whitespace-nowrap"
+              className="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#182238] hover:bg-indigo-50 dark:hover:bg-cyan-950 text-xs font-semibold text-slate-800 dark:text-slate-100 whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-indigo-500 dark:focus-visible:outline-cyan-400"
             >
-              <PanelLeft className="w-3.5 h-3.5 text-indigo-600 dark:text-cyan-400" />
+              <PanelLeft className="w-3.5 h-3.5 text-indigo-600 dark:text-cyan-400" aria-hidden="true" />
               <span className="hidden lg:inline">Custom / CSV</span>
             </button>
 
             <button
               type="button"
+              aria-expanded={rightOpen}
+              aria-label={`Open Measured Values Data Table (${seriesElements.length} elements)`}
               onClick={() => setRightOpen((o) => !o)}
-              className="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#182238] hover:bg-indigo-50 dark:hover:bg-cyan-950 text-xs font-semibold text-slate-800 dark:text-slate-100 whitespace-nowrap"
+              className="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#182238] hover:bg-indigo-50 dark:hover:bg-cyan-950 text-xs font-semibold text-slate-800 dark:text-slate-100 whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-indigo-500 dark:focus-visible:outline-cyan-400"
             >
-              <span>Table ({seriesElements.length})</span>
-              <PanelRight className="w-3.5 h-3.5 text-indigo-600 dark:text-cyan-400" />
+              <span>Data Table ({seriesElements.length})</span>
+              <PanelRight className="w-3.5 h-3.5 text-indigo-600 dark:text-cyan-400" aria-hidden="true" />
             </button>
           </div>
         </div>
 
         {/* Row 2: Step 2 (Pick Trend Property in Curriculum Order) */}
         <div className="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-slate-200 dark:border-slate-700/80">
-          <div className="flex flex-wrap items-center gap-1.5">
+          <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Trend property selector">
             <span className="text-xs font-bold text-slate-600 dark:text-slate-300 mr-1">
               2. Trend:
             </span>
             {(Object.keys(TREND_METRICS) as TrendPropertyKey[]).map((key) => {
               const meta = TREND_METRICS[key];
               const isMultiMode = layoutMode === 'compare' || layoutMode === 'grid';
-              const isActive =
+              const isActive = Boolean(
                 layoutMode === 'guide'
                   ? primaryMetric === key
                   : isMultiMode
                     ? key !== 'oxidationStates' && compareMetrics[key]
-                    : primaryMetric === key;
+                    : primaryMetric === key
+              );
 
               return (
                 <button
                   key={key}
                   type="button"
+                  aria-pressed={isActive}
                   onClick={() => handlePropertyClick(key)}
-                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs transition-colors whitespace-nowrap ${
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs transition-colors whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-indigo-500 dark:focus-visible:outline-cyan-400 ${
                     isActive
                       ? 'bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 border-slate-900 dark:border-slate-100 font-semibold'
                       : 'bg-slate-50 dark:bg-[#182238]/80 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-slate-400'
@@ -538,6 +557,7 @@ export const TrendsLabModule: React.FC<TrendsLabModuleProps> = ({
                 >
                   <span
                     className={`w-2 h-2 rounded-xs ${isActive ? meta.dotClass : 'bg-slate-400 dark:bg-slate-500'}`}
+                    aria-hidden="true"
                   />
                   <span>{meta.shortLabel}</span>
                   <span className="text-[11px] opacity-80 hidden md:inline">
@@ -551,14 +571,15 @@ export const TrendsLabModule: React.FC<TrendsLabModuleProps> = ({
           {layoutMode !== 'guide' && (
             <button
               type="button"
+              aria-expanded={showDriversStrip}
               onClick={() => setShowDriversStrip((v) => !v)}
-              className="inline-flex items-center gap-1 px-2 py-1 rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#182238] text-[11px] font-semibold text-slate-700 dark:text-slate-200 hover:border-indigo-400 dark:hover:border-cyan-500 whitespace-nowrap"
+              className="inline-flex items-center gap-1 px-2 py-1 rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#182238] text-[11px] font-semibold text-slate-700 dark:text-slate-200 hover:border-indigo-400 dark:hover:border-cyan-500 whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-indigo-500 dark:focus-visible:outline-cyan-400"
             >
               <span>Why Drivers</span>
               {showDriversStrip ? (
-                <ChevronUp className="w-3 h-3" />
+                <ChevronUp className="w-3 h-3" aria-hidden="true" />
               ) : (
-                <ChevronDown className="w-3 h-3" />
+                <ChevronDown className="w-3 h-3" aria-hidden="true" />
               )}
             </button>
           )}
@@ -567,7 +588,10 @@ export const TrendsLabModule: React.FC<TrendsLabModuleProps> = ({
 
       {/* Plain-English "Why This Happens" + 4 Physical Drivers + Focused Element Strip */}
       {layoutMode !== 'guide' && (
-        <section className="shrink-0 bg-white dark:bg-[#11192A] border border-slate-200 dark:border-slate-700/80 rounded-xl px-3.5 py-2 space-y-1.5">
+        <section
+          aria-live="polite"
+          className="shrink-0 bg-white dark:bg-[#11192A] border border-slate-200 dark:border-slate-700/80 rounded-xl px-3.5 py-2 space-y-1.5"
+        >
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2">
             <div className="flex items-start gap-2 min-w-0 flex-1">
               <HelpCircle
@@ -620,18 +644,20 @@ export const TrendsLabModule: React.FC<TrendsLabModuleProps> = ({
                 <div className="flex items-center gap-1.5">
                   <button
                     type="button"
+                    aria-label={`Inspect ${focusedElement.name} in Periodic Table`}
                     onClick={() => onInspectElementInTable(focusedElement)}
-                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-slate-100 dark:bg-[#182238] hover:bg-indigo-50 dark:hover:bg-cyan-950 text-xs font-semibold text-indigo-700 dark:text-cyan-300"
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-slate-100 dark:bg-[#182238] hover:bg-indigo-50 dark:hover:bg-cyan-950 text-xs font-semibold text-indigo-700 dark:text-cyan-300 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-indigo-500 dark:focus-visible:outline-cyan-400"
                   >
                     Table
-                    <ArrowRight className="w-3 h-3" />
+                    <ArrowRight className="w-3 h-3" aria-hidden="true" />
                   </button>
                   <button
                     type="button"
+                    aria-label={`View ${focusedElement.name} emission spectrum`}
                     onClick={() => onOpenSpectraForElement(focusedElement)}
-                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold"
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-indigo-500 dark:focus-visible:outline-cyan-400"
                   >
-                    <Sparkles className="w-3 h-3" />
+                    <Sparkles className="w-3 h-3" aria-hidden="true" />
                     Spectrum
                   </button>
                 </div>
@@ -1013,11 +1039,16 @@ const TrendsReviewGuide: React.FC<{
             <BookOpen className="w-4 h-4 text-indigo-600 dark:text-cyan-400" />
             <span>Periodic Trends & Physical Drivers Review</span>
           </div>
-          <div className="inline-flex items-center p-0.5 rounded-lg bg-slate-100 dark:bg-[#182238]">
+          <div
+            className="inline-flex items-center p-0.5 rounded-lg bg-slate-100 dark:bg-[#182238]"
+            role="group"
+            aria-label="Review guide direction"
+          >
             <button
               type="button"
+              aria-pressed={axis === 'period'}
               onClick={() => onChangeAxis('period')}
-              className={`px-2.5 py-1 rounded-md text-xs font-semibold transition-colors ${
+              className={`px-2.5 py-1 rounded-md text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-indigo-500 dark:focus-visible:outline-cyan-400 ${
                 axis === 'period'
                   ? 'bg-indigo-600 text-white dark:bg-cyan-500 dark:text-slate-950'
                   : 'text-slate-600 dark:text-slate-300'
@@ -1027,8 +1058,9 @@ const TrendsReviewGuide: React.FC<{
             </button>
             <button
               type="button"
+              aria-pressed={axis === 'group'}
               onClick={() => onChangeAxis('group')}
-              className={`px-2.5 py-1 rounded-md text-xs font-semibold transition-colors ${
+              className={`px-2.5 py-1 rounded-md text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-indigo-500 dark:focus-visible:outline-cyan-400 ${
                 axis === 'group'
                   ? 'bg-indigo-600 text-white dark:bg-cyan-500 dark:text-slate-950'
                   : 'text-slate-600 dark:text-slate-300'
@@ -1068,7 +1100,7 @@ const TrendsReviewGuide: React.FC<{
               <div className="flex items-start justify-between gap-2 shrink-0">
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className={`w-2.5 h-2.5 rounded-xs ${meta.dotClass}`} />
+                    <span className={`w-2.5 h-2.5 rounded-xs ${meta.dotClass}`} aria-hidden="true" />
                     <h3 className="text-sm font-bold text-slate-900 dark:text-slate-50">
                       {meta.label}
                     </h3>
@@ -1083,11 +1115,12 @@ const TrendsReviewGuide: React.FC<{
 
                 <button
                   type="button"
+                  aria-label={`Plot live ${meta.label} graph`}
                   onClick={() => onOpenLiveChart(key)}
-                  className="shrink-0 inline-flex items-center gap-1 px-2 py-1 rounded-md bg-slate-100 dark:bg-[#182238] hover:bg-indigo-600 hover:text-white dark:hover:bg-cyan-500 dark:hover:text-slate-950 text-[11px] font-semibold text-indigo-700 dark:text-cyan-300 transition-colors"
+                  className="shrink-0 inline-flex items-center gap-1 px-2 py-1 rounded-md bg-slate-100 dark:bg-[#182238] hover:bg-indigo-600 hover:text-white dark:hover:bg-cyan-500 dark:hover:text-slate-950 text-[11px] font-semibold text-indigo-700 dark:text-cyan-300 transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-indigo-500 dark:focus-visible:outline-cyan-400"
                 >
                   <span>Plot Graph</span>
-                  <ArrowRight className="w-3 h-3" />
+                  <ArrowRight className="w-3 h-3" aria-hidden="true" />
                 </button>
               </div>
 
@@ -1367,13 +1400,27 @@ const SingleMetricChart: React.FC<SingleMetricChartProps> = ({
               const x = getX(idx);
               const isFocused = el.number === focusedNumber;
               const showLabel = idx % showEveryXLabel === 0;
+              const valFormatted =
+                val === null
+                  ? 'No measured data'
+                  : `${metricKey === 'electronegativity' ? val.toFixed(2) : Math.round(val)} ${meta.unit}`;
 
               return (
                 <g
                   key={el.number}
+                  tabIndex={0}
+                  role="button"
+                  aria-label={`${el.name} (${el.symbol}), atomic number ${el.number}: ${meta.label} ${valFormatted}`}
                   onMouseEnter={() => onHoverElement(el.number)}
+                  onFocus={() => onHoverElement(el.number)}
                   onClick={() => onSelectElement(el)}
-                  className="cursor-pointer"
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      onSelectElement(el);
+                    }
+                  }}
+                  className="cursor-pointer focus:outline-none"
                 >
                   <rect
                     x={x - Math.max(plotW / (elements.length * 2), 6)}
@@ -1385,6 +1432,17 @@ const SingleMetricChart: React.FC<SingleMetricChartProps> = ({
 
                   {val !== null && (
                     <>
+                      {isFocused && (
+                        <circle
+                          cx={x}
+                          cy={getY(val)}
+                          r={10}
+                          fill="none"
+                          stroke={color}
+                          strokeOpacity={0.35}
+                          strokeWidth={2}
+                        />
+                      )}
                       <circle
                         cx={x}
                         cy={getY(val)}
@@ -1611,13 +1669,30 @@ const NormalizedOverlayChart: React.FC<NormalizedOverlayChartProps> = ({
             const x = getX(idx);
             const isFocused = el.number === focusedNumber;
             const showLabel = idx % showEveryXLabel === 0;
+            const summaryText = metrics
+              .map((m) => {
+                const v = el[m];
+                if (v === null) return `${TREND_METRICS[m].shortLabel} N/A`;
+                return `${TREND_METRICS[m].shortLabel} ${m === 'electronegativity' ? v.toFixed(2) : Math.round(v)} ${TREND_METRICS[m].unit}`;
+              })
+              .join(', ');
 
             return (
               <g
                 key={el.number}
+                tabIndex={0}
+                role="button"
+                aria-label={`${el.name} (${el.symbol}): ${summaryText}`}
                 onMouseEnter={() => onHoverElement(el.number)}
+                onFocus={() => onHoverElement(el.number)}
                 onClick={() => onSelectElement(el)}
-                className="cursor-pointer"
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    onSelectElement(el);
+                  }
+                }}
+                className="cursor-pointer focus:outline-none"
               >
                 <rect
                   x={x - Math.max(plotW / (elements.length * 2), 6)}
@@ -1813,13 +1888,26 @@ const OxidationStatesChart: React.FC<OxidationStatesChartProps> = ({
             const minS = Math.min(...el.oxidationStates);
             const maxS = Math.max(...el.oxidationStates);
             const showLabel = idx % showEveryXLabel === 0;
+            const oxListLabel = el.oxidationStates
+              .map((o) => (o > 0 ? `+${o}` : String(o)))
+              .join(', ');
 
             return (
               <g
                 key={el.number}
+                tabIndex={0}
+                role="button"
+                aria-label={`${el.name} (${el.symbol}) oxidation states: ${oxListLabel}`}
                 onMouseEnter={() => onHoverElement(el.number)}
+                onFocus={() => onHoverElement(el.number)}
                 onClick={() => onSelectElement(el)}
-                className="cursor-pointer"
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    onSelectElement(el);
+                  }
+                }}
+                className="cursor-pointer focus:outline-none"
               >
                 <rect
                   x={x - Math.max(plotW / (elements.length * 2), 6)}

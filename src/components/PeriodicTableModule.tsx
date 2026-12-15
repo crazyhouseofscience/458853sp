@@ -16,6 +16,7 @@ import {
   RotateCcw,
   Sparkles,
   Thermometer,
+  TrendingUp,
 } from 'lucide-react';
 import { ELEMENTS, ELEMENT_BY_NUMBER } from '../data/elements';
 import { ELEMENT_EXTRAS } from '../data/elementExtras';
@@ -161,11 +162,10 @@ export const PeriodicTableModule: React.FC<PeriodicTableModuleProps> = ({
   React.useEffect(() => {
     if (studyLevel === 'beginner') {
       if (stageMode === '3d') setStageMode('2d');
-      if (overlayMode === 'heatmap') setOverlayMode('categories');
       if (inspectorTab === 'thermal') setInspectorTab('element');
       if (selectedBlocks.length > 0) setSelectedBlocks([]);
     }
-  }, [studyLevel, stageMode, overlayMode, inspectorTab, selectedBlocks.length]);
+  }, [studyLevel, stageMode, inspectorTab, selectedBlocks.length]);
 
   React.useEffect(() => {
     setMemberPage(0);
@@ -535,111 +535,118 @@ export const PeriodicTableModule: React.FC<PeriodicTableModuleProps> = ({
           </div>
         </div>
 
-        {/* Center Stage Mode Controls (Advanced unlocks Heatmaps & 3D) */}
+        {/* Center Stage Mode Controls: Overlay visible to all; 3D unlocked in Advanced */}
         <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-          {studyLevel === 'advanced' ? (
-            <>
-              <div
-                className="inline-flex items-center p-0.5 bg-slate-100 dark:bg-[#182238] rounded-lg"
-                role="group"
-                aria-label="Table dimension view"
-              >
-                <button
-                  type="button"
-                  onClick={() => setStageMode('2d')}
-                  className={`inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold rounded-md transition-colors whitespace-nowrap ${
-                    stageMode === '2d'
-                      ? 'bg-white dark:bg-[#080C15] text-slate-900 dark:text-slate-100 shadow-xs'
-                      : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100'
-                  }`}
-                >
-                  <Grid className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span>2D</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setStageMode('3d')}
-                  className={`inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold rounded-md transition-colors whitespace-nowrap ${
-                    stageMode === '3d'
-                      ? 'bg-indigo-600 text-white dark:bg-cyan-500 dark:text-slate-950 shadow-xs'
-                      : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100'
-                  }`}
-                >
-                  <Box className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span>3D</span>
-                </button>
-              </div>
-
-              <div
-                className="inline-flex items-center p-0.5 bg-slate-100 dark:bg-[#182238] rounded-lg"
-                role="group"
-                aria-label="Table overlay mode"
-              >
-                <button
-                  type="button"
-                  onClick={() => setOverlayMode('categories')}
-                  className={`px-2.5 py-1 text-xs font-semibold rounded-md transition-colors whitespace-nowrap ${
-                    overlayMode === 'categories'
-                      ? 'bg-white dark:bg-[#080C15] text-slate-900 dark:text-slate-100 shadow-xs'
-                      : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100'
-                  }`}
-                >
-                  Families
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setOverlayMode('heatmap')}
-                  className={`px-2.5 py-1 text-xs font-semibold rounded-md transition-colors whitespace-nowrap ${
-                    overlayMode === 'heatmap'
-                      ? 'bg-white dark:bg-[#080C15] text-slate-900 dark:text-slate-100 shadow-xs'
-                      : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100'
-                  }`}
-                >
-                  Trend Heatmap
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setOverlayMode('minimal')}
-                  className={`inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold rounded-md transition-colors whitespace-nowrap ${
-                    overlayMode === 'minimal'
-                      ? 'bg-white dark:bg-[#080C15] text-slate-900 dark:text-slate-100 shadow-xs'
-                      : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100'
-                  }`}
-                >
-                  <EyeOff className="w-3 h-3" aria-hidden="true" />
-                  <span className="hidden sm:inline">Off</span>
-                </button>
-              </div>
-            </>
-          ) : (
-            <span className="hidden md:inline text-xs text-slate-600 dark:text-slate-300">
-              Showing element families, shell filling &amp; groups · Switch to{' '}
+          {studyLevel === 'advanced' && (
+            <div
+              className="inline-flex items-center p-0.5 bg-slate-100 dark:bg-[#182238] rounded-lg"
+              role="group"
+              aria-label="Table dimension view"
+            >
               <button
                 type="button"
-                onClick={() => onChangeStudyLevel('advanced')}
-                className="font-semibold text-indigo-600 dark:text-cyan-400 hover:underline"
+                onClick={() => setStageMode('2d')}
+                aria-pressed={stageMode === '2d'}
+                className={`inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold rounded-md transition-colors whitespace-nowrap focus-visible:outline-2 focus-visible:outline-indigo-500 cursor-pointer ${
+                  stageMode === '2d'
+                    ? 'bg-white dark:bg-[#080C15] text-slate-900 dark:text-slate-100 shadow-xs'
+                    : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100'
+                }`}
               >
-                Advanced
-              </button>{' '}
-              for trend heatmaps &amp; 3D
-            </span>
+                <Grid className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>2D</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setStageMode('3d')}
+                aria-pressed={stageMode === '3d'}
+                className={`inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold rounded-md transition-colors whitespace-nowrap focus-visible:outline-2 focus-visible:outline-indigo-500 cursor-pointer ${
+                  stageMode === '3d'
+                    ? 'bg-indigo-600 text-white dark:bg-cyan-500 dark:text-slate-950 shadow-xs'
+                    : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100'
+                }`}
+              >
+                <Box className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>3D</span>
+              </button>
+            </div>
           )}
+
+          <div
+            className="inline-flex items-center p-0.5 bg-slate-100 dark:bg-[#182238] rounded-lg"
+            role="group"
+            aria-label="Table color overlay"
+          >
+            <button
+              type="button"
+              onClick={() => setOverlayMode('categories')}
+              aria-pressed={overlayMode === 'categories'}
+              className={`px-2.5 py-1 text-xs font-semibold rounded-md transition-colors whitespace-nowrap focus-visible:outline-2 focus-visible:outline-indigo-500 cursor-pointer ${
+                overlayMode === 'categories'
+                  ? 'bg-white dark:bg-[#080C15] text-slate-900 dark:text-slate-100 shadow-xs'
+                  : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100'
+              }`}
+            >
+              Families
+            </button>
+            <button
+              type="button"
+              onClick={() => setOverlayMode('heatmap')}
+              aria-pressed={overlayMode === 'heatmap'}
+              className={`px-2.5 py-1 text-xs font-semibold rounded-md transition-colors whitespace-nowrap focus-visible:outline-2 focus-visible:outline-indigo-500 cursor-pointer ${
+                overlayMode === 'heatmap'
+                  ? 'bg-indigo-600 text-white dark:bg-cyan-500 dark:text-slate-950 shadow-xs'
+                  : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100'
+              }`}
+            >
+              Trend Heatmap
+            </button>
+            <button
+              type="button"
+              onClick={() => setOverlayMode('minimal')}
+              aria-pressed={overlayMode === 'minimal'}
+              className={`inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold rounded-md transition-colors whitespace-nowrap focus-visible:outline-2 focus-visible:outline-indigo-500 cursor-pointer ${
+                overlayMode === 'minimal'
+                  ? 'bg-white dark:bg-[#080C15] text-slate-900 dark:text-slate-100 shadow-xs'
+                  : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100'
+              }`}
+            >
+              <EyeOff className="w-3 h-3" aria-hidden="true" />
+              <span className="hidden sm:inline">Off</span>
+            </button>
+          </div>
         </div>
 
         <div className="flex items-center gap-1.5 shrink-0">
           <button
             type="button"
+            onClick={() =>
+              onOpenTrendsForScope(
+                'period',
+                selectedElement.period,
+                overlayMode === 'heatmap' ? heatmapMetric : 'atomicRadius'
+              )
+            }
+            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-emerald-200 dark:border-emerald-800/80 bg-emerald-50/80 dark:bg-emerald-950/40 hover:bg-emerald-100 dark:hover:bg-emerald-950/70 text-xs font-semibold text-emerald-800 dark:text-emerald-300 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-indigo-500 cursor-pointer"
+          >
+            <TrendingUp className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+            <span>Periodic Trends</span>
+          </button>
+
+          <button
+            type="button"
             onClick={() => onOpenQuantumForElement(selectedElement)}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-indigo-200 dark:border-cyan-800/80 bg-indigo-50/70 dark:bg-cyan-950/40 hover:bg-indigo-100 dark:hover:bg-cyan-950/70 text-xs font-semibold text-indigo-800 dark:text-cyan-300 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-indigo-200 dark:border-cyan-800/80 bg-indigo-50/70 dark:bg-cyan-950/40 hover:bg-indigo-100 dark:hover:bg-cyan-950/70 text-xs font-semibold text-indigo-800 dark:text-cyan-300 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-indigo-500 cursor-pointer"
           >
             <Atom className="w-3.5 h-3.5 text-indigo-600 dark:text-cyan-400" aria-hidden="true" />
-            <span>Quantum &amp; Orbitals</span>
+            <span className="hidden md:inline">Quantum &amp; Orbitals</span>
+            <span className="md:hidden">Orbitals</span>
           </button>
 
           <button
             type="button"
             onClick={() => setRightOpen((o) => !o)}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#182238] hover:bg-indigo-50 dark:hover:bg-cyan-950 text-xs font-semibold text-slate-800 dark:text-slate-100 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#182238] hover:bg-indigo-50 dark:hover:bg-cyan-950 text-xs font-semibold text-slate-800 dark:text-slate-100 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-indigo-500 cursor-pointer"
           >
             <span>Details ({selectedElement.symbol})</span>
             <PanelRight className="w-3.5 h-3.5 text-indigo-600 dark:text-cyan-400" aria-hidden="true" />
@@ -647,8 +654,56 @@ export const PeriodicTableModule: React.FC<PeriodicTableModuleProps> = ({
         </div>
       </div>
 
-      {/* Visible Inline Select/Deselect Family & Broad Class Filter Bar */}
-      {stageMode === '2d' && (
+      {/* Visible Inline Strip: Either Trend Heatmap Selector OR Family Filter Bar */}
+      {stageMode === '2d' && overlayMode === 'heatmap' && (
+        <div
+          className="shrink-0 bg-white dark:bg-[#11192A] border border-indigo-200 dark:border-cyan-800/70 rounded-xl px-2.5 py-1.5 hidden sm:flex items-center justify-between gap-2 overflow-hidden"
+          role="region"
+          aria-label="Periodic trend heatmap selector"
+        >
+          <div className="flex items-center gap-1.5 min-w-0">
+            <span className="text-[11px] font-bold text-indigo-700 dark:text-cyan-400 whitespace-nowrap">
+              Heatmap Trend:
+            </span>
+            {(Object.keys(TREND_METRICS) as TrendPropertyKey[]).map((key) => {
+              const m = TREND_METRICS[key];
+              const active = heatmapMetric === key;
+              return (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() => setHeatmapMetric(key)}
+                  aria-pressed={active}
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md border text-[11px] font-semibold whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-indigo-500 cursor-pointer ${
+                    active
+                      ? 'bg-indigo-600 text-white border-indigo-600 dark:bg-cyan-500 dark:text-slate-950 dark:border-cyan-400'
+                      : 'bg-slate-50 dark:bg-[#182238] border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-indigo-400'
+                  }`}
+                >
+                  <span className={`w-2 h-2 rounded-xs ${active ? 'bg-white dark:bg-slate-950' : m.dotClass}`} />
+                  <span>{m.shortLabel}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="flex items-center gap-2.5 shrink-0 text-[11px]">
+            <span className="hidden lg:inline font-mono text-slate-600 dark:text-slate-300">
+              Row → {TREND_METRICS[heatmapMetric].rowDirection} · Col ↓ {TREND_METRICS[heatmapMetric].colDirection}
+            </span>
+            <button
+              type="button"
+              onClick={() => onOpenTrendsForScope('period', selectedElement.period, heatmapMetric)}
+              className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 font-semibold hover:opacity-90 cursor-pointer"
+            >
+              <span>Graphs &amp; Why Guide</span>
+              <ArrowRight className="w-3 h-3" aria-hidden="true" />
+            </button>
+          </div>
+        </div>
+      )}
+
+      {stageMode === '2d' && overlayMode !== 'heatmap' && (
         <div className="shrink-0 bg-white dark:bg-[#11192A] border border-slate-200 dark:border-slate-700/80 rounded-xl px-2.5 py-1.5 hidden sm:flex items-center justify-between gap-2 overflow-hidden">
           <div className="flex items-center gap-1 min-w-0 overflow-hidden">
             {/* Broad Classes */}
@@ -982,9 +1037,22 @@ export const PeriodicTableModule: React.FC<PeriodicTableModuleProps> = ({
                           setInspectorTab('element');
                           setRightOpen(true);
                         }}
-                        className="px-2.5 py-0.5 rounded bg-indigo-600 hover:bg-indigo-700 text-white text-[10px] font-semibold whitespace-nowrap"
+                        className="px-2.5 py-0.5 rounded bg-indigo-600 hover:bg-indigo-700 text-white text-[10px] font-semibold whitespace-nowrap cursor-pointer"
                       >
                         Open Details →
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          onOpenTrendsForScope(
+                            'period',
+                            previewElement.period,
+                            overlayMode === 'heatmap' ? heatmapMetric : 'atomicRadius'
+                          )
+                        }
+                        className="px-2 py-0.5 rounded border border-emerald-200 dark:border-emerald-800 bg-emerald-50/70 dark:bg-emerald-950/40 hover:bg-emerald-100 dark:hover:bg-emerald-950 text-[10px] font-semibold text-emerald-800 dark:text-emerald-300 whitespace-nowrap cursor-pointer"
+                      >
+                        Trends
                       </button>
                       {studyLevel === 'advanced' && (
                         <>
@@ -994,14 +1062,14 @@ export const PeriodicTableModule: React.FC<PeriodicTableModuleProps> = ({
                               setView3DMode('atom');
                               setStageMode('3d');
                             }}
-                            className="px-2 py-0.5 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-indigo-50 dark:hover:bg-cyan-950 text-[10px] font-semibold text-slate-700 dark:text-slate-200 whitespace-nowrap"
+                            className="px-2 py-0.5 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-indigo-50 dark:hover:bg-cyan-950 text-[10px] font-semibold text-slate-700 dark:text-slate-200 whitespace-nowrap cursor-pointer"
                           >
                             3D Atom
                           </button>
                           <button
                             type="button"
                             onClick={() => onOpenSpectraForElement(previewElement)}
-                            className="px-2 py-0.5 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-indigo-50 dark:hover:bg-cyan-950 text-[10px] font-semibold text-slate-700 dark:text-slate-200 whitespace-nowrap"
+                            className="px-2 py-0.5 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-indigo-50 dark:hover:bg-cyan-950 text-[10px] font-semibold text-slate-700 dark:text-slate-200 whitespace-nowrap cursor-pointer"
                           >
                             Spectrum
                           </button>
@@ -1011,7 +1079,7 @@ export const PeriodicTableModule: React.FC<PeriodicTableModuleProps> = ({
                   </div>
                 </div>
 
-                {/* Right Zone inside Center Stage: Beginner Family Hint OR Advanced Quantitative Readouts */}
+                {/* Right Zone inside Center Stage: Beginner Family Hint OR Clickable Quantitative Trend Readouts */}
                 {studyLevel === 'beginner' ? (
                   <div className="hidden lg:flex flex-col justify-center max-w-[230px] border-l border-slate-200 dark:border-slate-800 pl-3 text-[11px] leading-snug text-slate-600 dark:text-slate-300">
                     <div className="text-[10px] font-semibold text-slate-500 dark:text-slate-400">
@@ -1020,39 +1088,59 @@ export const PeriodicTableModule: React.FC<PeriodicTableModuleProps> = ({
                     <p className="line-clamp-3">{previewElement.summary}</p>
                   </div>
                 ) : (
-                  <div className="hidden lg:grid grid-cols-2 gap-x-4 gap-y-1 text-[11px] font-mono tabular-nums shrink-0 border-l border-slate-200 dark:border-slate-800 pl-3">
-                    <div>
-                      <div className="text-slate-400 text-[9px]">Electroneg.</div>
-                      <div className="font-semibold text-slate-900 dark:text-slate-100">
-                        {previewElement.electronegativity !== null
-                          ? previewElement.electronegativity.toFixed(2)
-                          : '—'}
-                      </div>
-                    </div>
-                    <div>
-                      <div className="text-slate-400 text-[9px]">1st Ioniz.</div>
-                      <div className="font-semibold text-slate-900 dark:text-slate-100">
-                        {previewElement.ionizationEnergy !== null
-                          ? `${Math.round(previewElement.ionizationEnergy)} kJ`
-                          : '—'}
-                      </div>
-                    </div>
-                    <div>
-                      <div className="text-slate-400 text-[9px]">Affinity</div>
-                      <div className="font-semibold text-slate-900 dark:text-slate-100">
-                        {previewElement.electronAffinity !== null
-                          ? `${Math.round(previewElement.electronAffinity)} kJ`
-                          : '—'}
-                      </div>
-                    </div>
-                    <div>
+                  <div className="hidden lg:grid grid-cols-2 gap-x-3 gap-y-1 text-[11px] font-mono tabular-nums shrink-0 border-l border-slate-200 dark:border-slate-800 pl-3">
+                    <button
+                      type="button"
+                      onClick={() => onOpenTrendsForScope('period', previewElement.period, 'atomicRadius')}
+                      title="Open Atomic Radius trend"
+                      className="text-left hover:text-indigo-600 dark:hover:text-cyan-400 cursor-pointer"
+                    >
                       <div className="text-slate-400 text-[9px]">Radius</div>
                       <div className="font-semibold text-slate-900 dark:text-slate-100">
                         {previewElement.atomicRadius !== null
                           ? `${previewElement.atomicRadius} pm`
                           : '—'}
                       </div>
-                    </div>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onOpenTrendsForScope('period', previewElement.period, 'ionizationEnergy')}
+                      title="Open Ionization Energy trend"
+                      className="text-left hover:text-indigo-600 dark:hover:text-cyan-400 cursor-pointer"
+                    >
+                      <div className="text-slate-400 text-[9px]">1st Ioniz.</div>
+                      <div className="font-semibold text-slate-900 dark:text-slate-100">
+                        {previewElement.ionizationEnergy !== null
+                          ? `${Math.round(previewElement.ionizationEnergy)} kJ`
+                          : '—'}
+                      </div>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onOpenTrendsForScope('period', previewElement.period, 'electronegativity')}
+                      title="Open Electronegativity trend"
+                      className="text-left hover:text-indigo-600 dark:hover:text-cyan-400 cursor-pointer"
+                    >
+                      <div className="text-slate-400 text-[9px]">Electroneg.</div>
+                      <div className="font-semibold text-slate-900 dark:text-slate-100">
+                        {previewElement.electronegativity !== null
+                          ? previewElement.electronegativity.toFixed(2)
+                          : '—'}
+                      </div>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onOpenTrendsForScope('period', previewElement.period, 'electronAffinity')}
+                      title="Open Electron Affinity trend"
+                      className="text-left hover:text-indigo-600 dark:hover:text-cyan-400 cursor-pointer"
+                    >
+                      <div className="text-slate-400 text-[9px]">Affinity</div>
+                      <div className="font-semibold text-slate-900 dark:text-slate-100">
+                        {previewElement.electronAffinity !== null
+                          ? `${Math.round(previewElement.electronAffinity)} kJ`
+                          : '—'}
+                      </div>
+                    </button>
                   </div>
                 )}
               </div>

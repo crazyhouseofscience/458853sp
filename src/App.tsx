@@ -131,7 +131,7 @@ export default function App() {
 
   const navItems = [
     { id: 'table', label: 'Periodic Table' },
-    { id: 'trends', label: 'Trends Lab' },
+    { id: 'trends', label: 'Periodic Trends' },
     { id: 'spectra', label: 'Atomic Spectra' },
     { id: 'tubes', label: 'Emission Tubes' },
     { id: 'bohr', label: 'Bohr' },
