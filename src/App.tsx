@@ -17,12 +17,20 @@ import {
 import { AtomicSpectraModule } from './components/AtomicSpectraModule';
 import { EmissionTubesModule } from './components/EmissionTubesModule';
 import { HydrogenQuantumModule } from './components/HydrogenQuantumModule';
+import { QuantumModelModule } from './components/QuantumModelModule';
 import { SpectroscopeModule } from './components/SpectroscopeModule';
 import { PeriodicTableModule, StudyLevel } from './components/PeriodicTableModule';
 import { SearchModal } from './components/SearchModal';
 import { TrendsLabModule } from './components/TrendsLabModule';
 
-type AppModule = 'table' | 'trends' | 'spectra' | 'tubes' | 'quantum' | 'spectroscope';
+type AppModule =
+  | 'table'
+  | 'trends'
+  | 'spectra'
+  | 'tubes'
+  | 'bohr'
+  | 'quantumModel'
+  | 'spectroscope';
 
 export default function App() {
   const [authToken, setAuthToken] = useState<string | null>(null);
@@ -126,7 +134,8 @@ export default function App() {
     { id: 'trends', label: 'Trends Lab' },
     { id: 'spectra', label: 'Atomic Spectra' },
     { id: 'tubes', label: 'Emission Tubes' },
-    { id: 'quantum', label: 'H Quantum' },
+    { id: 'bohr', label: 'Bohr' },
+    { id: 'quantumModel', label: 'Quantum Model' },
     { id: 'spectroscope', label: 'Spectroscope' },
   ] as const;
 
@@ -162,7 +171,7 @@ export default function App() {
           {/* Zone 2: Concise single-line nav links */}
           <nav
             aria-label="Primary navigation"
-            className="hidden md:flex items-center gap-5 lg:gap-6 text-sm font-medium"
+            className="hidden md:flex items-center gap-3.5 lg:gap-5 text-xs lg:text-sm font-medium"
           >
             {navItems.map((item) => {
               const active = activeModule === item.id;
@@ -222,8 +231,8 @@ export default function App() {
         </nav>
       </header>
 
-      {/* Slim Workspace Utility Strip: Quick Jump + Active Element + Theme Switch (hidden on H Quantum and Spectroscope to maximize viewport height) */}
-      {activeModule !== 'quantum' && activeModule !== 'spectroscope' && (
+      {/* Slim Workspace Utility Strip: Quick Jump + Active Element + Theme Switch (hidden on Bohr, Quantum Model, and Spectroscope to maximize viewport height) */}
+      {activeModule !== 'bohr' && activeModule !== 'quantumModel' && activeModule !== 'spectroscope' && (
         <div className="shrink-0 border-b border-slate-200/80 dark:border-slate-800 bg-slate-100/80 dark:bg-[#0B101B]">
           <div className="w-full px-3 sm:px-5 h-8 flex items-center justify-between gap-3">
             <div className="relative flex-1 min-w-[180px] max-w-sm">
@@ -342,6 +351,10 @@ export default function App() {
             onChangeStudyLevel={setStudyLevel}
             onOpenTrendsForScope={handleOpenTrendsForScope}
             onOpenSpectraForElement={handleOpenSpectraForElement}
+            onOpenQuantumForElement={(el) => {
+              setSelectedElement(el);
+              setActiveModule('quantumModel');
+            }}
             isDark={isDark}
           />
         )}
@@ -366,7 +379,7 @@ export default function App() {
               handleOpenTrendsForScope('period', el.period, 'ionizationEnergy')
             }
             onOpenEmissionTubes={() => setActiveModule('tubes')}
-            onOpenHydrogenQuantum={() => setActiveModule('quantum')}
+            onOpenHydrogenQuantum={() => setActiveModule('bohr')}
           />
         )}
 
@@ -376,14 +389,25 @@ export default function App() {
             onSelectElement={(el) => setSelectedElement(el)}
             onOpenSpectraForElement={handleOpenSpectraForElement}
             onInspectElementInTable={handleInspectElement}
-            onOpenHydrogenQuantum={() => setActiveModule('quantum')}
+            onOpenHydrogenQuantum={() => setActiveModule('bohr')}
           />
         )}
 
-        {activeModule === 'quantum' && (
+        {activeModule === 'bohr' && (
           <HydrogenQuantumModule
             onOpenSpectraForElement={handleOpenSpectraForElement}
             onInspectElementInTable={handleInspectElement}
+            isDark={isDark}
+            onToggleTheme={() => setIsDark((prev) => !prev)}
+          />
+        )}
+
+        {activeModule === 'quantumModel' && (
+          <QuantumModelModule
+            selectedElement={selectedElement}
+            onSelectElement={(el) => setSelectedElement(el)}
+            onReturnToPeriodicTable={() => setActiveModule('table')}
+            onOpenBohrModule={() => setActiveModule('bohr')}
             isDark={isDark}
             onToggleTheme={() => setIsDark((prev) => !prev)}
           />

@@ -586,6 +586,13 @@ export const PERIODS_INFO: PeriodInfo[] = [
   },
 ];
 
+export interface TrendPhysicalDrivers {
+  energyLevels: string;
+  nuclearCharge: string;
+  electronAttraction: string;
+  coulombicAttraction: string;
+}
+
 export interface TrendMetricMeta {
   key: TrendPropertyKey;
   label: string;
@@ -595,27 +602,45 @@ export interface TrendMetricMeta {
   colorDark: string;
   strokeClass: string;
   dotClass: string;
+  rowDirection: string;
+  colDirection: string;
   rowExplanation: string;
   colExplanation: string;
+  rowDrivers: TrendPhysicalDrivers;
+  colDrivers: TrendPhysicalDrivers;
   definition: string;
 }
 
 export const TREND_METRICS: Record<TrendPropertyKey, TrendMetricMeta> = {
-  electronegativity: {
-    key: 'electronegativity',
-    label: 'Electronegativity',
-    shortLabel: 'Electronegativity',
-    unit: 'Pauling',
-    colorLight: '#0284C7',
-    colorDark: '#38BDF8',
-    strokeClass: 'text-sky-600 dark:text-sky-400',
-    dotClass: 'bg-sky-600 dark:bg-sky-400',
+  atomicRadius: {
+    key: 'atomicRadius',
+    label: 'Atomic Radius',
+    shortLabel: 'Atomic Radius',
+    unit: 'pm',
+    colorLight: '#E11D48',
+    colorDark: '#FB7185',
+    strokeClass: 'text-rose-600 dark:text-rose-400',
+    dotClass: 'bg-rose-600 dark:bg-rose-400',
+    rowDirection: 'Decreases →',
+    colDirection: 'Increases ↓',
     rowExplanation:
-      'Increases left-to-right across a period as nuclear charge rises and atomic radius shrinks, pulling bonding electrons closer.',
+      'Decreases left-to-right across a period because protons are added to the nucleus while electrons enter the same principal shell.',
     colExplanation:
-      'Decreases down a group because added electron shells increase distance and shielding from the nucleus.',
+      'Increases down a group as each new row adds a higher principal quantum shell (n) outside the core.',
+    rowDrivers: {
+      energyLevels: 'Constant principal shell (n) and core shielding stay nearly fixed.',
+      nuclearCharge: 'Protons (Z) and effective nuclear charge (Z_eff) increase every step.',
+      electronAttraction: 'Valence electrons feel a stronger inward pull toward the nucleus.',
+      coulombicAttraction: 'Higher q₁ (Z_eff) increases F ∝ q₁q₂/r², contracting the cloud.',
+    },
+    colDrivers: {
+      energyLevels: 'Each row adds a larger principal shell (n) with more shielding core shells.',
+      nuclearCharge: 'Total protons rise, but inner shells screen most of the extra positive charge.',
+      electronAttraction: 'Outer electrons sit farther out and experience weaker net inward pull.',
+      coulombicAttraction: 'Larger distance r sharply reduces F ∝ q₁q₂/r², expanding the atom.',
+    },
     definition:
-      'Measure of an atom’s ability to attract shared electrons within a chemical bond (Pauling scale).',
+      'Characteristic radius from the atomic nucleus to the outer boundary of the electron cloud (in picometers).',
   },
   ionizationEnergy: {
     key: 'ionizationEnergy',
@@ -626,12 +651,56 @@ export const TREND_METRICS: Record<TrendPropertyKey, TrendMetricMeta> = {
     colorDark: '#FBBF24',
     strokeClass: 'text-amber-600 dark:text-amber-400',
     dotClass: 'bg-amber-600 dark:bg-amber-400',
+    rowDirection: 'Increases →',
+    colDirection: 'Decreases ↓',
     rowExplanation:
-      'Generally increases left-to-right due to higher effective nuclear charge (with small subshell dips at p¹ and p⁴).',
+      'Generally increases left-to-right due to higher effective nuclear charge and smaller radius (with minor subshell dips at p¹ and p⁴).',
     colExplanation:
       'Decreases down a group as outer electrons occupy higher-energy shells farther from nuclear attraction.',
+    rowDrivers: {
+      energyLevels: 'Same valence shell (n) means no extra inner-shell shielding barrier.',
+      nuclearCharge: 'Rising Z_eff tightens hold on the highest-energy valence electron.',
+      electronAttraction: 'Electrons are closer to the nucleus and held much more tightly.',
+      coulombicAttraction: 'Greater q₁ and smaller r produce much stronger F ∝ q₁q₂/r², requiring more energy to remove e⁻.',
+    },
+    colDrivers: {
+      energyLevels: 'Higher n puts valence electrons in shells farther from the core with heavier shielding.',
+      nuclearCharge: 'Core electrons cancel most extra nuclear protons, keeping Z_eff modest.',
+      electronAttraction: 'Outer electrons are loosely bound and easier to strip away.',
+      coulombicAttraction: 'Increasing distance r weakens F ∝ q₁q₂/r², lowering removal energy.',
+    },
     definition:
       'Minimum energy required to remove the most loosely bound electron from a neutral gaseous atom.',
+  },
+  electronegativity: {
+    key: 'electronegativity',
+    label: 'Electronegativity',
+    shortLabel: 'Electronegativity',
+    unit: 'Pauling',
+    colorLight: '#0284C7',
+    colorDark: '#38BDF8',
+    strokeClass: 'text-sky-600 dark:text-sky-400',
+    dotClass: 'bg-sky-600 dark:bg-sky-400',
+    rowDirection: 'Increases →',
+    colDirection: 'Decreases ↓',
+    rowExplanation:
+      'Increases left-to-right across a period as nuclear charge rises and atomic radius shrinks, pulling bonding electrons closer.',
+    colExplanation:
+      'Decreases down a group because added electron shells increase distance and shielding from the nucleus.',
+    rowDrivers: {
+      energyLevels: 'Bonding electrons enter the same valence shell without extra core shielding.',
+      nuclearCharge: 'Higher Z_eff lets the nucleus tug strongly on shared electron pairs.',
+      electronAttraction: 'Smaller atomic radius brings shared bond electrons closer to the protons.',
+      coulombicAttraction: 'Higher q₁ and smaller r boost F ∝ q₁q₂/r² on bonding electrons.',
+    },
+    colDrivers: {
+      energyLevels: 'Extra inner shells insulate bonding electrons from the nucleus.',
+      nuclearCharge: 'Shielding offsets added protons so the valence-level pull weakens.',
+      electronAttraction: 'Larger radius leaves shared electrons far from the atomic core.',
+      coulombicAttraction: 'Larger r drops F ∝ q₁q₂/r², reducing the atom’s pull on shared e⁻.',
+    },
+    definition:
+      'Measure of an atom’s ability to attract shared electrons within a chemical bond (Pauling scale).',
   },
   electronAffinity: {
     key: 'electronAffinity',
@@ -642,28 +711,26 @@ export const TREND_METRICS: Record<TrendPropertyKey, TrendMetricMeta> = {
     colorDark: '#34D399',
     strokeClass: 'text-emerald-600 dark:text-emerald-400',
     dotClass: 'bg-emerald-600 dark:bg-emerald-400',
+    rowDirection: 'More Exothermic →',
+    colDirection: 'Generally Decreases ↓',
     rowExplanation:
-      'Becomes more exothermic left-to-right toward the Halogens (Group 17), then drops sharply at Noble Gases (Group 18).',
+      'Becomes more exothermic left-to-right toward Halogens (Group 17), then drops at Noble Gases (Group 18) whose valence shell is full.',
     colExplanation:
-      'Generally decreases down a group, though Period 3 nonmetals (Cl, S, P) exceed Period 2 (F, O, N) due to lower inter-electron repulsion.',
+      'Generally decreases down a group, though Period 3 nonmetals (Cl, S) exceed Period 2 (F, O) due to less crowding.',
+    rowDrivers: {
+      energyLevels: 'Incoming electrons enter open spots in the same valence shell (until full at Group 18).',
+      nuclearCharge: 'Rising Z_eff makes adding an electron more energetically favorable.',
+      electronAttraction: 'Stronger attraction pulls an added electron into a lower-energy state.',
+      coulombicAttraction: 'Higher q₁ and smaller r raise F ∝ q₁q₂/r², releasing more energy on capture.',
+    },
+    colDrivers: {
+      energyLevels: 'Added electrons enter higher n shells farther from the nucleus.',
+      nuclearCharge: 'Greater shielding weakens net attraction for an incoming electron.',
+      electronAttraction: 'Larger shells reduce nuclear pull (though tiny 2p shells have extra e⁻–e⁻ repulsion).',
+      coulombicAttraction: 'Greater distance r weakens F ∝ q₁q₂/r² for capturing a new electron.',
+    },
     definition:
       'Energy released when a neutral gaseous atom accepts an electron to form a negative ion (higher positive value = stronger release).',
-  },
-  atomicRadius: {
-    key: 'atomicRadius',
-    label: 'Atomic Radius',
-    shortLabel: 'Atomic Radius',
-    unit: 'pm',
-    colorLight: '#E11D48',
-    colorDark: '#FB7185',
-    strokeClass: 'text-rose-600 dark:text-rose-400',
-    dotClass: 'bg-rose-600 dark:bg-rose-400',
-    rowExplanation:
-      'Decreases left-to-right across a period because protons are added to the nucleus while electrons enter the same principal shell.',
-    colExplanation:
-      'Increases down a group as each new row adds a higher principal quantum shell (n) outside the core.',
-    definition:
-      'Characteristic radius from the atomic nucleus to the outer boundary of the electron cloud (in picometers).',
   },
   oxidationStates: {
     key: 'oxidationStates',
@@ -674,10 +741,24 @@ export const TREND_METRICS: Record<TrendPropertyKey, TrendMetricMeta> = {
     colorDark: '#A78BFA',
     strokeClass: 'text-violet-600 dark:text-violet-400',
     dotClass: 'bg-violet-600 dark:bg-violet-400',
+    rowDirection: '+1 to +7, then −3 to 0 →',
+    colDirection: 'Similar Group Charges ↓',
     rowExplanation:
       'Maximum positive state rises from +1 to +7 across main groups before dropping to 0 at Noble Gases, while negative states emerge in Groups 14–17.',
     colExplanation:
       'Elements within the same group share characteristic valence counts and similar dominant oxidation states.',
+    rowDrivers: {
+      energyLevels: 'Valence electrons occupy the outermost s and p subshells (plus d in transition metals).',
+      nuclearCharge: 'Rising Z_eff shifts atoms from losing electrons (cations) to gaining them (anions).',
+      electronAttraction: 'Low-pull metals lose e⁻ (+charge); high-pull nonmetals gain e⁻ (−charge).',
+      coulombicAttraction: 'Stronger F ∝ q₁q₂/r² on the right prevents electron loss and favors anion formation.',
+    },
+    colDrivers: {
+      energyLevels: 'All group members share the same valence electron count in different n shells.',
+      nuclearCharge: 'Heavier elements lose outer electrons more easily, stabilizing lower/positive states.',
+      electronAttraction: 'Valence configuration sets how many electrons are needed to reach a stable octet.',
+      coulombicAttraction: 'Weaker outer F ∝ q₁q₂/r² makes metallic cations easier to form down a group.',
+    },
     definition:
       'Hypothetical formal charges an atom assumes when all bonds are treated as purely ionic.',
   },

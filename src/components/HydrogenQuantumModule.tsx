@@ -53,10 +53,10 @@ export const HydrogenQuantumModule: React.FC<HydrogenQuantumModuleProps> = ({
 
           <div className="min-w-0 flex items-center gap-2">
             <h1 className="text-sm sm:text-base font-bold text-slate-900 dark:text-slate-50 truncate">
-              Hydrogen Quantum &amp; Atomic Models
+              Bohr Model &amp; Quantized Excitation
             </h1>
             <span className="hidden lg:inline text-xs font-mono text-slate-500 dark:text-slate-300 truncate">
-              · 1s¹ Quantized Excitation
+              · Hydrogen 1s¹ Shells &amp; Spectral Series
             </span>
           </div>
         </div>

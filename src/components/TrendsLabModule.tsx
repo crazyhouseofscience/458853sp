@@ -1,18 +1,25 @@
 import React, { useMemo, useState } from 'react';
 import {
   ArrowRight,
+  Atom,
+  BookOpen,
   Box,
+  ChevronDown,
+  ChevronUp,
   Download,
   Eye,
   EyeOff,
   HelpCircle,
+  Layers,
   LineChart,
+  Magnet,
   PanelLeft,
   PanelRight,
   Plus,
   ScatterChart,
   Sparkles,
   X,
+  Zap,
 } from 'lucide-react';
 import { ELEMENTS, ELEMENT_BY_NUMBER } from '../data/elements';
 import { CATEGORY_META, GROUPS_INFO, PERIODS_INFO, TREND_METRICS } from '../data/groups';
@@ -21,7 +28,7 @@ import { LandscapeTrendMetric, Periodic3DView } from './Periodic3DView';
 import { SlideDrawer } from './SlideDrawer';
 
 export type TrendAxisMode = 'period' | 'group' | 'all' | 'custom';
-type ChartLayoutMode = 'single' | 'compare' | 'grid' | '3d';
+type ChartLayoutMode = 'single' | 'compare' | 'grid' | '3d' | 'guide';
 
 interface TrendsLabModuleProps {
   initialScope?: { mode: 'period' | 'group'; value: number };
@@ -34,24 +41,24 @@ interface TrendsLabModuleProps {
 
 const QUANT_METRICS: Exclude<TrendPropertyKey, 'oxidationStates'>[] = [
   'atomicRadius',
-  'electronegativity',
   'ionizationEnergy',
+  'electronegativity',
   'electronAffinity',
 ];
 
 const METRIC_PLAIN_HINTS: Record<TrendPropertyKey, string> = {
   atomicRadius: 'Atom Size',
-  electronegativity: 'Pull on e⁻',
   ionizationEnergy: 'Remove e⁻',
+  electronegativity: 'Pull on e⁻',
   electronAffinity: 'Gain e⁻',
   oxidationStates: 'Ion Charges',
 };
 
 const METRIC_STROKE_COLORS: Record<Exclude<TrendPropertyKey, 'oxidationStates'>, string> = {
-  electronegativity: '#0284C7',
-  ionizationEnergy: '#D97706',
-  electronAffinity: '#059669',
   atomicRadius: '#E11D48',
+  ionizationEnergy: '#D97706',
+  electronegativity: '#0284C7',
+  electronAffinity: '#059669',
 };
 
 export const TrendsLabModule: React.FC<TrendsLabModuleProps> = ({
@@ -88,6 +95,8 @@ export const TrendsLabModule: React.FC<TrendsLabModuleProps> = ({
 
   const [showTrendLines, setShowTrendLines] = useState<boolean>(true);
   const [layoutMode, setLayoutMode] = useState<ChartLayoutMode>('single');
+  const [showDriversStrip, setShowDriversStrip] = useState<boolean>(true);
+  const [guideAxis, setGuideAxis] = useState<'period' | 'group'>('period');
   const [hoveredNumber, setHoveredNumber] = useState<number | null>(null);
   const [tablePage, setTablePage] = useState(0);
 
@@ -222,14 +231,25 @@ export const TrendsLabModule: React.FC<TrendsLabModuleProps> = ({
       rangeText = `${valid[0].el.symbol} (${valid[0].val} ${meta.unit})`;
     }
 
+    const activeDrivers = axisMode === 'group' ? meta.colDrivers : meta.rowDrivers;
+    const activeDirection = axisMode === 'group' ? meta.colDirection : meta.rowDirection;
+
     return {
       title: `${meta.label} (${METRIC_PLAIN_HINTS[primaryMetric]})`,
+      direction: activeDirection,
+      axisLabel: axisMode === 'group' ? 'Down Group ↓' : 'Across Period →',
       summary: axisExplanation,
+      drivers: activeDrivers,
       rangeText,
     };
   }, [primaryMetric, axisMode, scopeTitle, seriesElements]);
 
   const handlePropertyClick = (key: TrendPropertyKey) => {
+    if (layoutMode === 'guide') {
+      setPrimaryMetric(key);
+      setLayoutMode('single');
+      return;
+    }
     if (layoutMode === 'compare' || layoutMode === 'grid') {
       if (key === 'oxidationStates') {
         setPrimaryMetric('oxidationStates');
@@ -389,28 +409,30 @@ export const TrendsLabModule: React.FC<TrendsLabModuleProps> = ({
 
           <div className="flex flex-wrap items-center gap-1.5">
             {/* Trend Line On / Points Only */}
-            <button
-              type="button"
-              onClick={() => setShowTrendLines((prev) => !prev)}
-              aria-pressed={!showTrendLines}
-              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-semibold transition-colors whitespace-nowrap ${
-                !showTrendLines
-                  ? 'bg-slate-900 text-white border-slate-900 dark:bg-slate-100 dark:text-slate-900'
-                  : 'bg-slate-50 dark:bg-[#182238] border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200'
-              }`}
-            >
-              {showTrendLines ? (
-                <>
-                  <EyeOff className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span>Hide Lines</span>
-                </>
-              ) : (
-                <>
-                  <Eye className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span>Points Only</span>
-                </>
-              )}
-            </button>
+            {layoutMode !== 'guide' && (
+              <button
+                type="button"
+                onClick={() => setShowTrendLines((prev) => !prev)}
+                aria-pressed={!showTrendLines}
+                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-semibold transition-colors whitespace-nowrap ${
+                  !showTrendLines
+                    ? 'bg-slate-900 text-white border-slate-900 dark:bg-slate-100 dark:text-slate-900'
+                    : 'bg-slate-50 dark:bg-[#182238] border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200'
+                }`}
+              >
+                {showTrendLines ? (
+                  <>
+                    <EyeOff className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>Hide Lines</span>
+                  </>
+                ) : (
+                  <>
+                    <Eye className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>Points Only</span>
+                  </>
+                )}
+              </button>
+            )}
 
             {/* View Layout Switcher */}
             <div
@@ -420,9 +442,9 @@ export const TrendsLabModule: React.FC<TrendsLabModuleProps> = ({
             >
               {(
                 [
-                  { id: 'single', label: 'Single' },
+                  { id: 'single', label: 'Chart' },
                   { id: 'compare', label: 'Compare %' },
-                  { id: 'grid', label: 'Multi' },
+                  { id: 'grid', label: 'Grid (4)' },
                 ] as const
               ).map((m) => (
                 <button
@@ -450,6 +472,21 @@ export const TrendsLabModule: React.FC<TrendsLabModuleProps> = ({
                 <Box className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>3D</span>
               </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setGuideAxis(axisMode === 'group' ? 'group' : 'period');
+                  setLayoutMode('guide');
+                }}
+                className={`inline-flex items-center gap-1 px-2 py-1 text-xs font-semibold rounded-md transition-colors whitespace-nowrap ${
+                  layoutMode === 'guide'
+                    ? 'bg-indigo-600 text-white dark:bg-cyan-500 dark:text-slate-950 shadow-xs'
+                    : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100'
+                }`}
+              >
+                <BookOpen className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Review Guide</span>
+              </button>
             </div>
 
             <button
@@ -472,112 +509,193 @@ export const TrendsLabModule: React.FC<TrendsLabModuleProps> = ({
           </div>
         </div>
 
-        {/* Row 2: Step 2 (Pick Property with plain-English meaning) */}
-        <div className="flex flex-wrap items-center gap-1.5 pt-1.5 border-t border-slate-200 dark:border-slate-700/80">
-          <span className="text-xs font-bold text-slate-600 dark:text-slate-300 mr-1">
-            2. Property:
-          </span>
-          {(Object.keys(TREND_METRICS) as TrendPropertyKey[]).map((key) => {
-            const meta = TREND_METRICS[key];
-            const isMultiMode = layoutMode === 'compare' || layoutMode === 'grid';
-            const isActive = isMultiMode
-              ? key !== 'oxidationStates' && compareMetrics[key]
-              : primaryMetric === key;
+        {/* Row 2: Step 2 (Pick Trend Property in Curriculum Order) */}
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-slate-200 dark:border-slate-700/80">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="text-xs font-bold text-slate-600 dark:text-slate-300 mr-1">
+              2. Trend:
+            </span>
+            {(Object.keys(TREND_METRICS) as TrendPropertyKey[]).map((key) => {
+              const meta = TREND_METRICS[key];
+              const isMultiMode = layoutMode === 'compare' || layoutMode === 'grid';
+              const isActive =
+                layoutMode === 'guide'
+                  ? primaryMetric === key
+                  : isMultiMode
+                    ? key !== 'oxidationStates' && compareMetrics[key]
+                    : primaryMetric === key;
 
-            return (
-              <button
-                key={key}
-                type="button"
-                onClick={() => handlePropertyClick(key)}
-                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs transition-colors whitespace-nowrap ${
-                  isActive
-                    ? 'bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 border-slate-900 dark:border-slate-100 font-semibold'
-                    : 'bg-slate-50 dark:bg-[#182238]/80 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-slate-400'
-                }`}
-              >
-                <span
-                  className={`w-2 h-2 rounded-xs ${isActive ? meta.dotClass : 'bg-slate-400 dark:bg-slate-500'}`}
-                />
-                <span>{meta.shortLabel}</span>
-                <span className="text-[11px] opacity-80 hidden md:inline">
-                  ({METRIC_PLAIN_HINTS[key]})
-                </span>
-              </button>
-            );
-          })}
+              return (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() => handlePropertyClick(key)}
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs transition-colors whitespace-nowrap ${
+                    isActive
+                      ? 'bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 border-slate-900 dark:border-slate-100 font-semibold'
+                      : 'bg-slate-50 dark:bg-[#182238]/80 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-slate-400'
+                  }`}
+                >
+                  <span
+                    className={`w-2 h-2 rounded-xs ${isActive ? meta.dotClass : 'bg-slate-400 dark:bg-slate-500'}`}
+                  />
+                  <span>{meta.shortLabel}</span>
+                  <span className="text-[11px] opacity-80 hidden md:inline">
+                    ({METRIC_PLAIN_HINTS[key]})
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          {layoutMode !== 'guide' && (
+            <button
+              type="button"
+              onClick={() => setShowDriversStrip((v) => !v)}
+              className="inline-flex items-center gap-1 px-2 py-1 rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#182238] text-[11px] font-semibold text-slate-700 dark:text-slate-200 hover:border-indigo-400 dark:hover:border-cyan-500 whitespace-nowrap"
+            >
+              <span>Why Drivers</span>
+              {showDriversStrip ? (
+                <ChevronUp className="w-3 h-3" />
+              ) : (
+                <ChevronDown className="w-3 h-3" />
+              )}
+            </button>
+          )}
         </div>
       </header>
 
-      {/* Plain-English "Why This Happens" + Focused Element Strip */}
-      <section className="shrink-0 bg-white dark:bg-[#11192A] border border-slate-200 dark:border-slate-700/80 rounded-xl px-3.5 py-2 flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
-        <div className="flex items-start gap-2 min-w-0 flex-1">
-          <HelpCircle
-            className="w-4 h-4 text-indigo-600 dark:text-cyan-400 shrink-0 mt-0.5"
-            aria-hidden="true"
-          />
-          <div className="min-w-0 text-xs">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="font-bold text-sm text-slate-900 dark:text-slate-100">
-                {trendTakeaway.title}
-              </span>
-              {trendTakeaway.rangeText && (
-                <span className="font-mono text-xs font-semibold text-indigo-700 dark:text-cyan-400">
-                  {trendTakeaway.rangeText}
-                </span>
-              )}
-            </div>
-            <p className="text-xs text-slate-600 dark:text-slate-300 leading-snug">
-              {trendTakeaway.summary}
-            </p>
-          </div>
-        </div>
-
-        {focusedElement && (
-          <div className="flex items-center justify-between lg:justify-end gap-3 shrink-0 border-t lg:border-t-0 lg:border-l border-slate-200 dark:border-slate-700/80 pt-1.5 lg:pt-0 lg:pl-3">
-            <div className="flex items-center gap-2 min-w-0">
-              <span
-                className={`w-8 h-8 rounded-lg border flex flex-col items-center justify-center font-mono shrink-0 ${
-                  CATEGORY_META[focusedElement.category].tileClasses
-                }`}
-              >
-                <span className="text-[8px] leading-none opacity-75">{focusedElement.number}</span>
-                <span className="text-xs font-bold leading-tight">{focusedElement.symbol}</span>
-              </span>
-              <div className="min-w-0">
-                <div className="text-xs font-bold text-slate-900 dark:text-slate-100 truncate">
-                  {focusedElement.name}
+      {/* Plain-English "Why This Happens" + 4 Physical Drivers + Focused Element Strip */}
+      {layoutMode !== 'guide' && (
+        <section className="shrink-0 bg-white dark:bg-[#11192A] border border-slate-200 dark:border-slate-700/80 rounded-xl px-3.5 py-2 space-y-1.5">
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2">
+            <div className="flex items-start gap-2 min-w-0 flex-1">
+              <HelpCircle
+                className="w-4 h-4 text-indigo-600 dark:text-cyan-400 shrink-0 mt-0.5"
+                aria-hidden="true"
+              />
+              <div className="min-w-0 text-xs">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="font-bold text-sm text-slate-900 dark:text-slate-100">
+                    {trendTakeaway.title}
+                  </span>
+                  {trendTakeaway.direction && (
+                    <span className="px-1.5 py-0.5 rounded border border-indigo-200 dark:border-cyan-800 bg-indigo-50/70 dark:bg-cyan-950/50 text-[11px] font-semibold text-indigo-700 dark:text-cyan-300">
+                      {trendTakeaway.axisLabel}: {trendTakeaway.direction}
+                    </span>
+                  )}
+                  {trendTakeaway.rangeText && (
+                    <span className="font-mono text-xs font-semibold text-slate-700 dark:text-slate-300">
+                      {trendTakeaway.rangeText}
+                    </span>
+                  )}
                 </div>
-                <div className="text-xs font-mono tabular-nums text-indigo-700 dark:text-cyan-400 font-semibold">
-                  {formatFocusedMetricValue(focusedElement)}
-                </div>
+                <p className="text-xs text-slate-600 dark:text-slate-300 leading-snug">
+                  {trendTakeaway.summary}
+                </p>
               </div>
             </div>
 
-            <div className="flex items-center gap-1.5">
-              <button
-                type="button"
-                onClick={() => onInspectElementInTable(focusedElement)}
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-slate-100 dark:bg-[#182238] hover:bg-indigo-50 dark:hover:bg-cyan-950 text-xs font-semibold text-indigo-700 dark:text-cyan-300"
-              >
-                Table
-                <ArrowRight className="w-3 h-3" />
-              </button>
-              <button
-                type="button"
-                onClick={() => onOpenSpectraForElement(focusedElement)}
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold"
-              >
-                <Sparkles className="w-3 h-3" />
-                Spectrum
-              </button>
-            </div>
-          </div>
-        )}
-      </section>
+            {focusedElement && (
+              <div className="flex items-center justify-between lg:justify-end gap-3 shrink-0 border-t lg:border-t-0 lg:border-l border-slate-200 dark:border-slate-700/80 pt-1.5 lg:pt-0 lg:pl-3">
+                <div className="flex items-center gap-2 min-w-0">
+                  <span
+                    className={`w-8 h-8 rounded-lg border flex flex-col items-center justify-center font-mono shrink-0 ${
+                      CATEGORY_META[focusedElement.category].tileClasses
+                    }`}
+                  >
+                    <span className="text-[8px] leading-none opacity-75">{focusedElement.number}</span>
+                    <span className="text-xs font-bold leading-tight">{focusedElement.symbol}</span>
+                  </span>
+                  <div className="min-w-0">
+                    <div className="text-xs font-bold text-slate-900 dark:text-slate-100 truncate">
+                      {focusedElement.name}
+                    </div>
+                    <div className="text-xs font-mono tabular-nums text-indigo-700 dark:text-cyan-400 font-semibold">
+                      {formatFocusedMetricValue(focusedElement)}
+                    </div>
+                  </div>
+                </div>
 
-      {/* Main Center Stage Chart Area */}
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => onInspectElementInTable(focusedElement)}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-slate-100 dark:bg-[#182238] hover:bg-indigo-50 dark:hover:bg-cyan-950 text-xs font-semibold text-indigo-700 dark:text-cyan-300"
+                  >
+                    Table
+                    <ArrowRight className="w-3 h-3" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onOpenSpectraForElement(focusedElement)}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold"
+                  >
+                    <Sparkles className="w-3 h-3" />
+                    Spectrum
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {showDriversStrip && trendTakeaway.drivers && (
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 pt-1.5 border-t border-slate-200 dark:border-slate-800">
+              <div className="px-2 py-1 rounded-md bg-slate-50 dark:bg-[#0D1322] border border-slate-200/80 dark:border-slate-800">
+                <div className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-indigo-700 dark:text-cyan-400">
+                  <Layers className="w-3 h-3 shrink-0" />
+                  1. Energy Levels (n)
+                </div>
+                <p className="text-[11px] text-slate-700 dark:text-slate-300 leading-snug mt-0.5">
+                  {trendTakeaway.drivers.energyLevels}
+                </p>
+              </div>
+              <div className="px-2 py-1 rounded-md bg-slate-50 dark:bg-[#0D1322] border border-slate-200/80 dark:border-slate-800">
+                <div className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-amber-700 dark:text-amber-400">
+                  <Atom className="w-3 h-3 shrink-0" />
+                  2. Nuclear Charge (Z_eff)
+                </div>
+                <p className="text-[11px] text-slate-700 dark:text-slate-300 leading-snug mt-0.5">
+                  {trendTakeaway.drivers.nuclearCharge}
+                </p>
+              </div>
+              <div className="px-2 py-1 rounded-md bg-slate-50 dark:bg-[#0D1322] border border-slate-200/80 dark:border-slate-800">
+                <div className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
+                  <Magnet className="w-3 h-3 shrink-0" />
+                  3. Electron Attraction
+                </div>
+                <p className="text-[11px] text-slate-700 dark:text-slate-300 leading-snug mt-0.5">
+                  {trendTakeaway.drivers.electronAttraction}
+                </p>
+              </div>
+              <div className="px-2 py-1 rounded-md bg-slate-50 dark:bg-[#0D1322] border border-slate-200/80 dark:border-slate-800">
+                <div className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-rose-700 dark:text-rose-400">
+                  <Zap className="w-3 h-3 shrink-0" />
+                  4. Coulombic (F ∝ q₁q₂/r²)
+                </div>
+                <p className="text-[11px] text-slate-700 dark:text-slate-300 leading-snug mt-0.5">
+                  {trendTakeaway.drivers.coulombicAttraction}
+                </p>
+              </div>
+            </div>
+          )}
+        </section>
+      )}
+
+      {/* Main Center Stage Chart / Review Guide Area */}
       <div className="flex-1 min-h-0 overflow-hidden flex flex-col">
-        {layoutMode === '3d' ? (
+        {layoutMode === 'guide' ? (
+          <TrendsReviewGuide
+            axis={guideAxis}
+            onChangeAxis={setGuideAxis}
+            activeMetric={primaryMetric}
+            onOpenLiveChart={(metricKey) => {
+              setPrimaryMetric(metricKey);
+              setAxisMode(guideAxis);
+              setLayoutMode('single');
+            }}
+          />
+        ) : layoutMode === '3d' ? (
           <div className="flex-1 min-h-0 bg-white dark:bg-[#11192A] border border-slate-200 dark:border-slate-700/80 rounded-xl p-2 sm:p-3 overflow-hidden">
             <Periodic3DView
               selectedElement={focusedElement ?? selectedElement}
@@ -880,13 +998,171 @@ export const TrendsLabModule: React.FC<TrendsLabModuleProps> = ({
   );
 };
 
+const TrendsReviewGuide: React.FC<{
+  axis: 'period' | 'group';
+  onChangeAxis: (axis: 'period' | 'group') => void;
+  activeMetric: TrendPropertyKey;
+  onOpenLiveChart: (metricKey: Exclude<TrendPropertyKey, 'oxidationStates'>) => void;
+}> = ({ axis, onChangeAxis, activeMetric, onOpenLiveChart }) => {
+  return (
+    <div className="flex-1 min-h-0 flex flex-col gap-2 overflow-hidden">
+      {/* Study Guide Top Bar + Coulomb's Law Master Rule */}
+      <div className="shrink-0 bg-white dark:bg-[#11192A] border border-slate-200 dark:border-slate-700/80 rounded-xl px-3.5 py-2 flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-2.5 min-w-0">
+          <div className="flex items-center gap-1.5 text-sm font-bold text-slate-900 dark:text-slate-100">
+            <BookOpen className="w-4 h-4 text-indigo-600 dark:text-cyan-400" />
+            <span>Periodic Trends & Physical Drivers Review</span>
+          </div>
+          <div className="inline-flex items-center p-0.5 rounded-lg bg-slate-100 dark:bg-[#182238]">
+            <button
+              type="button"
+              onClick={() => onChangeAxis('period')}
+              className={`px-2.5 py-1 rounded-md text-xs font-semibold transition-colors ${
+                axis === 'period'
+                  ? 'bg-indigo-600 text-white dark:bg-cyan-500 dark:text-slate-950'
+                  : 'text-slate-600 dark:text-slate-300'
+              }`}
+            >
+              Across Row (Period →)
+            </button>
+            <button
+              type="button"
+              onClick={() => onChangeAxis('group')}
+              className={`px-2.5 py-1 rounded-md text-xs font-semibold transition-colors ${
+                axis === 'group'
+                  ? 'bg-indigo-600 text-white dark:bg-cyan-500 dark:text-slate-950'
+                  : 'text-slate-600 dark:text-slate-300'
+              }`}
+            >
+              Down Column (Group ↓)
+            </button>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-2 text-xs text-slate-700 dark:text-slate-200 bg-slate-50 dark:bg-[#0D1322] border border-slate-200 dark:border-slate-800 rounded-lg px-2.5 py-1">
+          <span className="font-mono font-bold text-rose-600 dark:text-rose-400">
+            Coulomb’s Law: F ∝ (q₁ · q₂) / r²
+          </span>
+          <span className="hidden xl:inline text-slate-500 dark:text-slate-400">
+            · q₁ = Nuclear Charge (Z_eff) · r = Distance / Energy Levels (n)
+          </span>
+        </div>
+      </div>
+
+      {/* 2x2 Summary Cards for the 4 Core Trends */}
+      <div className="flex-1 min-h-0 grid grid-cols-1 md:grid-cols-2 grid-rows-2 gap-2 overflow-hidden">
+        {QUANT_METRICS.map((key) => {
+          const meta = TREND_METRICS[key];
+          const drivers = axis === 'group' ? meta.colDrivers : meta.rowDrivers;
+          const isSelected = activeMetric === key;
+
+          return (
+            <section
+              key={key}
+              className={`min-h-0 bg-white dark:bg-[#11192A] border rounded-xl p-2.5 flex flex-col justify-between gap-1.5 overflow-hidden ${
+                isSelected
+                  ? 'border-indigo-400 dark:border-cyan-500'
+                  : 'border-slate-200 dark:border-slate-700/80'
+              }`}
+            >
+              <div className="flex items-start justify-between gap-2 shrink-0">
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className={`w-2.5 h-2.5 rounded-xs ${meta.dotClass}`} />
+                    <h3 className="text-sm font-bold text-slate-900 dark:text-slate-50">
+                      {meta.label}
+                    </h3>
+                    <span className="text-[11px] font-mono text-slate-500 dark:text-slate-400">
+                      ({METRIC_PLAIN_HINTS[key]} · {meta.unit})
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-slate-600 dark:text-slate-300 leading-snug mt-0.5">
+                    {meta.definition}
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => onOpenLiveChart(key)}
+                  className="shrink-0 inline-flex items-center gap-1 px-2 py-1 rounded-md bg-slate-100 dark:bg-[#182238] hover:bg-indigo-600 hover:text-white dark:hover:bg-cyan-500 dark:hover:text-slate-950 text-[11px] font-semibold text-indigo-700 dark:text-cyan-300 transition-colors"
+                >
+                  <span>Plot Graph</span>
+                  <ArrowRight className="w-3 h-3" />
+                </button>
+              </div>
+
+              {/* Across Row vs Down Column Direction Summary */}
+              <div className="grid grid-cols-2 gap-1.5 shrink-0 text-[11px]">
+                <div
+                  className={`px-2 py-1 rounded-md border ${
+                    axis === 'period'
+                      ? 'bg-indigo-50/80 dark:bg-cyan-950/40 border-indigo-200 dark:border-cyan-800 font-semibold text-indigo-900 dark:text-cyan-100'
+                      : 'bg-slate-50 dark:bg-[#0D1322] border-slate-200/70 dark:border-slate-800 text-slate-600 dark:text-slate-400'
+                  }`}
+                >
+                  Across Row → : <span className="font-mono">{meta.rowDirection}</span>
+                </div>
+                <div
+                  className={`px-2 py-1 rounded-md border ${
+                    axis === 'group'
+                      ? 'bg-indigo-50/80 dark:bg-cyan-950/40 border-indigo-200 dark:border-cyan-800 font-semibold text-indigo-900 dark:text-cyan-100'
+                      : 'bg-slate-50 dark:bg-[#0D1322] border-slate-200/70 dark:border-slate-800 text-slate-600 dark:text-slate-400'
+                  }`}
+                >
+                  Down Col ↓ : <span className="font-mono">{meta.colDirection}</span>
+                </div>
+              </div>
+
+              {/* 4 Physical Drivers Sub-Grid */}
+              <div className="flex-1 min-h-0 grid grid-cols-2 gap-1.5 text-[11px]">
+                <div className="px-2 py-1 rounded-md bg-slate-50 dark:bg-[#0D1322] border border-slate-200/70 dark:border-slate-800 flex flex-col justify-center">
+                  <span className="font-bold text-[10px] uppercase tracking-wider text-indigo-700 dark:text-cyan-400">
+                    Energy Levels (n)
+                  </span>
+                  <span className="text-slate-700 dark:text-slate-200 leading-tight mt-0.5">
+                    {drivers.energyLevels}
+                  </span>
+                </div>
+                <div className="px-2 py-1 rounded-md bg-slate-50 dark:bg-[#0D1322] border border-slate-200/70 dark:border-slate-800 flex flex-col justify-center">
+                  <span className="font-bold text-[10px] uppercase tracking-wider text-amber-700 dark:text-amber-400">
+                    Nuclear Charge (Z_eff)
+                  </span>
+                  <span className="text-slate-700 dark:text-slate-200 leading-tight mt-0.5">
+                    {drivers.nuclearCharge}
+                  </span>
+                </div>
+                <div className="px-2 py-1 rounded-md bg-slate-50 dark:bg-[#0D1322] border border-slate-200/70 dark:border-slate-800 flex flex-col justify-center">
+                  <span className="font-bold text-[10px] uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
+                    Electron Attraction
+                  </span>
+                  <span className="text-slate-700 dark:text-slate-200 leading-tight mt-0.5">
+                    {drivers.electronAttraction}
+                  </span>
+                </div>
+                <div className="px-2 py-1 rounded-md bg-slate-50 dark:bg-[#0D1322] border border-slate-200/70 dark:border-slate-800 flex flex-col justify-center">
+                  <span className="font-bold text-[10px] uppercase tracking-wider text-rose-700 dark:text-rose-400">
+                    Coulombic (F ∝ q₁q₂/r²)
+                  </span>
+                  <span className="text-slate-700 dark:text-slate-200 leading-tight mt-0.5">
+                    {drivers.coulombicAttraction}
+                  </span>
+                </div>
+              </div>
+            </section>
+          );
+        })}
+      </div>
+    </div>
+  );
+};
+
 const EmptyTrendsState: React.FC<{ onEnableDefaults: () => void }> = ({ onEnableDefaults }) => (
   <div className="flex-1 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-8 flex flex-col items-center justify-center text-center space-y-3">
     <p className="text-base font-semibold text-slate-900 dark:text-slate-100">
       Select at least one property above to plot
     </p>
     <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 max-w-md">
-      Click Atomic Radius, Electronegativity, Ionization Energy, or Electron Affinity in the Property bar to compare trends.
+      Click Atomic Radius, Ionization Energy, Electronegativity, or Electron Affinity in the Trend bar to compare trends.
     </p>
     <button
       type="button"
