@@ -184,62 +184,65 @@ export const EmissionTubesModule: React.FC<EmissionTubesModuleProps> = ({
 
   return (
     <div className="h-full w-full overflow-hidden flex flex-col gap-2.5 p-2.5 sm:p-3">
-      {/* Slim Top Mode & Control Bar (no bloated double header) */}
-      <div className="shrink-0 flex flex-wrap items-center justify-between gap-2.5">
+      {/* Framed Top Mode & Control Bar */}
+      <div className="shrink-0 bg-white dark:bg-[#11192A] border border-slate-200 dark:border-slate-700/90 rounded-xl px-3 py-2 flex flex-wrap items-center justify-between gap-2.5 shadow-xs">
         <div className="flex flex-wrap items-center gap-2.5">
           <div
-            className="inline-flex p-0.5 rounded-lg bg-slate-200/80 dark:bg-[#182238]"
+            className="inline-flex p-0.5 rounded-lg bg-slate-100 dark:bg-[#0B1120] border border-slate-300/90 dark:border-slate-600/80"
             role="group"
             aria-label="Emission lab mode"
           >
             <button
               type="button"
+              aria-pressed={apparatusMode === 'discharge'}
               onClick={() => handleSwitchMode('discharge')}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold transition-colors whitespace-nowrap ${
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
                 apparatusMode === 'discharge'
-                  ? 'bg-white dark:bg-[#080C15] text-slate-900 dark:text-slate-100 shadow-xs'
-                  : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                  ? 'bg-indigo-600 text-white dark:bg-cyan-500 dark:text-slate-950 shadow-xs'
+                  : 'text-slate-700 dark:text-slate-200 hover:bg-white/70 dark:hover:bg-slate-800/70'
               }`}
             >
-              <Zap className="w-3.5 h-3.5 text-indigo-600 dark:text-cyan-400" aria-hidden="true" />
+              <Zap className="w-3.5 h-3.5" aria-hidden="true" />
               <span>Gas Discharge Tubes</span>
             </button>
             <button
               type="button"
+              aria-pressed={apparatusMode === 'flame'}
               onClick={() => handleSwitchMode('flame')}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold transition-colors whitespace-nowrap ${
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
                 apparatusMode === 'flame'
-                  ? 'bg-white dark:bg-[#080C15] text-slate-900 dark:text-slate-100 shadow-xs'
-                  : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                  ? 'bg-indigo-600 text-white dark:bg-cyan-500 dark:text-slate-950 shadow-xs'
+                  : 'text-slate-700 dark:text-slate-200 hover:bg-white/70 dark:hover:bg-slate-800/70'
               }`}
             >
-              <Flame className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" aria-hidden="true" />
+              <Flame className="w-3.5 h-3.5" aria-hidden="true" />
               <span>Flame Tests</span>
             </button>
             <button
               type="button"
+              aria-pressed={apparatusMode === 'mystery'}
               onClick={() => handleSwitchMode('mystery')}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold transition-colors whitespace-nowrap ${
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
                 apparatusMode === 'mystery'
-                  ? 'bg-white dark:bg-[#080C15] text-slate-900 dark:text-slate-100 shadow-xs'
-                  : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                  ? 'bg-indigo-600 text-white dark:bg-cyan-500 dark:text-slate-950 shadow-xs'
+                  : 'text-slate-700 dark:text-slate-200 hover:bg-white/70 dark:hover:bg-slate-800/70'
               }`}
             >
-              <HelpCircle className="w-3.5 h-3.5 text-violet-600 dark:text-violet-400" aria-hidden="true" />
+              <HelpCircle className="w-3.5 h-3.5" aria-hidden="true" />
               <span>Unknown Gas Mystery</span>
             </button>
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 pl-2 border-l border-slate-200 dark:border-slate-700">
           {apparatusMode !== 'mystery' && (
-            <label className="inline-flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-300">
-              <span className="font-medium whitespace-nowrap">Compare:</span>
+            <label className="inline-flex items-center gap-1.5 text-xs text-slate-700 dark:text-slate-200">
+              <span className="font-semibold whitespace-nowrap">Compare:</span>
               <select
                 value={compareNumber ?? ''}
                 onChange={(e) => setCompareNumber(e.target.value ? Number(e.target.value) : null)}
                 aria-label="Compare second tube spectrum"
-                className="px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#11192A] text-slate-900 dark:text-slate-100 text-xs font-medium"
+                className="px-2.5 py-1 rounded-lg border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-[#0B1120] text-slate-900 dark:text-slate-100 text-xs font-semibold cursor-pointer"
               >
                 <option value="">None (Single Tube)</option>
                 {DISCHARGE_TUBES.map((t) => {
@@ -258,9 +261,9 @@ export const EmissionTubesModule: React.FC<EmissionTubesModuleProps> = ({
             <button
               type="button"
               onClick={onOpenHydrogenQuantum}
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-indigo-300 dark:border-cyan-700 bg-indigo-50 dark:bg-cyan-950/60 text-xs font-semibold text-indigo-800 dark:text-cyan-200 hover:bg-indigo-100 dark:hover:bg-cyan-900/60 whitespace-nowrap"
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-indigo-300 dark:border-cyan-700 bg-indigo-50 dark:bg-cyan-950/60 text-xs font-semibold text-indigo-800 dark:text-cyan-200 hover:bg-indigo-100 dark:hover:bg-cyan-900/60 whitespace-nowrap cursor-pointer"
             >
-              <span>H Quantum Model</span>
+              <span>Bohr Model</span>
               <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
             </button>
           )}
@@ -268,7 +271,7 @@ export const EmissionTubesModule: React.FC<EmissionTubesModuleProps> = ({
           <button
             type="button"
             onClick={() => onOpenSpectraForElement(activeSubject)}
-            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#11192A] hover:bg-slate-50 dark:hover:bg-[#182238] text-xs font-semibold text-slate-700 dark:text-slate-200 whitespace-nowrap"
+            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-[#162034] hover:border-indigo-400 dark:hover:border-cyan-400 text-xs font-semibold text-slate-800 dark:text-slate-100 whitespace-nowrap cursor-pointer"
           >
             <Sparkles className="w-3.5 h-3.5 text-indigo-600 dark:text-cyan-400" aria-hidden="true" />
             <span>Open in Spectra</span>

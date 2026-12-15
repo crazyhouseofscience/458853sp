@@ -123,13 +123,13 @@ export const AtomicSpectraModule: React.FC<AtomicSpectraModuleProps> = ({
 
   return (
     <div className="h-full w-full relative overflow-hidden flex flex-col gap-2.5 p-2.5 sm:p-3">
-      {/* Slim Toolbar Header */}
-      <header className="shrink-0 flex flex-wrap items-center justify-between gap-2 px-0.5">
+      {/* Framed Top Toolbar */}
+      <header className="shrink-0 bg-white dark:bg-[#11192A] border border-slate-200 dark:border-slate-700/90 rounded-xl px-3 py-2 flex flex-wrap items-center justify-between gap-2 shadow-xs">
         <div className="flex items-center gap-2.5 min-w-0">
           <button
             type="button"
             onClick={() => setLeftOpen((o) => !o)}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#11192A] hover:bg-indigo-50 dark:hover:bg-[#182238] text-xs font-semibold text-slate-800 dark:text-slate-100 transition-colors whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-[#162034] hover:border-indigo-400 dark:hover:border-cyan-400 text-xs font-semibold text-slate-800 dark:text-slate-100 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
             <PanelLeft className="w-3.5 h-3.5 text-indigo-600 dark:text-cyan-400" aria-hidden="true" />
             <span>Samples &amp; Setup</span>
@@ -139,36 +139,38 @@ export const AtomicSpectraModule: React.FC<AtomicSpectraModuleProps> = ({
             <h1 className="text-sm sm:text-base font-bold text-slate-900 dark:text-slate-50 truncate">
               {activeSubject.number}. {activeSubject.name} ({activeSubject.symbol})
             </h1>
-            <span className="hidden md:inline text-xs font-mono text-slate-500 dark:text-slate-400 truncate">
+            <span className="hidden md:inline text-xs font-mono text-slate-500 dark:text-slate-300 truncate">
               · {profile.source === 'nist' ? 'NIST Observed Lines' : 'Valence Transition Model'}
             </span>
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 shrink-0">
+        <div className="flex flex-wrap items-center gap-2 shrink-0 pl-2 border-l border-slate-200 dark:border-slate-700">
           <div
-            className="inline-flex items-center p-0.5 bg-slate-200/80 dark:bg-[#182238] rounded-lg"
+            className="inline-flex items-center p-0.5 bg-slate-100 dark:bg-[#0B1120] border border-slate-300/90 dark:border-slate-600/80 rounded-lg"
             role="group"
             aria-label="Spectrum display mode"
           >
             <button
               type="button"
+              aria-pressed={spectrumMode === 'emission'}
               onClick={() => setSpectrumMode('emission')}
-              className={`px-3 py-1 rounded-md text-xs font-semibold transition-colors whitespace-nowrap ${
+              className={`px-3 py-1 rounded-md text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
                 spectrumMode === 'emission'
-                  ? 'bg-white dark:bg-[#080C15] text-slate-900 dark:text-slate-100 shadow-xs'
-                  : 'text-slate-600 dark:text-slate-300'
+                  ? 'bg-indigo-600 text-white dark:bg-cyan-500 dark:text-slate-950 shadow-xs'
+                  : 'text-slate-700 dark:text-slate-200 hover:bg-white/70 dark:hover:bg-slate-800/70'
               }`}
             >
               Emission
             </button>
             <button
               type="button"
+              aria-pressed={spectrumMode === 'absorption'}
               onClick={() => setSpectrumMode('absorption')}
-              className={`px-3 py-1 rounded-md text-xs font-semibold transition-colors whitespace-nowrap ${
+              className={`px-3 py-1 rounded-md text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
                 spectrumMode === 'absorption'
-                  ? 'bg-white dark:bg-[#080C15] text-slate-900 dark:text-slate-100 shadow-xs'
-                  : 'text-slate-600 dark:text-slate-300'
+                  ? 'bg-indigo-600 text-white dark:bg-cyan-500 dark:text-slate-950 shadow-xs'
+                  : 'text-slate-700 dark:text-slate-200 hover:bg-white/70 dark:hover:bg-slate-800/70'
               }`}
             >
               Absorption
@@ -179,7 +181,7 @@ export const AtomicSpectraModule: React.FC<AtomicSpectraModuleProps> = ({
             <button
               type="button"
               onClick={onOpenEmissionTubes}
-              className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#11192A] hover:bg-indigo-50 dark:hover:bg-[#182238] text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors whitespace-nowrap"
+              className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-[#162034] hover:border-indigo-400 dark:hover:border-cyan-400 text-xs font-semibold text-slate-800 dark:text-slate-100 transition-colors whitespace-nowrap cursor-pointer"
             >
               <Sparkles className="w-3.5 h-3.5 text-indigo-600 dark:text-cyan-400" aria-hidden="true" />
               <span>View in Tube Lab</span>
@@ -190,9 +192,9 @@ export const AtomicSpectraModule: React.FC<AtomicSpectraModuleProps> = ({
             <button
               type="button"
               onClick={onOpenHydrogenQuantum}
-              className="hidden sm:inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#11192A] hover:bg-indigo-50 dark:hover:bg-[#182238] text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors whitespace-nowrap"
+              className="hidden sm:inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-[#162034] hover:border-indigo-400 dark:hover:border-cyan-400 text-xs font-semibold text-slate-800 dark:text-slate-100 transition-colors whitespace-nowrap cursor-pointer"
             >
-              <span>H Quantum</span>
+              <span>Bohr Model</span>
               <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
             </button>
           )}
@@ -200,7 +202,7 @@ export const AtomicSpectraModule: React.FC<AtomicSpectraModuleProps> = ({
           <button
             type="button"
             onClick={() => setRightOpen((o) => !o)}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#11192A] hover:bg-indigo-50 dark:hover:bg-[#182238] text-xs font-semibold text-slate-800 dark:text-slate-100 transition-colors whitespace-nowrap"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-[#162034] hover:border-indigo-400 dark:hover:border-cyan-400 text-xs font-semibold text-slate-800 dark:text-slate-100 transition-colors whitespace-nowrap cursor-pointer"
           >
             <span>All Lines ({profile.lines.length})</span>
             <PanelRight className="w-3.5 h-3.5 text-indigo-600 dark:text-cyan-400" aria-hidden="true" />

@@ -6,7 +6,6 @@
 import React, { useEffect, useState } from 'react';
 import { Lock, Moon, Search, Sun } from 'lucide-react';
 import { ELEMENTS, ELEMENT_BY_NUMBER } from './data/elements';
-import { CATEGORY_META } from './data/groups';
 import { AccessGate } from './components/AccessGate';
 import {
   ChemicalElement,
@@ -19,6 +18,8 @@ import { EmissionTubesModule } from './components/EmissionTubesModule';
 import { HydrogenQuantumModule } from './components/HydrogenQuantumModule';
 import { QuantumModelModule } from './components/QuantumModelModule';
 import { SpectroscopeModule } from './components/SpectroscopeModule';
+import { WaveDualityModule } from './components/WaveDualityModule';
+import { CoulombicAttractionLab } from './components/CoulombicAttractionLab';
 import { PeriodicTableModule, StudyLevel } from './components/PeriodicTableModule';
 import { SearchModal } from './components/SearchModal';
 import { TrendsLabModule } from './components/TrendsLabModule';
@@ -29,7 +30,9 @@ type AppModule =
   | 'spectra'
   | 'tubes'
   | 'bohr'
+  | 'waveDuality'
   | 'quantumModel'
+  | 'coulomb'
   | 'spectroscope';
 
 export default function App() {
@@ -47,7 +50,6 @@ export default function App() {
   const [trendMetric, setTrendMetric] = useState<TrendPropertyKey | undefined>(undefined);
 
   const [isSearchOpen, setIsSearchOpen] = useState(false);
-  const [inlineQuery, setInlineQuery] = useState('');
 
   const [isDark, setIsDark] = useState<boolean>(() => {
     if (typeof window === 'undefined') return false;
@@ -89,29 +91,15 @@ export default function App() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [authToken]);
 
-  const inlineMatches = React.useMemo(() => {
-    const q = inlineQuery.trim().toLowerCase();
-    if (!q) return [];
-    const numericQ = Number(q);
-    return ELEMENTS.filter(
-      (el) =>
-        el.number === numericQ ||
-        el.symbol.toLowerCase().includes(q) ||
-        el.name.toLowerCase().includes(q)
-    ).slice(0, 6);
-  }, [inlineQuery]);
-
   const handleInspectElement = (el: ChemicalElement) => {
     setSelectedElement(el);
     setActiveGroupId(null);
     setActiveModule('table');
-    setInlineQuery('');
   };
 
   const handleOpenSpectraForElement = (el: ChemicalElement) => {
     setSelectedElement(el);
     setActiveModule('spectra');
-    setInlineQuery('');
   };
 
   const handleSelectGroupFromSearch = (grp: GroupInfo) => {
@@ -130,13 +118,15 @@ export default function App() {
   };
 
   const navItems = [
-    { id: 'table', label: 'Periodic Table' },
-    { id: 'trends', label: 'Periodic Trends' },
-    { id: 'spectra', label: 'Atomic Spectra' },
-    { id: 'tubes', label: 'Emission Tubes' },
-    { id: 'bohr', label: 'Bohr' },
-    { id: 'quantumModel', label: 'Quantum Model' },
-    { id: 'spectroscope', label: 'Spectroscope' },
+    { id: 'table', label: 'Periodic Table', shortLabel: 'Table' },
+    { id: 'trends', label: 'Periodic Trends', shortLabel: 'Trends' },
+    { id: 'spectra', label: 'Atomic Spectra', shortLabel: 'Spectra' },
+    { id: 'tubes', label: 'Emission Tubes', shortLabel: 'Tubes' },
+    { id: 'bohr', label: 'Bohr', shortLabel: 'Bohr' },
+    { id: 'waveDuality', label: 'Wave Duality', shortLabel: 'Wave' },
+    { id: 'quantumModel', label: 'Quantum Model', shortLabel: 'Quantum' },
+    { id: 'coulomb', label: 'Coulombic Lab', shortLabel: 'Coulomb' },
+    { id: 'spectroscope', label: 'Spectroscope', shortLabel: 'Scope' },
   ] as const;
 
   if (!authToken) {
@@ -171,7 +161,7 @@ export default function App() {
           {/* Zone 2: Concise single-line nav links */}
           <nav
             aria-label="Primary navigation"
-            className="hidden md:flex items-center gap-3.5 lg:gap-5 text-xs lg:text-sm font-medium"
+            className="hidden md:flex items-center gap-2.5 lg:gap-4 text-xs lg:text-sm font-medium"
           >
             {navItems.map((item) => {
               const active = activeModule === item.id;
@@ -193,11 +183,31 @@ export default function App() {
             })}
           </nav>
 
-          {/* Zone 3: Primary Action */}
-          <div className="flex items-center shrink-0">
+          {/* Zone 3: Global Actions (Theme + Find Element) */}
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => setIsDark((prev) => !prev)}
+              aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-[#162034] hover:border-indigo-400 dark:hover:border-cyan-400 text-xs font-semibold text-slate-800 dark:text-slate-100 transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-indigo-500"
+            >
+              {isDark ? (
+                <>
+                  <Sun className="w-3.5 h-3.5 text-amber-400" aria-hidden="true" />
+                  <span className="hidden sm:inline">Light</span>
+                </>
+              ) : (
+                <>
+                  <Moon className="w-3.5 h-3.5 text-slate-600" aria-hidden="true" />
+                  <span className="hidden sm:inline">Dark</span>
+                </>
+              )}
+            </button>
+
             <button
               type="button"
               onClick={() => setIsSearchOpen(true)}
+              title="Find Element (/ or Cmd+K)"
               className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 dark:bg-cyan-500 dark:hover:bg-cyan-400 text-white dark:text-slate-950 text-xs sm:text-sm font-semibold shadow-xs transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500 cursor-pointer"
             >
               <Search className="w-3.5 h-3.5" aria-hidden="true" />
@@ -224,120 +234,12 @@ export default function App() {
                     : 'text-slate-600 dark:text-slate-400'
                 }`}
               >
-                {item.label}
+                {item.shortLabel}
               </button>
             );
           })}
         </nav>
       </header>
-
-      {/* Slim Workspace Utility Strip: Quick Jump + Active Element + Theme Switch (hidden on Bohr, Quantum Model, and Spectroscope to maximize viewport height) */}
-      {activeModule !== 'bohr' && activeModule !== 'quantumModel' && activeModule !== 'spectroscope' && (
-        <div className="shrink-0 border-b border-slate-200/80 dark:border-slate-800 bg-slate-100/80 dark:bg-[#0B101B]">
-          <div className="w-full px-3 sm:px-5 h-8 flex items-center justify-between gap-3">
-            <div className="relative flex-1 min-w-[180px] max-w-sm">
-              <div className="flex items-center gap-2 px-2.5 py-1 rounded-md bg-white dark:bg-[#131B2C] border border-slate-200 dark:border-slate-700/80 focus-within:border-indigo-500">
-                <Search className="w-3.5 h-3.5 text-slate-400 shrink-0" aria-hidden="true" />
-                <input
-                  type="text"
-                  value={inlineQuery}
-                  onChange={(e) => setInlineQuery(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' && inlineMatches.length > 0) {
-                      if (activeModule === 'spectra' || activeModule === 'tubes') {
-                        setSelectedElement(inlineMatches[0]);
-                        setInlineQuery('');
-                      } else {
-                        handleInspectElement(inlineMatches[0]);
-                      }
-                    } else if (e.key === 'Escape') {
-                      setInlineQuery('');
-                    }
-                  }}
-                  placeholder="Quick jump: Hydrogen, Au, 17..."
-                  aria-label="Quick element search"
-                  className="w-full bg-transparent text-xs text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none"
-                />
-                <span className="hidden sm:inline text-xs font-mono text-slate-400 shrink-0">
-                  /
-                </span>
-              </div>
-
-              {inlineMatches.length > 0 && (
-                <div
-                  role="listbox"
-                  aria-label="Quick element suggestions"
-                  className="absolute left-0 right-0 mt-1 z-50 bg-white dark:bg-[#11192A] border border-slate-200 dark:border-slate-700 rounded-xl shadow-lg overflow-hidden divide-y divide-slate-100 dark:divide-slate-800"
-                >
-                  {inlineMatches.map((el) => (
-                    <button
-                      key={el.number}
-                      type="button"
-                      role="option"
-                      aria-selected={el.number === selectedElement.number}
-                      onClick={() => {
-                        if (activeModule === 'spectra' || activeModule === 'tubes') {
-                          setSelectedElement(el);
-                          setInlineQuery('');
-                        } else {
-                          handleInspectElement(el);
-                        }
-                      }}
-                      className="w-full px-3 py-2 flex items-center justify-between text-left text-xs hover:bg-indigo-50 dark:hover:bg-[#182238] transition-colors"
-                    >
-                      <span className="flex items-center gap-2 font-medium text-slate-900 dark:text-slate-100">
-                        <span
-                          className={`w-5 h-5 rounded border flex items-center justify-center font-mono text-[11px] font-bold ${
-                            CATEGORY_META[el.category].tileClasses
-                          }`}
-                        >
-                          {el.symbol}
-                        </span>
-                        <span>{el.name}</span>
-                      </span>
-                      <span className="font-mono text-slate-500 dark:text-slate-300">
-                        Z={el.number}
-                      </span>
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
-
-            <div className="flex items-center gap-3 ml-auto shrink-0">
-              <button
-                type="button"
-                onClick={() => setActiveModule('table')}
-                className="hidden sm:inline-flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white"
-              >
-                <span>Active:</span>
-                <span className="font-mono font-semibold text-slate-900 dark:text-slate-100">
-                  {selectedElement.symbol} ({selectedElement.number}) · {selectedElement.name}
-                </span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setIsDark((prev) => !prev)}
-                aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
-                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#131B2C] hover:bg-slate-50 dark:hover:bg-[#182238] text-xs font-semibold text-slate-800 dark:text-slate-100 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-              >
-                {isDark ? (
-                  <>
-                    <Sun className="w-3.5 h-3.5 text-amber-400" aria-hidden="true" />
-                    <span className="hidden sm:inline">Light</span>
-                  </>
-                ) : (
-                  <>
-                    <Moon className="w-3.5 h-3.5 text-slate-600" aria-hidden="true" />
-                    <span className="hidden sm:inline">Dark</span>
-                  </>
-                )}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
 
       {/* Zero-Scrollbar Full-Viewport Center Stage Container */}
       <main className="flex-1 min-h-0 w-full overflow-hidden">
@@ -397,8 +299,12 @@ export default function App() {
           <HydrogenQuantumModule
             onOpenSpectraForElement={handleOpenSpectraForElement}
             onInspectElementInTable={handleInspectElement}
-            isDark={isDark}
-            onToggleTheme={() => setIsDark((prev) => !prev)}
+          />
+        )}
+
+        {activeModule === 'waveDuality' && (
+          <WaveDualityModule
+            onOpenQuantumModel={() => setActiveModule('quantumModel')}
           />
         )}
 
@@ -406,19 +312,21 @@ export default function App() {
           <QuantumModelModule
             selectedElement={selectedElement}
             onSelectElement={(el) => setSelectedElement(el)}
-            onReturnToPeriodicTable={() => setActiveModule('table')}
             onOpenBohrModule={() => setActiveModule('bohr')}
+            onOpenWaveDualityModule={() => setActiveModule('waveDuality')}
             isDark={isDark}
-            onToggleTheme={() => setIsDark((prev) => !prev)}
           />
         )}
 
-        {activeModule === 'spectroscope' && (
-          <SpectroscopeModule
+        {activeModule === 'coulomb' && (
+          <CoulombicAttractionLab
+            selectedElement={selectedElement}
+            onInspectElementInTable={handleInspectElement}
             isDark={isDark}
-            onToggleTheme={() => setIsDark((prev) => !prev)}
           />
         )}
+
+        {activeModule === 'spectroscope' && <SpectroscopeModule />}
       </main>
 
       {/* Command Search Modal */}

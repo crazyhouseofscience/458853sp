@@ -7,10 +7,8 @@ import {
   EyeOff,
   GitCompare,
   Lightbulb,
-  Moon,
   Power,
   Sparkles,
-  Sun,
   X,
 } from 'lucide-react';
 import { wavelengthToCssColor, wavelengthToEnergyEv, wavelengthToFrequencyThz, wavelengthToRgb } from '../data/spectra';
@@ -22,10 +20,7 @@ import {
 } from '../data/whiteLightSources';
 import { SlideDrawer } from './SlideDrawer';
 
-interface SpectroscopeModuleProps {
-  isDark: boolean;
-  onToggleTheme: () => void;
-}
+export const SpectroscopeModule: React.FC = () => {
 
 const MIN_NM = 380;
 const MAX_NM = 720;
@@ -345,10 +340,6 @@ const EyepieceSpectrumStrip: React.FC<{
   );
 };
 
-export const SpectroscopeModule: React.FC<SpectroscopeModuleProps> = ({
-  isDark,
-  onToggleTheme,
-}) => {
   const [selectedSourceId, setSelectedSourceId] = useState<string>(WHITE_LIGHT_SOURCES[0].id);
   const [compareSourceId, setCompareSourceId] = useState<string | null>(null);
   const [slitWidth, setSlitWidth] = useState<SlitWidthMode>('narrow');
@@ -437,15 +428,16 @@ export const SpectroscopeModule: React.FC<SpectroscopeModuleProps> = ({
   return (
     <div className="h-full w-full relative overflow-hidden flex flex-col gap-1.5 px-2.5 py-1.5 sm:px-3.5 sm:py-2">
       {/* Organized Header Toolbar */}
-      <header className="shrink-0 flex flex-wrap items-center justify-between gap-2 px-0.5">
+      {/* Top Lab Toolbar */}
+      <header className="shrink-0 bg-white dark:bg-[#11192A] border border-slate-200 dark:border-slate-700/90 rounded-xl px-3 py-2 flex flex-wrap items-center justify-between gap-2 shadow-xs">
         <div className="flex flex-wrap items-center gap-2 min-w-0">
-          <h1 className="text-sm sm:text-base font-bold text-slate-900 dark:text-slate-50 whitespace-nowrap">
+          <h1 className="text-sm sm:text-base font-bold text-slate-900 dark:text-slate-50 whitespace-nowrap mr-1">
             Spectroscope
           </h1>
 
           {/* Clear Light Source Selector */}
-          <div className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-50/70 dark:bg-[#131B2C] border border-indigo-200/80 dark:border-slate-700/90 px-2 py-0.5">
-            <span className="text-[11px] font-bold text-indigo-700 dark:text-cyan-400 whitespace-nowrap">
+          <div className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-50/70 dark:bg-[#0B1120] border border-indigo-200/90 dark:border-slate-600/80 px-2 py-1">
+            <span className="text-xs font-bold text-indigo-700 dark:text-cyan-400 whitespace-nowrap">
               Light Source:
             </span>
             <button
@@ -453,7 +445,7 @@ export const SpectroscopeModule: React.FC<SpectroscopeModuleProps> = ({
               onClick={() => stepSource(-1)}
               title="Previous light source"
               aria-label="Previous light source"
-              className="p-0.5 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0B101B] text-slate-600 dark:text-slate-300 hover:border-indigo-500 dark:hover:border-cyan-400 cursor-pointer"
+              className="p-0.5 rounded border border-slate-300 dark:border-slate-600 bg-white dark:bg-[#162034] text-slate-700 dark:text-slate-200 hover:border-indigo-500 dark:hover:border-cyan-400 cursor-pointer"
             >
               <ChevronLeft className="w-3.5 h-3.5" />
             </button>
@@ -461,7 +453,7 @@ export const SpectroscopeModule: React.FC<SpectroscopeModuleProps> = ({
               aria-label="Select light source"
               value={selectedSourceId}
               onChange={(e) => selectPrimarySource(e.target.value)}
-              className="px-2 py-0.5 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0B101B] text-slate-900 dark:text-slate-100 text-xs font-semibold focus:outline-none focus:border-indigo-500 dark:focus:border-cyan-400 cursor-pointer"
+              className="px-2 py-0.5 rounded border border-slate-300 dark:border-slate-600 bg-white dark:bg-[#162034] text-slate-900 dark:text-slate-100 text-xs font-semibold focus:outline-none focus:border-indigo-500 dark:focus:border-cyan-400 cursor-pointer"
             >
               <optgroup label="Natural Sunlight">
                 {WHITE_LIGHT_SOURCES.filter((s) => s.category === 'Sunlight').map((s) => (
@@ -504,7 +496,7 @@ export const SpectroscopeModule: React.FC<SpectroscopeModuleProps> = ({
               onClick={() => stepSource(1)}
               title="Next light source"
               aria-label="Next light source"
-              className="p-0.5 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0B101B] text-slate-600 dark:text-slate-300 hover:border-indigo-500 dark:hover:border-cyan-400 cursor-pointer"
+              className="p-0.5 rounded border border-slate-300 dark:border-slate-600 bg-white dark:bg-[#162034] text-slate-700 dark:text-slate-200 hover:border-indigo-500 dark:hover:border-cyan-400 cursor-pointer"
             >
               <ChevronRight className="w-3.5 h-3.5" />
             </button>
@@ -514,10 +506,11 @@ export const SpectroscopeModule: React.FC<SpectroscopeModuleProps> = ({
           <button
             type="button"
             onClick={() => setIsLightOn((o) => !o)}
+            aria-pressed={isLightOn}
             className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
               isLightOn
-                ? 'border-emerald-500/60 bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300'
-                : 'border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-[#131B2C] text-slate-600 dark:text-slate-400'
+                ? 'border-emerald-500/70 bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300'
+                : 'border-slate-300 dark:border-slate-600 bg-slate-100 dark:bg-[#0E1628] text-slate-700 dark:text-slate-300'
             }`}
           >
             <Power className="w-3.5 h-3.5" aria-hidden="true" />
@@ -525,14 +518,15 @@ export const SpectroscopeModule: React.FC<SpectroscopeModuleProps> = ({
           </button>
 
           {/* Slit Width Selector */}
-          <div className="inline-flex items-center gap-1 bg-slate-100 dark:bg-[#131B2C] border border-slate-200 dark:border-slate-800 rounded-lg p-0.5 text-xs">
-            <span className="px-1.5 text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+          <div className="inline-flex items-center gap-1 bg-slate-100 dark:bg-[#0B1120] border border-slate-300/90 dark:border-slate-600/80 rounded-lg p-0.5 text-xs">
+            <span className="px-1.5 text-xs font-semibold text-slate-600 dark:text-slate-300">
               Slit:
             </span>
             {(['narrow', 'medium', 'wide'] as const).map((w) => (
               <button
                 key={w}
                 type="button"
+                aria-pressed={slitWidth === w}
                 onClick={() => setSlitWidth(w)}
                 title={
                   w === 'narrow'
@@ -541,10 +535,10 @@ export const SpectroscopeModule: React.FC<SpectroscopeModuleProps> = ({
                       ? 'Medium slit: standard handheld spectroscope view'
                       : 'Wide slit: brighter view, adjacent lines blur together'
                 }
-                className={`px-2 py-0.5 rounded-md text-[11px] font-semibold capitalize transition-colors cursor-pointer ${
+                className={`px-2.5 py-0.5 rounded-md text-xs font-semibold capitalize transition-colors cursor-pointer ${
                   slitWidth === w
                     ? 'bg-indigo-600 text-white dark:bg-cyan-500 dark:text-slate-950'
-                    : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                    : 'text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
                 {w}
@@ -554,9 +548,10 @@ export const SpectroscopeModule: React.FC<SpectroscopeModuleProps> = ({
         </div>
 
         {/* Right Toolbar Actions */}
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex items-center gap-2 shrink-0 pl-2 border-l border-slate-200 dark:border-slate-700">
           <button
             type="button"
+            aria-pressed={Boolean(compareSourceId)}
             onClick={() =>
               setCompareSourceId(
                 compareSourceId
@@ -567,7 +562,7 @@ export const SpectroscopeModule: React.FC<SpectroscopeModuleProps> = ({
             className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
               compareSourceId
                 ? 'border-indigo-500 bg-indigo-600 text-white dark:border-cyan-400 dark:bg-cyan-500 dark:text-slate-950'
-                : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-[#131B2C] text-slate-700 dark:text-slate-200 hover:border-indigo-400'
+                : 'border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-[#162034] text-slate-800 dark:text-slate-100 hover:border-indigo-400 dark:hover:border-cyan-400'
             }`}
           >
             <GitCompare className="w-3.5 h-3.5" aria-hidden="true" />
@@ -577,29 +572,10 @@ export const SpectroscopeModule: React.FC<SpectroscopeModuleProps> = ({
           <button
             type="button"
             onClick={() => setGuideOpen(true)}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#131B2C] hover:bg-indigo-50 dark:hover:bg-[#182238] text-xs font-semibold text-slate-800 dark:text-slate-100 transition-colors whitespace-nowrap cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-[#162034] hover:border-indigo-400 dark:hover:border-cyan-400 text-xs font-semibold text-slate-800 dark:text-slate-100 transition-colors whitespace-nowrap cursor-pointer"
           >
             <BookOpen className="w-3.5 h-3.5 text-indigo-600 dark:text-cyan-400" aria-hidden="true" />
             <span>Guided Lab</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={onToggleTheme}
-            aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#131B2C] hover:bg-slate-50 dark:hover:bg-[#182238] text-xs font-semibold text-slate-800 dark:text-slate-100 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-          >
-            {isDark ? (
-              <>
-                <Sun className="w-3.5 h-3.5 text-amber-400" aria-hidden="true" />
-                <span className="hidden sm:inline">Light</span>
-              </>
-            ) : (
-              <>
-                <Moon className="w-3.5 h-3.5 text-slate-600" aria-hidden="true" />
-                <span className="hidden sm:inline">Dark</span>
-              </>
-            )}
           </button>
         </div>
       </header>
@@ -1117,7 +1093,7 @@ export const SpectroscopeModule: React.FC<SpectroscopeModuleProps> = ({
                           x={x}
                           y={Math.max(14, y - 8)}
                           textAnchor="middle"
-                          fill={isDark ? '#E2E8F0' : '#0F172A'}
+                          className="fill-slate-900 dark:fill-slate-200"
                           fontSize="10"
                           fontWeight="700"
                           fontFamily="JetBrains Mono, monospace"

@@ -34,6 +34,7 @@ interface Periodic3DViewProps {
   dimmedElementNumbers?: Set<number>;
   isDark: boolean;
   heightClass?: string;
+  embeddedCompact?: boolean;
 }
 
 type CameraPreset = 'iso' | 'front' | 'side' | 'top';
@@ -88,6 +89,7 @@ export const Periodic3DView: React.FC<Periodic3DViewProps> = ({
   dimmedElementNumbers,
   isDark,
   heightClass = 'h-[480px] sm:h-[560px]',
+  embeddedCompact = false,
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
 
@@ -808,114 +810,49 @@ export const Periodic3DView: React.FC<Periodic3DViewProps> = ({
 
   return (
     <div
-      className={`relative w-full ${heightClass} rounded-xl border border-slate-200 dark:border-slate-800 overflow-hidden bg-slate-100 dark:bg-[#0B1120] select-none`}
+      className={`w-full ${heightClass} rounded-xl border border-slate-200 dark:border-slate-700/90 overflow-hidden bg-slate-100 dark:bg-[#0B1120] select-none flex flex-col`}
     >
-      {/* Isolated WebGL Mount Container */}
-      <div ref={containerRef} className="w-full h-full cursor-grab active:cursor-grabbing" />
-
-      {/* Fallback when WebGL context is lost */}
-      {contextLost && (
-        <div className="absolute inset-0 flex flex-col items-center justify-center bg-slate-100 dark:bg-slate-900 p-6 text-center z-20">
-          <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">
-            3D WebGL Context Interrupted
-          </p>
-          <p className="text-xs text-slate-600 dark:text-slate-400 mt-1">
-            Switch back to 2D Table or reload to restore interactive 3D rendering.
-          </p>
-        </div>
-      )}
-
-      {/* Top-Left Minimal Spec Readout (no backdrop-blur over WebGL) */}
-      <div className="absolute top-3 left-3 z-10 pointer-events-none max-w-[340px] rounded-lg border border-slate-200/90 dark:border-slate-700/90 bg-white/92 dark:bg-slate-900/92 px-3.5 py-2.5 shadow-sm">
-        <div className="flex items-center gap-2 text-[11px] font-mono text-indigo-700 dark:text-cyan-400">
-          <span>
-            {mode === 'landscape'
-              ? metric === 'flat'
-                ? '3D Periodic Table · Trends Off'
-                : `3D Trend · ${TREND_METRICS[metric].shortLabel}`
-              : atomModelType === 'quantum'
-                ? '3D Quantum Orbital Model'
-                : '3D Bohr Atomic Model'}
-          </span>
-        </div>
-        <div className="mt-0.5 text-sm font-bold text-slate-900 dark:text-slate-50 truncate">
-          {activeInfoElement.number}. {activeInfoElement.name} ({activeInfoElement.symbol})
-        </div>
-        <div className="text-xs font-mono tabular-nums text-slate-600 dark:text-slate-300">
-          {mode === 'landscape'
-            ? formatMetricReadout(activeInfoElement)
-            : atomModelType === 'quantum'
-              ? `Orbitals: ${activeInfoElement.electronConfig}`
-              : `Shells: ${activeInfoElement.shells.join(' · ')} (${activeInfoElement.electronConfig})`}
-        </div>
-        {mode === 'atom' && atomModelType === 'quantum' && (
-          <div className="mt-1 text-[10px] font-mono text-slate-500 dark:text-slate-400">
-            s: Cyan sphere · p: Dumbbells · d: Amber clovers · f: Magenta
-          </div>
-        )}
-      </div>
-
-      {/* Collapsible Unified Bottom Control Dock */}
+      {/* Always-Visible Docked 3D Toolbar */}
       <div
-        className={`absolute left-1/2 -translate-x-1/2 z-10 transition-transform duration-200 w-[min(900px,95%)] ${
-          hudCollapsed ? 'bottom-2 translate-y-[calc(100%-34px)]' : 'bottom-3 translate-y-0'
+        className={`shrink-0 bg-white dark:bg-[#11192A] border-b border-slate-200 dark:border-slate-700/80 ${
+          embeddedCompact ? 'px-2.5 py-1.5' : 'px-3 py-2 space-y-2'
         }`}
       >
-        {/* Collapse / Expand Tab */}
-        <div className="flex justify-center mb-1.5">
-          <button
-            type="button"
-            onClick={() => setHudCollapsed((c) => !c)}
-            className="inline-flex items-center gap-1 px-3 py-1 rounded-md border border-slate-200 dark:border-slate-700 bg-white/95 dark:bg-slate-900/95 text-[11px] font-semibold text-slate-700 dark:text-slate-200 shadow-xs hover:bg-slate-50 dark:hover:bg-slate-800"
-          >
-            {hudCollapsed ? (
-              <>
-                <ChevronUp className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>Show 3D Controls (H)</span>
-              </>
-            ) : (
-              <>
-                <ChevronDown className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>Hide 3D Controls (H)</span>
-              </>
-            )}
-          </button>
-        </div>
-
-        {/* Consolidated Bottom Dock */}
-        <div className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white/95 dark:bg-slate-900/95 p-2.5 shadow-lg space-y-2">
-          <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-1.5">
+          <div className="flex flex-wrap items-center gap-1.5">
             {/* 3D Mode Switcher: Trends Landscape vs 3D Element Atom */}
             <div
-              className="inline-flex items-center p-0.5 bg-slate-100 dark:bg-slate-800 rounded-lg"
+              className="inline-flex items-center p-0.5 bg-slate-100 dark:bg-[#0B1120] border border-slate-300/90 dark:border-slate-600/80 rounded-lg"
               role="group"
               aria-label="3D visualization mode"
             >
               <button
                 type="button"
+                aria-pressed={mode === 'landscape'}
                 onClick={() => {
                   setMode('landscape');
                   onModeChange?.('landscape');
                 }}
-                className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs font-semibold transition-colors whitespace-nowrap ${
+                className={`inline-flex items-center gap-1 px-2 py-1 rounded-md text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer focus-visible:outline-2 focus-visible:outline-indigo-500 ${
                   mode === 'landscape'
-                    ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-xs'
-                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
+                    ? 'bg-indigo-600 text-white dark:bg-cyan-500 dark:text-slate-950 shadow-xs'
+                    : 'text-slate-700 dark:text-slate-200 hover:bg-white/70 dark:hover:bg-slate-800/70'
                 }`}
               >
                 <Layers className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>3D Trends Table</span>
+                <span>{embeddedCompact ? '3D Table' : '3D Trends Table'}</span>
               </button>
               <button
                 type="button"
+                aria-pressed={mode === 'atom'}
                 onClick={() => {
                   setMode('atom');
                   onModeChange?.('atom');
                 }}
-                className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs font-semibold transition-colors whitespace-nowrap ${
+                className={`inline-flex items-center gap-1 px-2 py-1 rounded-md text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer focus-visible:outline-2 focus-visible:outline-indigo-500 ${
                   mode === 'atom'
-                    ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-xs'
-                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
+                    ? 'bg-indigo-600 text-white dark:bg-cyan-500 dark:text-slate-950 shadow-xs'
+                    : 'text-slate-700 dark:text-slate-200 hover:bg-white/70 dark:hover:bg-slate-800/70'
                 }`}
               >
                 <Atom className="w-3.5 h-3.5" aria-hidden="true" />
@@ -923,14 +860,55 @@ export const Periodic3DView: React.FC<Periodic3DViewProps> = ({
               </button>
             </div>
 
-            {/* Camera Angle Presets OR Atom Playback Controls */}
+            {/* Bohr Model vs Quantum Orbitals Switcher when in Atom mode */}
+            {mode === 'atom' && (
+              <div
+                className="inline-flex items-center p-0.5 bg-slate-100 dark:bg-[#0B1120] border border-slate-300/90 dark:border-slate-600/80 rounded-lg"
+                role="group"
+                aria-label="3D atomic model type"
+              >
+                <button
+                  type="button"
+                  aria-pressed={atomModelType === 'bohr'}
+                  onClick={() => setAtomModelType('bohr')}
+                  className={`px-2 py-1 rounded-md text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer focus-visible:outline-2 focus-visible:outline-indigo-500 ${
+                    atomModelType === 'bohr'
+                      ? 'bg-white dark:bg-[#1E293B] text-slate-900 dark:text-white border border-slate-300 dark:border-cyan-400/60 shadow-xs'
+                      : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                  }`}
+                >
+                  Bohr
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={atomModelType === 'quantum'}
+                  onClick={() => setAtomModelType('quantum')}
+                  className={`px-2 py-1 rounded-md text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer focus-visible:outline-2 focus-visible:outline-indigo-500 ${
+                    atomModelType === 'quantum'
+                      ? 'bg-white dark:bg-[#1E293B] text-slate-900 dark:text-white border border-slate-300 dark:border-cyan-400/60 shadow-xs'
+                      : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                  }`}
+                >
+                  Orbitals
+                </button>
+              </div>
+            )}
+          </div>
+
+          {/* Right Side: Camera Presets OR Atom Playback Controls */}
+          <div className="flex flex-wrap items-center gap-1">
             {mode === 'landscape' ? (
-              <div className="flex flex-wrap items-center gap-1">
+              <>
+                {!embeddedCompact && (
+                  <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 mr-0.5 hidden sm:inline">
+                    Camera:
+                  </span>
+                )}
                 {(
                   [
                     { id: 'iso', label: 'Iso' },
                     { id: 'front', label: 'Rows' },
-                    { id: 'side', label: 'Columns' },
+                    { id: 'side', label: 'Cols' },
                     { id: 'top', label: 'Top' },
                   ] as const
                 ).map((cam) => (
@@ -938,72 +916,43 @@ export const Periodic3DView: React.FC<Periodic3DViewProps> = ({
                     key={cam.id}
                     type="button"
                     onClick={() => triggerCameraPreset(cam.id)}
-                    className="px-2.5 py-1 rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-indigo-50 dark:hover:bg-cyan-950 text-[11px] font-semibold text-slate-700 dark:text-slate-200 transition-colors whitespace-nowrap"
+                    className="px-2 py-1 rounded-md border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-[#0E1628] hover:border-indigo-400 dark:hover:border-cyan-400 text-[11px] font-semibold text-slate-700 dark:text-slate-200 transition-colors whitespace-nowrap cursor-pointer focus-visible:outline-2 focus-visible:outline-indigo-500"
                   >
                     {cam.label}
                   </button>
                 ))}
-              </div>
+              </>
             ) : (
-              <div className="flex flex-wrap items-center gap-1.5">
-                {/* Bohr Model vs Quantum Orbitals Switcher */}
-                <div
-                  className="inline-flex items-center p-0.5 bg-slate-100 dark:bg-slate-800 rounded-lg"
-                  role="group"
-                  aria-label="3D atomic model type"
-                >
-                  <button
-                    type="button"
-                    onClick={() => setAtomModelType('bohr')}
-                    className={`px-2.5 py-1 rounded-md text-xs font-semibold transition-colors whitespace-nowrap ${
-                      atomModelType === 'bohr'
-                        ? 'bg-indigo-600 text-white dark:bg-cyan-500 dark:text-slate-950 shadow-xs'
-                        : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100'
-                    }`}
-                  >
-                    Bohr Model
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setAtomModelType('quantum')}
-                    className={`px-2.5 py-1 rounded-md text-xs font-semibold transition-colors whitespace-nowrap ${
-                      atomModelType === 'quantum'
-                        ? 'bg-indigo-600 text-white dark:bg-cyan-500 dark:text-slate-950 shadow-xs'
-                        : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100'
-                    }`}
-                  >
-                    Quantum (Orbitals)
-                  </button>
-                </div>
-
+              <>
                 {atomModelType === 'quantum' && (
                   <button
                     type="button"
+                    aria-pressed={quantumValenceOnly}
                     onClick={() => setQuantumValenceOnly((v) => !v)}
-                    className={`px-2.5 py-1 rounded-md border text-xs font-semibold transition-colors whitespace-nowrap ${
+                    className={`px-2 py-1 rounded-md border text-[11px] font-semibold transition-colors whitespace-nowrap cursor-pointer focus-visible:outline-2 focus-visible:outline-indigo-500 ${
                       quantumValenceOnly
-                        ? 'bg-slate-900 text-white border-slate-900 dark:bg-slate-100 dark:text-slate-900'
-                        : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200'
+                        ? 'bg-indigo-50 border-indigo-500 text-indigo-950 dark:bg-cyan-500/20 dark:border-cyan-400 dark:text-cyan-100'
+                        : 'border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-[#0E1628] text-slate-700 dark:text-slate-200 hover:border-indigo-400'
                     }`}
                   >
-                    {quantumValenceOnly ? 'Valence Orbitals' : 'All Shells'}
+                    {quantumValenceOnly ? 'Valence' : 'All'}
                   </button>
                 )}
 
                 <button
                   type="button"
                   onClick={() => setAtomPlaying((p) => !p)}
-                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-semibold text-slate-800 dark:text-slate-100"
+                  className="inline-flex items-center gap-1 px-2 py-1 rounded-md border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-[#0E1628] hover:border-indigo-400 dark:hover:border-cyan-400 text-[11px] font-semibold text-slate-800 dark:text-slate-100 cursor-pointer focus-visible:outline-2 focus-visible:outline-indigo-500"
                 >
                   {atomPlaying ? (
                     <>
-                      <Pause className="w-3.5 h-3.5" aria-hidden="true" />
-                      <span>Pause</span>
+                      <Pause className="w-3 h-3 text-indigo-600 dark:text-cyan-400" aria-hidden="true" />
+                      <span className={embeddedCompact ? 'sr-only' : ''}>Pause</span>
                     </>
                   ) : (
                     <>
-                      <Play className="w-3.5 h-3.5" aria-hidden="true" />
-                      <span>Play</span>
+                      <Play className="w-3 h-3 text-indigo-600 dark:text-cyan-400" aria-hidden="true" />
+                      <span className={embeddedCompact ? 'sr-only' : ''}>Play</span>
                     </>
                   )}
                 </button>
@@ -1011,54 +960,131 @@ export const Periodic3DView: React.FC<Periodic3DViewProps> = ({
                   type="button"
                   onClick={() => triggerCameraPreset('iso')}
                   title="Reset camera view"
-                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200"
+                  className="inline-flex items-center gap-1 px-2 py-1 rounded-md border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-[#0E1628] hover:border-indigo-400 dark:hover:border-cyan-400 text-[11px] font-semibold text-slate-700 dark:text-slate-200 cursor-pointer focus-visible:outline-2 focus-visible:outline-indigo-500"
                 >
-                  <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span>Reset View</span>
+                  <RotateCcw className="w-3 h-3" aria-hidden="true" />
+                  <span className={embeddedCompact ? 'sr-only' : ''}>Reset</span>
                 </button>
+              </>
+            )}
+
+            <button
+              type="button"
+              onClick={() => setHudCollapsed((c) => !c)}
+              aria-pressed={!hudCollapsed}
+              title="Toggle element info card (H)"
+              className="inline-flex items-center gap-1 px-2 py-1 rounded-md border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-[#0E1628] hover:border-indigo-400 text-[11px] font-semibold text-slate-600 dark:text-slate-300 cursor-pointer"
+            >
+              {hudCollapsed ? (
+                <>
+                  <ChevronDown className="w-3.5 h-3.5" aria-hidden="true" />
+                  {!embeddedCompact && <span className="hidden md:inline">Show Info</span>}
+                </>
+              ) : (
+                <>
+                  <ChevronUp className="w-3.5 h-3.5" aria-hidden="true" />
+                  {!embeddedCompact && <span className="hidden md:inline">Hide Info</span>}
+                </>
+              )}
+            </button>
+          </div>
+        </div>
+
+        {/* Trend Height Metric Selector when in standalone Landscape Mode */}
+        {!embeddedCompact && mode === 'landscape' && (
+          <div className="flex flex-wrap items-center gap-1.5 pt-1.5 border-t border-slate-200 dark:border-slate-700/80">
+            <span className="text-xs font-bold text-slate-600 dark:text-slate-300 mr-1">
+              Height Trend:
+            </span>
+            {(Object.keys(TREND_METRICS) as TrendPropertyKey[]).map((key) => {
+              const m = TREND_METRICS[key];
+              const active = metric === key;
+              return (
+                <button
+                  key={key}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => setMetric(key)}
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md border text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
+                    active
+                      ? 'bg-indigo-600 text-white border-indigo-600 dark:bg-cyan-500 dark:text-slate-950 dark:border-cyan-400'
+                      : 'bg-slate-50 dark:bg-[#0E1628] border-slate-300 dark:border-slate-600/80 text-slate-700 dark:text-slate-200 hover:border-indigo-400'
+                  }`}
+                >
+                  <span className={`w-2 h-2 rounded-xs ${active ? 'bg-white dark:bg-slate-950' : m.dotClass}`} aria-hidden="true" />
+                  <span>{m.shortLabel}</span>
+                </button>
+              );
+            })}
+            <button
+              type="button"
+              aria-pressed={metric === 'flat'}
+              onClick={() => setMetric('flat')}
+              className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md border text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
+                metric === 'flat'
+                  ? 'bg-slate-900 text-white border-slate-900 dark:bg-slate-200 dark:text-slate-950 dark:border-slate-200'
+                  : 'bg-slate-50 dark:bg-[#0E1628] border-slate-300 dark:border-slate-600/80 text-slate-700 dark:text-slate-200 hover:border-slate-400'
+              }`}
+            >
+              <EyeOff className="w-3 h-3" aria-hidden="true" />
+              <span>Flat (Off)</span>
+            </button>
+          </div>
+        )}
+      </div>
+
+      {/* Unobstructed 3D Viewport Area */}
+      <div className="relative flex-1 min-h-0">
+        {/* Isolated WebGL Mount Container */}
+        <div ref={containerRef} className="w-full h-full cursor-grab active:cursor-grabbing" />
+
+        {/* Fallback when WebGL context is lost */}
+        {contextLost && (
+          <div className="absolute inset-0 flex flex-col items-center justify-center bg-slate-100 dark:bg-slate-900 p-6 text-center z-20">
+            <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+              3D WebGL Context Interrupted
+            </p>
+            <p className="text-xs text-slate-600 dark:text-slate-400 mt-1">
+              Switch back to 2D Table or reload to restore interactive 3D rendering.
+            </p>
+          </div>
+        )}
+
+        {/* Compact Top-Left Spec Readout (unclipped, non-blocking) */}
+        {!hudCollapsed && (
+          <div
+            className={`absolute top-2 left-2 z-10 pointer-events-none rounded-lg border border-slate-200/90 dark:border-slate-700/90 bg-white/92 dark:bg-slate-900/92 shadow-sm ${
+              embeddedCompact ? 'max-w-[235px] px-2.5 py-1.5' : 'max-w-[310px] px-3 py-2'
+            }`}
+          >
+            <div className="flex items-center gap-2 text-[11px] font-mono text-indigo-700 dark:text-cyan-400">
+              <span>
+                {mode === 'landscape'
+                  ? metric === 'flat'
+                    ? '3D Periodic Table · Off'
+                    : `3D · ${TREND_METRICS[metric].shortLabel}`
+                  : atomModelType === 'quantum'
+                    ? '3D Quantum Orbitals'
+                    : '3D Bohr Model'}
+              </span>
+            </div>
+            <div className="mt-0.5 text-xs sm:text-sm font-bold text-slate-900 dark:text-slate-50 truncate">
+              {activeInfoElement.number}. {activeInfoElement.name} ({activeInfoElement.symbol})
+            </div>
+            <div className="text-[11px] font-mono tabular-nums text-slate-600 dark:text-slate-300 truncate">
+              {mode === 'landscape'
+                ? formatMetricReadout(activeInfoElement)
+                : atomModelType === 'quantum'
+                  ? `${activeInfoElement.electronConfig}`
+                  : `Shells: ${activeInfoElement.shells.join('·')}`}
+            </div>
+            {mode === 'atom' && atomModelType === 'quantum' && !embeddedCompact && (
+              <div className="mt-0.5 text-[10px] font-mono text-slate-500 dark:text-slate-400">
+                s: Cyan sphere · p: Dumbbells · d: Amber clovers · f: Magenta
               </div>
             )}
           </div>
-
-          {/* Trend Height Metric Selector when in Landscape Mode */}
-          {mode === 'landscape' && (
-            <div className="flex flex-wrap items-center gap-1.5 pt-1.5 border-t border-slate-100 dark:border-slate-800">
-              <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 mr-1">
-                Height Trend:
-              </span>
-              {(Object.keys(TREND_METRICS) as TrendPropertyKey[]).map((key) => {
-                const m = TREND_METRICS[key];
-                const active = metric === key;
-                return (
-                  <button
-                    key={key}
-                    type="button"
-                    onClick={() => setMetric(key)}
-                    className={`px-2.5 py-1 rounded-md text-[11px] font-semibold transition-colors whitespace-nowrap ${
-                      active
-                        ? 'bg-indigo-600 text-white dark:bg-cyan-500 dark:text-slate-950'
-                        : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
-                    }`}
-                  >
-                    {m.shortLabel}
-                  </button>
-                );
-              })}
-              <button
-                type="button"
-                onClick={() => setMetric('flat')}
-                className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-semibold transition-colors whitespace-nowrap ${
-                  metric === 'flat'
-                    ? 'bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900'
-                    : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
-                }`}
-              >
-                <EyeOff className="w-3 h-3" aria-hidden="true" />
-                Trends Off (Flat)
-              </button>
-            </div>
-          )}
-        </div>
+        )}
       </div>
     </div>
   );

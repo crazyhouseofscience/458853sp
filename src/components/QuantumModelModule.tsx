@@ -1,16 +1,13 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
-  ArrowLeft,
   Atom,
   Binary,
   BookOpen,
   Compass,
   Layers,
   Minus,
-  Moon,
   Plus,
   Sparkles,
-  Sun,
 } from 'lucide-react';
 import { ELEMENTS, ELEMENT_BY_NUMBER } from '../data/elements';
 import { CATEGORY_META } from '../data/groups';
@@ -30,16 +27,15 @@ import { QuantumAtom3DView } from './QuantumAtom3DView';
 import { SlideDrawer } from './SlideDrawer';
 
 type QuantumTab = 'atom3d' | 'shapes' | 'concepts' | 'comparison';
-type CloudViewMode = 'probability' | 'phase';
-type ProbeMode = 'red' | 'gamma';
+type CloudViewMode = 'probability' | 'phase' | 'duality';
+type ProbeMode = 'red' | 'balanced' | 'gamma';
 
 interface QuantumModelModuleProps {
   selectedElement: ChemicalElement;
   onSelectElement: (el: ChemicalElement) => void;
-  onReturnToPeriodicTable: () => void;
   onOpenBohrModule: () => void;
+  onOpenWaveDualityModule?: () => void;
   isDark: boolean;
-  onToggleTheme: () => void;
 }
 
 /**
@@ -166,10 +162,9 @@ const SubshellGeometrySvg: React.FC<{ block: OrbitalBlock }> = ({ block }) => {
 export const QuantumModelModule: React.FC<QuantumModelModuleProps> = ({
   selectedElement,
   onSelectElement,
-  onReturnToPeriodicTable,
   onOpenBohrModule,
+  onOpenWaveDualityModule,
   isDark,
-  onToggleTheme,
 }) => {
   const [activeTab, setActiveTab] = useState<QuantumTab>('atom3d');
   const [mathDrawerOpen, setMathDrawerOpen] = useState<boolean>(false);
@@ -183,8 +178,9 @@ export const QuantumModelModule: React.FC<QuantumModelModuleProps> = ({
   const [selectedOrbitalId, setSelectedOrbitalId] = useState<QuantumOrbitalId>(() =>
     mapElementToQuantumOrbitalId(selectedElement)
   );
-  const [cloudView, setCloudView] = useState<CloudViewMode>('probability');
+  const [cloudView, setCloudView] = useState<CloudViewMode>('duality');
   const [selectedSubshell, setSelectedSubshell] = useState<OrbitalBlock>(selectedElement.block);
+  const [dualityPingStep, setDualityPingStep] = useState<number>(18);
 
   // Conceptual Heisenberg states (slider 1..100: 10 = wide blurry spot, 90 = tight pinpoint spot)
   const [zoomTightness, setZoomTightness] = useState<number>(68);
@@ -197,6 +193,15 @@ export const QuantumModelModule: React.FC<QuantumModelModuleProps> = ({
     setSelectedOrbitalId(mapElementToQuantumOrbitalId(selectedElement));
     setSelectedSubshell(selectedElement.block);
   }, [selectedElement.number, selectedElement.block]);
+
+  // Animate particle detections emerging from the standing probability wave when in Wave + Particle mode
+  useEffect(() => {
+    if (activeTab !== 'concepts' || cloudView !== 'duality') return;
+    const timer = window.setInterval(() => {
+      setDualityPingStep((prev) => (prev >= 80 ? 12 : prev + 2));
+    }, 180);
+    return () => window.clearInterval(timer);
+  }, [activeTab, cloudView]);
 
   const activeOrbital: QuantumOrbitalSpec = useMemo(
     () => QUANTUM_ORBITALS.find((o) => o.id === selectedOrbitalId) ?? QUANTUM_ORBITALS[0],
@@ -265,25 +270,16 @@ export const QuantumModelModule: React.FC<QuantumModelModuleProps> = ({
 
   return (
     <div className="h-full w-full relative overflow-hidden flex flex-col gap-1.5 px-2.5 py-1.5 sm:px-3.5 sm:py-2">
-      {/* Clean Student-Friendly Header */}
-      <header className="shrink-0 flex flex-wrap items-center justify-between gap-2 px-0.5">
+      {/* Top Lab Toolbar */}
+      <header className="shrink-0 bg-white dark:bg-[#11192A] border border-slate-200 dark:border-slate-700/90 rounded-xl px-3 py-2 flex flex-wrap items-center justify-between gap-2 shadow-xs">
         <div className="flex flex-wrap items-center gap-2 min-w-0">
-          <button
-            type="button"
-            onClick={onReturnToPeriodicTable}
-            className="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#11192A] hover:bg-indigo-50 dark:hover:bg-[#182238] text-xs font-semibold text-slate-700 dark:text-slate-200 cursor-pointer"
-          >
-            <ArrowLeft className="w-3.5 h-3.5 text-indigo-600 dark:text-cyan-400" />
-            <span className="hidden sm:inline">Table</span>
-          </button>
-
-          <h1 className="text-sm sm:text-base font-bold text-slate-900 dark:text-slate-50 whitespace-nowrap">
+          <h1 className="text-sm sm:text-base font-bold text-slate-900 dark:text-slate-50 whitespace-nowrap mr-1">
             Quantum Atom &amp; 3D Orbitals
           </h1>
 
           {/* 4 Scaffolded High-School Tabs */}
           <div
-            className="inline-flex items-center p-0.5 rounded-lg bg-slate-100 dark:bg-[#131B2C] border border-slate-200 dark:border-slate-800"
+            className="inline-flex items-center p-0.5 rounded-lg bg-slate-100 dark:bg-[#0B1120] border border-slate-300/90 dark:border-slate-600/80"
             role="tablist"
             aria-label="Quantum model sections"
           >
@@ -307,7 +303,7 @@ export const QuantumModelModule: React.FC<QuantumModelModuleProps> = ({
                   className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
                     active
                       ? 'bg-indigo-600 text-white dark:bg-cyan-500 dark:text-slate-950 shadow-xs'
-                      : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                      : 'text-slate-700 dark:text-slate-200 hover:bg-white/70 dark:hover:bg-slate-800/70'
                   }`}
                 >
                   <Icon className="w-3.5 h-3.5" aria-hidden="true" />
@@ -318,8 +314,8 @@ export const QuantumModelModule: React.FC<QuantumModelModuleProps> = ({
           </div>
         </div>
 
-        {/* Right Controls: Element Selector + Optional Math Support + Bohr Lab + Theme */}
-        <div className="flex items-center gap-1.5 shrink-0">
+        {/* Right Controls: Element Selector + Optional Math Support + Bohr Lab */}
+        <div className="flex items-center gap-1.5 shrink-0 pl-2 border-l border-slate-200 dark:border-slate-700">
           <select
             aria-label="Select element for 3D orbital atom"
             value={selectedElement.number}
@@ -327,7 +323,7 @@ export const QuantumModelModule: React.FC<QuantumModelModuleProps> = ({
               const el = ELEMENT_BY_NUMBER.get(Number(e.target.value));
               if (el) handleChooseElement(el);
             }}
-            className="px-2 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#11192A] text-slate-900 dark:text-slate-100 text-xs font-semibold focus:outline-none focus:border-indigo-500 cursor-pointer"
+            className="px-2.5 py-1 rounded-lg border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-[#0B1120] text-slate-900 dark:text-slate-100 text-xs font-semibold focus:outline-none focus:border-indigo-500 cursor-pointer"
           >
             {ELEMENTS.map((el) => (
               <option key={el.number} value={el.number}>
@@ -339,7 +335,7 @@ export const QuantumModelModule: React.FC<QuantumModelModuleProps> = ({
           <button
             type="button"
             onClick={() => setMathDrawerOpen(true)}
-            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#11192A] hover:bg-indigo-50 dark:hover:bg-[#182238] text-xs font-semibold text-indigo-700 dark:text-cyan-300 cursor-pointer whitespace-nowrap"
+            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-[#162034] hover:border-indigo-400 dark:hover:border-cyan-400 text-xs font-semibold text-indigo-700 dark:text-cyan-300 cursor-pointer whitespace-nowrap"
           >
             <BookOpen className="w-3.5 h-3.5" aria-hidden="true" />
             <span className="hidden md:inline">Math / AP Support</span>
@@ -349,23 +345,10 @@ export const QuantumModelModule: React.FC<QuantumModelModuleProps> = ({
           <button
             type="button"
             onClick={onOpenBohrModule}
-            className="hidden lg:inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#11192A] hover:bg-indigo-50 dark:hover:bg-[#182238] text-xs font-semibold text-slate-700 dark:text-slate-200 cursor-pointer whitespace-nowrap"
+            className="hidden lg:inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-[#162034] hover:border-indigo-400 dark:hover:border-cyan-400 text-xs font-semibold text-slate-800 dark:text-slate-100 cursor-pointer whitespace-nowrap"
           >
             <Sparkles className="w-3.5 h-3.5 text-indigo-600 dark:text-cyan-400" />
             <span>Bohr Lab</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={onToggleTheme}
-            aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#11192A] hover:bg-slate-50 dark:hover:bg-[#182238] text-xs font-semibold text-slate-800 dark:text-slate-100 transition-colors cursor-pointer"
-          >
-            {isDark ? (
-              <Sun className="w-3.5 h-3.5 text-amber-400" aria-hidden="true" />
-            ) : (
-              <Moon className="w-3.5 h-3.5 text-slate-600" aria-hidden="true" />
-            )}
           </button>
         </div>
       </header>
@@ -758,21 +741,32 @@ export const QuantumModelModule: React.FC<QuantumModelModuleProps> = ({
           </div>
         )}
 
-        {/* TAB 3: SCHRÖDINGER & HEISENBERG (CONCEPTUAL ONLY; MATH IN OPTIONAL SUPPORT) */}
+        {/* TAB 3: SCHRÖDINGER & HEISENBERG (WAVE-PARTICLE + PROBABILITY CLOUDS) */}
         {activeTab === 'concepts' && (
           <div className="h-full grid grid-cols-1 lg:grid-cols-12 gap-2 overflow-hidden">
-            {/* Left 6 Cols: Erwin Schrödinger — Electron Clouds */}
+            {/* Left 6 Cols: Erwin Schrödinger — Standing Wave + Particle Detections */}
             <section className="lg:col-span-6 flex flex-col gap-2 min-h-0 bg-white dark:bg-[#11192A] border border-slate-200 dark:border-slate-800 rounded-xl p-3 overflow-hidden">
-              <div className="shrink-0 flex items-start justify-between gap-2">
+              <div className="shrink-0 flex flex-wrap items-start justify-between gap-2">
                 <div>
                   <div className="text-[11px] font-semibold text-indigo-600 dark:text-cyan-400">
                     Idea 1 · Erwin Schrödinger (1926)
                   </div>
                   <h2 className="text-sm sm:text-base font-bold text-slate-900 dark:text-slate-50">
-                    Electrons Are Standing Waves, Forming Probability Clouds
+                    Not Just a Point Charge: Standing Waves Form Particle Hits
                   </h2>
                 </div>
                 <div className="inline-flex p-0.5 rounded-lg bg-slate-100 dark:bg-[#182238] text-[11px] font-semibold shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => setCloudView('duality')}
+                    className={`px-2 py-0.5 rounded cursor-pointer ${
+                      cloudView === 'duality'
+                        ? 'bg-indigo-600 text-white dark:bg-cyan-500 dark:text-slate-950 shadow-xs'
+                        : 'text-slate-600 dark:text-slate-300'
+                    }`}
+                  >
+                    Wave + Particle
+                  </button>
                   <button
                     type="button"
                     onClick={() => setCloudView('probability')}
@@ -815,39 +809,72 @@ export const QuantumModelModule: React.FC<QuantumModelModuleProps> = ({
                 ))}
               </div>
 
-              <div className="flex-1 min-h-0 rounded-xl bg-[#050812] border border-slate-800 flex items-center justify-center p-2 overflow-hidden">
+              <div className="flex-1 min-h-0 rounded-xl bg-[#050812] border border-slate-800 flex items-center justify-center p-2 overflow-hidden relative">
                 <svg viewBox="0 0 100 100" preserveAspectRatio="xMidYMid meet" className="w-full h-full select-none">
                   <line x1="50" y1="4" x2="50" y2="96" stroke="#1E293B" strokeDasharray="1.2 1.2" strokeWidth="0.35" />
                   <line x1="4" y1="50" x2="96" y2="50" stroke="#1E293B" strokeDasharray="1.2 1.2" strokeWidth="0.35" />
-                  {cloudDots.map((d, idx) => (
-                    <circle
-                      key={idx}
-                      cx={d.xPct}
-                      cy={d.yPct}
-                      r={d.size * 0.34}
-                      fill={
-                        cloudView === 'phase'
-                          ? d.phase > 0
-                            ? '#22D3EE'
-                            : '#F472B6'
-                          : '#38BDF8'
-                      }
-                      fillOpacity={d.alpha}
-                    />
-                  ))}
+
+                  {/* Faint standing-wave interference contours in Wave + Particle mode */}
+                  {cloudView === 'duality' &&
+                    [14, 24, 34, 43].map((r, i) => (
+                      <circle
+                        key={`wave-ring-${r}`}
+                        cx="50"
+                        cy="50"
+                        r={r}
+                        fill="none"
+                        stroke={i % 2 === 0 ? '#22D3EE' : '#818CF8'}
+                        strokeOpacity="0.18"
+                        strokeDasharray="1.6 1.2"
+                        strokeWidth="0.45"
+                      />
+                    ))}
+
+                  {(cloudView === 'duality' ? cloudDots.slice(0, dualityPingStep * 6) : cloudDots).map((d, idx) => {
+                    const isLatestPing =
+                      cloudView === 'duality' && idx >= Math.max(0, dualityPingStep * 6 - 3);
+                    return (
+                      <circle
+                        key={idx}
+                        cx={d.xPct}
+                        cy={d.yPct}
+                        r={isLatestPing ? 1.15 : d.size * 0.34}
+                        fill={
+                          isLatestPing
+                            ? '#FFFFFF'
+                            : cloudView === 'phase'
+                              ? d.phase > 0
+                                ? '#22D3EE'
+                                : '#F472B6'
+                              : '#38BDF8'
+                        }
+                        fillOpacity={isLatestPing ? 0.95 : d.alpha}
+                      />
+                    );
+                  })}
                   <circle cx="50" cy="50" r="1.4" fill="#FBBF24" />
                   <text x="5" y="9" fill="#94A3B8" fontSize="3.3" fontFamily="JetBrains Mono, monospace">
                     {activeOrbital.simpleTitle}
+                    {cloudView === 'duality' ? ` · ${dualityPingStep * 6} particle hits` : ''}
                   </text>
                 </svg>
               </div>
 
               <div className="shrink-0 space-y-1.5 text-xs">
                 <p className="text-slate-700 dark:text-slate-200 leading-snug">
-                  <strong>What you’re seeing:</strong> {activeOrbital.studentSummary}{' '}
-                  <span className="text-slate-500 dark:text-slate-400">
-                    (Brighter dots = higher chance of finding the electron there. Yellow dot = nucleus.)
-                  </span>
+                  <strong>
+                    {cloudView === 'duality'
+                      ? 'Wave sets the cloud, particle makes the dot:'
+                      : 'What you’re seeing:'}
+                  </strong>{' '}
+                  {cloudView === 'duality'
+                    ? 'Instead of orbiting like a marble point charge, the electron behaves as a 3D standing wave (rings). Each bright flash is a particle detection inside that wave cloud.'
+                    : activeOrbital.studentSummary}{' '}
+                  {cloudView !== 'duality' && (
+                    <span className="text-slate-500 dark:text-slate-400">
+                      (Brighter dots = higher chance of finding the electron there. Yellow dot = nucleus.)
+                    </span>
+                  )}
                 </p>
                 <div className="flex items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-slate-400">
                   <span>Found in: {activeOrbital.whereFound}</span>
@@ -862,23 +889,23 @@ export const QuantumModelModule: React.FC<QuantumModelModuleProps> = ({
               </div>
             </section>
 
-            {/* Right 6 Cols: Werner Heisenberg — Why Exact Orbits Fail */}
+            {/* Right 6 Cols: Werner Heisenberg — Wave vs Particle Trade-Off */}
             <section className="lg:col-span-6 flex flex-col justify-between gap-2 min-h-0 bg-white dark:bg-[#11192A] border border-slate-200 dark:border-slate-800 rounded-xl p-3 overflow-hidden">
               <div className="space-y-1 shrink-0">
                 <div className="text-[11px] font-semibold text-indigo-600 dark:text-cyan-400">
                   Idea 2 · Werner Heisenberg (1927)
                 </div>
                 <h2 className="text-sm sm:text-base font-bold text-slate-900 dark:text-slate-50">
-                  You Can’t Pinpoint Both Exact Position and Exact Speed
+                  Wave-Particle Trade-Off: Why Electrons Aren’t Neat Point Tracks
                 </h2>
                 <p className="text-xs text-slate-600 dark:text-slate-300 leading-snug">
-                  To “see” a tiny electron, you have to bounce a photon of light off it. High-energy light pinpoints where it is, but knocks it off course—making neat planetary tracks impossible.
+                  Because an electron is a matter wave, squeezing it down to a pinpoint spot forces many wavelengths to collide—making its speed unpredictable. You cannot have both an exact point and an exact speed!
                 </p>
               </div>
 
-              {/* Interactive Camera / Light Probe Controls */}
+              {/* Interactive Wave vs Point-Particle Presets */}
               <div className="shrink-0 space-y-2">
-                <div className="grid grid-cols-2 gap-1.5 text-xs">
+                <div className="grid grid-cols-3 gap-1.5 text-xs">
                   <button
                     type="button"
                     onClick={() => {
@@ -891,14 +918,29 @@ export const QuantumModelModule: React.FC<QuantumModelModuleProps> = ({
                         : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#182238] text-slate-700 dark:text-slate-300'
                     }`}
                   >
-                    <div className="font-bold">1. Gentle Red Light</div>
-                    <div className="text-[11px] opacity-80">Barely bumps speed, fuzzy spot</div>
+                    <div className="font-bold">1. Wave-Like</div>
+                    <div className="text-[10px] opacity-80">Wide wave, clear speed</div>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setProbeMode('balanced');
+                      setZoomTightness(52);
+                    }}
+                    className={`p-2 rounded-lg border text-left cursor-pointer ${
+                      probeMode === 'balanced'
+                        ? 'border-indigo-500 bg-indigo-50 dark:bg-cyan-950/40 text-slate-900 dark:text-slate-100'
+                        : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#182238] text-slate-700 dark:text-slate-300'
+                    }`}
+                  >
+                    <div className="font-bold">2. Atom Orbital</div>
+                    <div className="text-[10px] opacity-80">Wave-particle cloud</div>
                   </button>
                   <button
                     type="button"
                     onClick={() => {
                       setProbeMode('gamma');
-                      setZoomTightness(86);
+                      setZoomTightness(88);
                     }}
                     className={`p-2 rounded-lg border text-left cursor-pointer ${
                       probeMode === 'gamma'
@@ -906,21 +948,25 @@ export const QuantumModelModule: React.FC<QuantumModelModuleProps> = ({
                         : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#182238] text-slate-700 dark:text-slate-300'
                     }`}
                   >
-                    <div className="font-bold">2. High-Energy Gamma Light</div>
-                    <div className="text-[11px] opacity-80">Sharp spot, huge kick to speed!</div>
+                    <div className="font-bold">3. Point-Like</div>
+                    <div className="text-[10px] opacity-80">Sharp dot, wild speed!</div>
                   </button>
                 </div>
 
                 <label className="flex items-center justify-between gap-3 rounded-lg bg-slate-50 dark:bg-[#080C15] border border-slate-200 dark:border-slate-800 px-3 py-1.5 text-xs">
                   <span className="font-semibold text-slate-700 dark:text-slate-200">
-                    Focus Tighter on Position:
+                    Squeeze Wave → Point Particle:
                   </span>
                   <input
                     type="range"
                     min={15}
                     max={92}
                     value={zoomTightness}
-                    onChange={(e) => setZoomTightness(Number(e.target.value))}
+                    onChange={(e) => {
+                      const val = Number(e.target.value);
+                      setZoomTightness(val);
+                      setProbeMode(val < 38 ? 'red' : val > 70 ? 'gamma' : 'balanced');
+                    }}
                     className="flex-1 max-w-[200px] accent-indigo-600 dark:accent-cyan-400 cursor-pointer"
                   />
                 </label>
@@ -928,18 +974,30 @@ export const QuantumModelModule: React.FC<QuantumModelModuleProps> = ({
 
               {/* Wave Packet + Simple Trade-Off Bars */}
               <div className="flex-1 min-h-0 rounded-xl bg-[#050812] border border-slate-800 p-2.5 flex flex-col justify-between gap-2 overflow-hidden">
-                <div className="text-[11px] font-mono text-cyan-400">
-                  Electron Wave Packet (Tighter peak = less predictable speed)
+                <div className="flex items-center justify-between text-[11px] font-mono">
+                  <span className="text-cyan-400">
+                    Electron Wave Packet ({zoomTightness > 70 ? 'Particle-Spike' : zoomTightness < 38 ? 'Spread Matter Wave' : 'Standing Cloud'})
+                  </span>
+                  <span className="text-slate-400 hidden sm:inline">
+                    Not a fixed point charge
+                  </span>
                 </div>
                 <svg viewBox="0 0 360 110" preserveAspectRatio="xMidYMid meet" className="w-full flex-1 select-none">
                   <line x1="20" y1="60" x2="340" y2="60" stroke="#334155" strokeWidth="1" />
                   <path d={heisenbergWaves.packet} fill="none" stroke="#22D3EE" strokeWidth="2.4" />
+                  <circle
+                    cx="180"
+                    cy="60"
+                    r={zoomTightness > 70 ? 4.5 : 2.5}
+                    fill="#FBBF24"
+                    fillOpacity={zoomTightness > 70 ? 0.95 : 0.45}
+                  />
                 </svg>
 
                 <div className="grid grid-cols-2 gap-3 text-[11px]">
                   <div className="space-y-1">
                     <div className="flex justify-between text-slate-300 font-semibold">
-                      <span>Position Known</span>
+                      <span>Position Known (Particle-like)</span>
                       <span className="font-mono text-cyan-400">{heisenbergWaves.positionClarity}%</span>
                     </div>
                     <div className="h-2 rounded bg-slate-800 overflow-hidden">
@@ -965,15 +1023,26 @@ export const QuantumModelModule: React.FC<QuantumModelModuleProps> = ({
                 </div>
               </div>
 
-              <div className="shrink-0 flex items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-slate-400">
-                <span>Result: We describe atoms as 3D probability orbitals, not flat rings.</span>
-                <button
-                  type="button"
-                  onClick={() => setMathDrawerOpen(true)}
-                  className="font-semibold text-indigo-600 dark:text-cyan-400 hover:underline shrink-0 cursor-pointer"
-                >
-                  See uncertainty formula →
-                </button>
+              <div className="shrink-0 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-slate-400">
+                <span>Result: Electrons behave as waves &amp; particles inside 3D orbitals.</span>
+                <div className="flex items-center gap-3 shrink-0">
+                  {onOpenWaveDualityModule && (
+                    <button
+                      type="button"
+                      onClick={onOpenWaveDualityModule}
+                      className="font-semibold text-amber-600 dark:text-amber-400 hover:underline cursor-pointer"
+                    >
+                      Wave Duality Lab →
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setMathDrawerOpen(true)}
+                    className="font-semibold text-indigo-600 dark:text-cyan-400 hover:underline cursor-pointer"
+                  >
+                    See uncertainty formula →
+                  </button>
+                </div>
               </div>
             </section>
           </div>
