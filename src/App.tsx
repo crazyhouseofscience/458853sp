@@ -20,6 +20,7 @@ import { QuantumModelModule } from './components/QuantumModelModule';
 import { SpectroscopeModule } from './components/SpectroscopeModule';
 import { WaveDualityModule } from './components/WaveDualityModule';
 import { CoulombicAttractionLab } from './components/CoulombicAttractionLab';
+import { PeriodAtomComparisonLab } from './components/PeriodAtomComparisonLab';
 import { PeriodicTableModule, StudyLevel } from './components/PeriodicTableModule';
 import { SearchModal } from './components/SearchModal';
 import { TrendsLabModule } from './components/TrendsLabModule';
@@ -33,6 +34,7 @@ type AppModule =
   | 'waveDuality'
   | 'quantumModel'
   | 'coulomb'
+  | 'periodCompare'
   | 'spectroscope';
 
 export default function App() {
@@ -126,6 +128,7 @@ export default function App() {
     { id: 'waveDuality', label: 'Wave Duality', shortLabel: 'Wave' },
     { id: 'quantumModel', label: 'Quantum Model', shortLabel: 'Quantum' },
     { id: 'coulomb', label: 'Coulombic Lab', shortLabel: 'Coulomb' },
+    { id: 'periodCompare', label: '3D Atom Compare', shortLabel: '3D Compare' },
     { id: 'spectroscope', label: 'Spectroscope', shortLabel: 'Scope' },
   ] as const;
 
@@ -320,6 +323,14 @@ export default function App() {
 
         {activeModule === 'coulomb' && (
           <CoulombicAttractionLab
+            selectedElement={selectedElement}
+            onInspectElementInTable={handleInspectElement}
+            isDark={isDark}
+          />
+        )}
+
+        {activeModule === 'periodCompare' && (
+          <PeriodAtomComparisonLab
             selectedElement={selectedElement}
             onInspectElementInTable={handleInspectElement}
             isDark={isDark}

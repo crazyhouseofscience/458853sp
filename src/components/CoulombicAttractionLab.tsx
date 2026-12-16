@@ -201,17 +201,17 @@ export const CoulombicAttractionLab: React.FC<{
             <Zap className="w-4 h-4" />
           </div>
           <div>
-            <h1 className="text-sm sm:text-base font-bold text-slate-900 dark:text-slate-100">
+            <h1 className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-slate-100">
               Coulombic Attraction &amp; Ionic Charge Lab
             </h1>
-            <p className="text-[11px] text-slate-500 dark:text-slate-400">
-              Model how adding/removing electrons alters <span className="font-mono font-semibold text-indigo-600 dark:text-cyan-400">Z_eff</span>, <span className="font-mono font-semibold text-indigo-600 dark:text-cyan-400">shielding</span>, and <span className="font-mono font-semibold text-indigo-600 dark:text-cyan-400">F ∝ q₁q₂/r²</span>
+            <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 font-medium">
+              Model how adding/removing electrons alters <span className="font-mono font-bold text-indigo-600 dark:text-cyan-400">Z_eff</span>, <span className="font-mono font-bold text-indigo-600 dark:text-cyan-400">shielding</span>, and <span className="font-mono font-bold text-indigo-600 dark:text-cyan-400">F ∝ q₁q₂/r²</span>
             </p>
           </div>
         </div>
 
         <div
-          className="inline-flex items-center p-0.5 bg-slate-100 dark:bg-[#0B1120] border border-slate-300/90 dark:border-slate-600/80 rounded-lg"
+          className="inline-flex items-center p-1 bg-slate-100 dark:bg-[#0B1120] border border-slate-300 dark:border-slate-600 rounded-xl"
           role="tablist"
         >
           {[
@@ -225,7 +225,7 @@ export const CoulombicAttractionLab: React.FC<{
               role="tab"
               aria-selected={activeTab === tab.id}
               onClick={() => setActiveTab(tab.id as any)}
-              className={`px-3 py-1 text-xs font-semibold rounded-md transition-colors cursor-pointer ${
+              className={`px-3.5 py-1.5 text-xs sm:text-sm font-bold rounded-lg transition-colors cursor-pointer ${
                 activeTab === tab.id
                   ? 'bg-indigo-600 text-white dark:bg-cyan-500 dark:text-slate-950 shadow-xs'
                   : 'text-slate-700 dark:text-slate-200 hover:bg-white/70 dark:hover:bg-slate-800/70'
@@ -240,17 +240,17 @@ export const CoulombicAttractionLab: React.FC<{
       <div className="flex-1 min-h-0 overflow-hidden flex flex-col lg:flex-row gap-2.5">
         {activeTab === 'isoelectronic' && (
           <>
-            <div className="lg:w-5/12 bg-white dark:bg-[#11192A] border border-slate-200 dark:border-slate-700/80 rounded-xl p-3 flex flex-col gap-2 overflow-hidden">
-              <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-700 pb-1.5">
-                <span className="text-xs font-bold text-slate-800 dark:text-slate-200">
+            <div className="lg:w-5/12 bg-white dark:bg-[#11192A] border border-slate-200 dark:border-slate-700/80 rounded-xl p-3 sm:p-4 flex flex-col gap-2.5 overflow-hidden">
+              <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-700 pb-2">
+                <span className="text-sm font-extrabold text-slate-900 dark:text-slate-100">
                   10-Electron Isoelectronic Series (1s² 2s² 2p⁶)
                 </span>
-                <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-indigo-50 dark:bg-cyan-950 text-indigo-700 dark:text-cyan-300 font-semibold">
-                  Same Shielding (S=2)
+                <span className="text-xs font-mono px-2 py-0.5 rounded-md bg-indigo-50 dark:bg-cyan-950 text-indigo-700 dark:text-cyan-300 font-bold border border-indigo-200 dark:border-cyan-800">
+                  Constant Shielding (S=2)
                 </span>
               </div>
-              <p className="text-xs text-slate-600 dark:text-slate-300">
-                All species below have exactly <span className="font-bold text-indigo-600 dark:text-cyan-400">10 electrons</span> and identical core shielding. Click any to analyze how increasing proton charge (<span className="font-mono">Z</span>) increases Coulombic attraction and shrinks ionic radius.
+              <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-200 leading-relaxed font-medium">
+                All species below have exactly <span className="font-bold text-indigo-600 dark:text-cyan-400">10 electrons</span> and identical core shielding. Click any to analyze how increasing proton charge (<span className="font-mono font-bold">Z</span>) increases Coulombic attraction and shrinks ionic radius.
               </p>
 
               <div className="flex-1 min-h-0 overflow-y-auto space-y-1.5 pr-1">
@@ -267,18 +267,18 @@ export const CoulombicAttractionLab: React.FC<{
                           : 'bg-slate-50 dark:bg-[#0E1628] border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:border-indigo-300'
                       }`}
                     >
-                      <div className="flex items-center gap-2">
-                        <span className="w-9 h-9 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 flex items-center justify-center font-mono font-bold text-sm">
+                      <div className="flex items-center gap-2.5">
+                        <span className="w-10 h-10 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 flex items-center justify-center font-mono font-bold text-sm shadow-xs">
                           {item.symbol}
                         </span>
                         <div>
-                          <div className="text-xs font-bold">{item.name}</div>
-                          <div className="text-[10px] font-mono opacity-80">
+                          <div className="text-sm font-bold text-slate-900 dark:text-slate-100">{item.name}</div>
+                          <div className="text-xs font-mono text-slate-600 dark:text-slate-300">
                             Z = {item.atomicNumber} protons · 10 e⁻
                           </div>
                         </div>
                       </div>
-                      <div className="text-right font-mono text-xs font-bold text-indigo-700 dark:text-cyan-400">
+                      <div className="text-right font-mono text-sm font-extrabold text-indigo-700 dark:text-cyan-400">
                         {item.radiusPm} pm
                       </div>
                     </button>
@@ -287,60 +287,60 @@ export const CoulombicAttractionLab: React.FC<{
               </div>
             </div>
 
-            <div className="lg:w-7/12 bg-white dark:bg-[#11192A] border border-slate-200 dark:border-slate-700/80 rounded-xl p-3.5 flex flex-col justify-between gap-3 overflow-y-auto">
+            <div className="lg:w-7/12 bg-white dark:bg-[#11192A] border border-slate-200 dark:border-slate-700/80 rounded-xl p-4 flex flex-col justify-between gap-3 overflow-y-auto">
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <span className="text-xl font-extrabold font-mono text-indigo-600 dark:text-cyan-400">
+                  <div className="flex items-center gap-2.5">
+                    <span className="text-2xl font-black font-mono text-indigo-600 dark:text-cyan-400">
                       {selectedIso.symbol}
                     </span>
                     <div>
-                      <h2 className="text-sm font-bold text-slate-900 dark:text-slate-100">
+                      <h2 className="text-base font-extrabold text-slate-900 dark:text-slate-100">
                         {selectedIso.name} (Z = {selectedIso.atomicNumber})
                       </h2>
-                      <p className="text-xs text-slate-500 dark:text-slate-400">
+                      <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 font-medium">
                         {selectedIso.description}
                       </p>
                     </div>
                   </div>
                 </div>
 
-                <div className="relative h-44 bg-slate-950 rounded-xl border border-slate-800 flex items-center justify-center overflow-hidden p-4">
+                <div className="relative h-48 bg-slate-950 rounded-xl border border-slate-800 flex items-center justify-center overflow-hidden p-4 shadow-inner">
                   <div className="absolute inset-0 opacity-20 bg-[radial-gradient(#38bdf8_1px,transparent_1px)] [background-size:16px_16px]" />
-                  <div className="absolute w-28 h-28 rounded-full border border-cyan-500/30 border-dashed animate-spin-slow" />
+                  <div className="absolute w-32 h-32 rounded-full border border-cyan-500/30 border-dashed animate-spin-slow" />
                   <div
                     className="absolute rounded-full border border-indigo-400/50 transition-all duration-500"
                     style={{ width: `${selectedIso.radiusPm * 1.1}px`, height: `${selectedIso.radiusPm * 1.1}px` }}
                   />
 
-                  <div className="relative z-10 w-12 h-12 rounded-full bg-gradient-to-br from-red-500 to-amber-600 flex flex-col items-center justify-center text-white font-mono text-xs font-bold shadow-lg shadow-red-500/30">
-                    <span>{selectedIso.atomicNumber}p⁺</span>
-                    <span className="text-[9px] opacity-90">10n⁰</span>
+                  <div className="relative z-10 w-14 h-14 rounded-full bg-gradient-to-br from-red-500 to-amber-600 flex flex-col items-center justify-center text-white font-mono text-xs font-bold shadow-lg shadow-red-500/40">
+                    <span className="text-sm font-extrabold">{selectedIso.atomicNumber}p⁺</span>
+                    <span className="text-[11px] opacity-90">10n⁰</span>
                   </div>
 
-                  <div className="absolute bottom-2 left-3 right-3 flex items-center justify-between text-[11px] font-mono text-cyan-300 bg-slate-900/90 px-3 py-1.5 rounded-lg border border-slate-800">
-                    <span>Protons (q₁): {selectedIso.atomicNumber}</span>
+                  <div className="absolute bottom-2 left-3 right-3 flex items-center justify-between text-xs sm:text-sm font-mono text-cyan-300 bg-slate-900/90 px-3 py-1.5 rounded-lg border border-slate-800">
+                    <span>Protons (q₁): <strong className="text-white">{selectedIso.atomicNumber}</strong></span>
                     <span>Radius (r): <strong className="text-amber-400">{selectedIso.radiusPm} pm</strong></span>
                     <span>F ∝ q₁q₂/r²: <strong className="text-emerald-400">{(selectedIso.atomicNumber * 10000 / (selectedIso.radiusPm * selectedIso.radiusPm)).toFixed(1)}</strong></span>
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
-                  <div className="p-2.5 rounded-lg bg-slate-50 dark:bg-[#162034] border border-slate-200 dark:border-slate-700">
-                    <div className="font-bold text-indigo-700 dark:text-cyan-400 mb-0.5">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs sm:text-sm">
+                  <div className="p-3 rounded-xl bg-slate-50 dark:bg-[#162034] border border-slate-200 dark:border-slate-700">
+                    <div className="font-extrabold text-indigo-700 dark:text-cyan-400 mb-1">
                       1. Effective Nuclear Charge (Z_eff)
                     </div>
-                    <p className="text-slate-600 dark:text-slate-300 leading-snug">
+                    <p className="text-slate-700 dark:text-slate-200 leading-snug">
                       As Z increases from 7 (N³⁻) to 13 (Al³⁺), core shielding stays constant at S=2, causing Z_eff to climb steeply from ~5 to ~11.
                     </p>
                   </div>
 
-                  <div className="p-2.5 rounded-lg bg-slate-50 dark:bg-[#162034] border border-slate-200 dark:border-slate-700">
-                    <div className="font-bold text-indigo-700 dark:text-cyan-400 mb-0.5">
+                  <div className="p-3 rounded-xl bg-slate-50 dark:bg-[#162034] border border-slate-200 dark:border-slate-700">
+                    <div className="font-extrabold text-indigo-700 dark:text-cyan-400 mb-1">
                       2. Coulombic Attraction (F ∝ q₁q₂/r²)
                     </div>
-                    <p className="text-slate-600 dark:text-slate-300 leading-snug">
-                      Higher nuclear charge <span className="font-mono">q₁</span> exerts a much stronger inward electrostatic pull on the 10 electrons, contracting the electron cloud to 54 pm in Al³⁺.
+                    <p className="text-slate-700 dark:text-slate-200 leading-snug">
+                      Higher nuclear charge <span className="font-mono font-bold">q₁</span> exerts a much stronger inward electrostatic pull on the 10 electrons, contracting the electron cloud to 54 pm in Al³⁺.
                     </p>
                   </div>
                 </div>

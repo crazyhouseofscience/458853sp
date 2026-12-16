@@ -812,12 +812,9 @@ export const Periodic3DView: React.FC<Periodic3DViewProps> = ({
     <div
       className={`w-full ${heightClass} rounded-xl border border-slate-200 dark:border-slate-700/90 overflow-hidden bg-slate-100 dark:bg-[#0B1120] select-none flex flex-col`}
     >
-      {/* Always-Visible Docked 3D Toolbar */}
-      <div
-        className={`shrink-0 bg-white dark:bg-[#11192A] border-b border-slate-200 dark:border-slate-700/80 ${
-          embeddedCompact ? 'px-2.5 py-1.5' : 'px-3 py-2 space-y-2'
-        }`}
-      >
+      {/* Always-Visible Docked 3D Toolbar (Only when NOT embedded compact) */}
+      {!embeddedCompact && (
+        <div className="shrink-0 bg-white dark:bg-[#11192A] border-b border-slate-200 dark:border-slate-700/80 px-3 py-2 space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-1.5">
           <div className="flex flex-wrap items-center gap-1.5">
             {/* 3D Mode Switcher: Trends Landscape vs 3D Element Atom */}
@@ -1032,11 +1029,46 @@ export const Periodic3DView: React.FC<Periodic3DViewProps> = ({
           </div>
         )}
       </div>
+      )}
 
       {/* Unobstructed 3D Viewport Area */}
       <div className="relative flex-1 min-h-0">
         {/* Isolated WebGL Mount Container */}
         <div ref={containerRef} className="w-full h-full cursor-grab active:cursor-grabbing" />
+
+        {/* Sleek Floating Viewport Controls for Embedded Compact Mode */}
+        {embeddedCompact && (
+          <div className="absolute top-2 right-2 z-10 flex items-center gap-1 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md p-1 rounded-lg border border-slate-200/90 dark:border-slate-700/90 shadow-xs">
+            {mode === 'landscape' && (
+              <>
+                {(
+                  [
+                    { id: 'iso', label: 'Iso' },
+                    { id: 'front', label: 'Rows' },
+                    { id: 'top', label: 'Top' },
+                  ] as const
+                ).map((cam) => (
+                  <button
+                    key={cam.id}
+                    type="button"
+                    onClick={() => triggerCameraPreset(cam.id)}
+                    className="px-2 py-0.5 rounded text-[11px] font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                  >
+                    {cam.label}
+                  </button>
+                ))}
+              </>
+            )}
+            <button
+              type="button"
+              onClick={() => triggerCameraPreset('iso')}
+              title="Reset 3D camera"
+              className="p-1 rounded text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        )}
 
         {/* Fallback when WebGL context is lost */}
         {contextLost && (
