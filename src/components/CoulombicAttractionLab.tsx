@@ -72,8 +72,8 @@ const SANDBOX_PRESETS: Array<{
 }> = [
   { label: 'Na → Na⁺ (Shell Drop)', zA: 11, deltaA: 0, zB: 11, deltaB: -1 },
   { label: 'Cl → Cl⁻ (Anion Growth)', zA: 17, deltaA: 0, zB: 17, deltaB: 1 },
-  { label: 'O²⁻ vs Mg²⁺ (10 e⁻ Isoelectronic)', zA: 8, deltaA: 2, zB: 12, deltaB: -2 },
-  { label: 'F⁻ vs Na⁺ (10 e⁻ Isoelectronic)', zA: 9, deltaA: 1, zB: 11, deltaB: -1 },
+  { label: 'O²⁻ vs Mg²⁺ (10 e⁻)', zA: 8, deltaA: 2, zB: 12, deltaB: -2 },
+  { label: 'F⁻ vs Na⁺ (10 e⁻)', zA: 9, deltaA: 1, zB: 11, deltaB: -1 },
 ];
 
 function getElementOrFallback(z: number): ChemicalElement {
@@ -111,6 +111,7 @@ export const CoulombicAttractionLab: React.FC<CoulombicAttractionLabProps> = ({
   const [electronDeltaB, setElectronDeltaB] = useState<number>(-1);
 
   // Visual inspection toggles
+  const [trueScale, setTrueScale] = useState<boolean>(true);
   const [showForceArrows, setShowForceArrows] = useState<boolean>(true);
   const [showShielding, setShowShielding] = useState<boolean>(true);
   const [showSizeOverlay, setShowSizeOverlay] = useState<boolean>(true);
@@ -153,7 +154,6 @@ export const CoulombicAttractionLab: React.FC<CoulombicAttractionLabProps> = ({
       ).sort((a, b) => a.number - b.number);
       if (list.length >= 2) {
         setAtomAZ(list[0].number);
-        // Default to halogen or second-to-last if Period >= 2 so Li vs F or Na vs Cl stands out
         const targetB =
           list.length >= 7 ? list[list.length - 2].number : list[list.length - 1].number;
         setAtomBZ(targetB);
@@ -164,7 +164,6 @@ export const CoulombicAttractionLab: React.FC<CoulombicAttractionLabProps> = ({
         (a, b) => a.period - b.period
       );
       if (list.length >= 2) {
-        // Skip H for Group 1 default start so Li vs Cs is a classic alkali comparison, or use first element
         const firstEl = selectedGroup === 1 && list.length > 2 ? list[1] : list[0];
         const lastEl = list[Math.min(list.length - 1, selectedGroup === 1 ? 5 : list.length - 1)];
         setAtomAZ(firstEl.number);
@@ -210,7 +209,6 @@ export const CoulombicAttractionLab: React.FC<CoulombicAttractionLabProps> = ({
   const handleCustomSubMode = (sub: CustomSubMode) => {
     setCustomSubMode(sub);
     if (sub === 'sandbox') {
-      // Anchor on Sodium vs Na+ if same element or keep Atom A as parent
       const baseZ = atomAZ <= 36 ? atomAZ : 11;
       setAtomAZ(baseZ);
       setAtomBZ(baseZ);
@@ -255,8 +253,8 @@ export const CoulombicAttractionLab: React.FC<CoulombicAttractionLabProps> = ({
     [profileA, profileB]
   );
 
-  // Shared picometer scale: locked to the entire active period/group so stepping animates pure proportional growth/contraction
-  const scaleMaxPm = useMemo(() => {
+  // Shared picometer scale: locked to the entire active period/group when True Scale is ON
+  const sharedScaleMaxPm = useMemo(() => {
     if (mode === 'period' || mode === 'group') {
       const maxInSeries = stripElements.reduce(
         (acc, el) => Math.max(acc, el.atomicRadius ?? 120),
@@ -327,24 +325,58 @@ export const CoulombicAttractionLab: React.FC<CoulombicAttractionLabProps> = ({
       ? 'border-sky-300/80 dark:border-sky-800/70'
       : 'border-emerald-300/80 dark:border-emerald-800/70';
 
+    const cardScaleMaxPm = trueScale
+      ? sharedScaleMaxPm
+      : Math.ceil(Math.max(115, profile.radiusPm * 1.12));
+
+    const onDirectSelect = (nextZ: number) => {
+      setIsPlayingTrend(false);
+      if (isA) {
+        setAtomAZ(nextZ);
+        if (mode === 'custom' && customSubMode === 'sandbox') {
+          setElectronDeltaA(0);
+        }
+      } else {
+        setAtomBZ(nextZ);
+      }
+    };
+
+    const showCardDropdown = mode === 'period' || mode === 'group';
+
     return (
       <section
         className={`flex flex-col rounded-xl border bg-white dark:bg-[#0D1424] ${accentBorderClass} overflow-hidden min-h-0`}
       >
-        {/* Crisp Card Header */}
+        {/* Crisp Card Header with Inline Direct Picker */}
         <div className="flex items-center justify-between gap-2 px-3.5 py-2 border-b border-slate-200 dark:border-slate-800/90 bg-slate-50/80 dark:bg-[#0A101E]">
-          <div className="flex items-baseline gap-2.5 min-w-0">
+          <div className="flex items-center gap-2 min-w-0">
             <span
               className={`text-xs font-extrabold uppercase tracking-wider shrink-0 ${accentLabelClass}`}
             >
               Atom {slot}
             </span>
-            <h2 className="text-base font-bold text-slate-900 dark:text-slate-100 truncate">
-              {profile.displayName}{' '}
-              <span className="font-mono font-extrabold text-slate-600 dark:text-slate-300">
-                ({profile.displaySymbol})
-              </span>
-            </h2>
+
+            {showCardDropdown ? (
+              <select
+                aria-label={`Select Atom ${slot}`}
+                value={profile.element.number}
+                onChange={(e) => onDirectSelect(Number(e.target.value))}
+                className="h-7 px-2 rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0D1424] text-sm font-bold text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-sky-500 max-w-[230px] truncate cursor-pointer"
+              >
+                {stripElements.map((el) => (
+                  <option key={el.number} value={el.number}>
+                    {el.number}. {el.symbol} — {el.name} ({el.atomicRadius} pm)
+                  </option>
+                ))}
+              </select>
+            ) : (
+              <h2 className="text-base font-bold text-slate-900 dark:text-slate-100 truncate">
+                {profile.displayName}{' '}
+                <span className="font-mono font-extrabold text-slate-600 dark:text-slate-300">
+                  ({profile.displaySymbol})
+                </span>
+              </h2>
+            )}
           </div>
 
           <div className="flex items-center gap-3 shrink-0">
@@ -355,7 +387,7 @@ export const CoulombicAttractionLab: React.FC<CoulombicAttractionLabProps> = ({
             <button
               type="button"
               onClick={() => onInspectElementInTable(profile.element)}
-              className="inline-flex items-center gap-1 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-sky-700 dark:hover:text-sky-400 transition-colors whitespace-nowrap"
+              className="inline-flex items-center gap-1 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-sky-700 dark:hover:text-sky-400 transition-colors whitespace-nowrap cursor-pointer"
               title={`Open ${profile.element.name} in the Periodic Table`}
             >
               <span>Table</span>
@@ -368,20 +400,20 @@ export const CoulombicAttractionLab: React.FC<CoulombicAttractionLabProps> = ({
         <div className="flex-1 min-h-[215px] px-2 pt-1.5 pb-0.5 flex items-center justify-center bg-slate-50/40 dark:bg-[#080D1A]/70">
           <CoulombicAtomSVG
             profile={profile}
-            scaleMaxPm={scaleMaxPm}
-            compareRadiusPm={otherProfile.radiusPm}
+            scaleMaxPm={cardScaleMaxPm}
+            compareRadiusPm={trueScale ? otherProfile.radiusPm : undefined}
             compareSymbol={otherProfile.displaySymbol}
             showForceArrows={showForceArrows}
             showShielding={showShielding}
-            showSizeOverlay={showSizeOverlay}
+            showSizeOverlay={showSizeOverlay && trueScale}
             animateOrbits={animateOrbits}
             isDark={isDark}
           />
         </div>
 
         {/* Quantitative Metrics Strip (Unboxed Tabular Hairline Grid) */}
-        <div className="grid grid-cols-6 border-t border-slate-200 dark:border-slate-800/90 divide-x divide-slate-200 dark:divide-slate-800/90 bg-white dark:bg-[#0D1424]">
-          <div className="px-2 py-1.5 text-center">
+        <div className="grid grid-cols-7 border-t border-slate-200 dark:border-slate-800/90 divide-x divide-slate-200 dark:divide-slate-800/90 bg-white dark:bg-[#0D1424]">
+          <div className="px-1.5 py-1.5 text-center">
             <div className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
               Protons
             </div>
@@ -389,15 +421,15 @@ export const CoulombicAttractionLab: React.FC<CoulombicAttractionLabProps> = ({
               +{profile.protons}
             </div>
           </div>
-          <div className="px-2 py-1.5 text-center">
+          <div className="px-1.5 py-1.5 text-center">
             <div className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
-              Shells (n)
+              Levels
             </div>
             <div className="text-sm font-bold font-mono tabular-nums text-slate-900 dark:text-slate-100">
-              {profile.energyLevels}
+              n={profile.energyLevels}
             </div>
           </div>
-          <div className="px-2 py-1.5 text-center">
+          <div className="px-1.5 py-1.5 text-center">
             <div className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
               Core e⁻
             </div>
@@ -405,15 +437,15 @@ export const CoulombicAttractionLab: React.FC<CoulombicAttractionLabProps> = ({
               {profile.coreElectrons}
             </div>
           </div>
-          <div className="px-2 py-1.5 text-center">
+          <div className="px-1.5 py-1.5 text-center">
             <div className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
               Shield S
             </div>
             <div className="text-sm font-bold font-mono tabular-nums text-amber-700 dark:text-amber-400">
-              {profile.slaterShielding.toFixed(2)}
+              {profile.slaterShielding.toFixed(1)}
             </div>
           </div>
-          <div className="px-2 py-1.5 text-center">
+          <div className="px-1.5 py-1.5 text-center">
             <div className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
               Z_eff
             </div>
@@ -421,7 +453,7 @@ export const CoulombicAttractionLab: React.FC<CoulombicAttractionLabProps> = ({
               {profile.zEff.toFixed(2)}
             </div>
           </div>
-          <div className="px-2 py-1.5 text-center">
+          <div className="px-1.5 py-1.5 text-center">
             <div className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
               Radius
             </div>
@@ -429,16 +461,48 @@ export const CoulombicAttractionLab: React.FC<CoulombicAttractionLabProps> = ({
               {profile.radiusPm} pm
             </div>
           </div>
+          <div className="px-1.5 py-1.5 text-center">
+            <div className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+              Pull F
+            </div>
+            <div className="text-sm font-bold font-mono tabular-nums text-emerald-700 dark:text-emerald-400">
+              {profile.relativeForce.toFixed(1)}
+            </div>
+          </div>
         </div>
 
-        {/* Sublevel Filling Bar */}
+        {/* Energy Levels + Sublevel Filling Bar */}
         <div className="px-3.5 py-2 border-t border-slate-200 dark:border-slate-800/90 bg-slate-50/70 dark:bg-[#0A101E] flex flex-col gap-1">
-          <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs">
-            <span className="font-semibold text-slate-500 dark:text-slate-400 shrink-0">
-              Sublevels:
-            </span>
+          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs">
+            {/* Shell occupancy breakdown */}
             <div className="flex flex-wrap items-center gap-1.5 font-mono">
-              {profile.sublevels.slice(-7).map((sub, i) => (
+              <span className="font-sans font-semibold text-slate-500 dark:text-slate-400">
+                Shells:
+              </span>
+              {profile.shells.map((count, idx) => {
+                const isVal = idx === profile.shells.length - 1;
+                return (
+                  <span
+                    key={`sh-${idx}`}
+                    className={
+                      isVal
+                        ? 'font-bold text-sky-700 dark:text-sky-300'
+                        : 'text-amber-800/85 dark:text-amber-400/80'
+                    }
+                  >
+                    n{idx + 1}:{count}
+                    {idx < profile.shells.length - 1 ? ' ·' : ''}
+                  </span>
+                );
+              })}
+            </div>
+
+            {/* Quantum sublevels */}
+            <div className="flex flex-wrap items-center gap-1.5 font-mono">
+              <span className="font-sans font-semibold text-slate-500 dark:text-slate-400">
+                Sublevels:
+              </span>
+              {profile.sublevels.slice(-6).map((sub, i) => (
                 <span
                   key={`${sub.n}${sub.subshell}-${i}`}
                   className={
@@ -455,9 +519,9 @@ export const CoulombicAttractionLab: React.FC<CoulombicAttractionLabProps> = ({
                   {sub.label}
                 </span>
               ))}
-              {profile.sublevels.length > 7 && (
+              {profile.sublevels.length > 6 && (
                 <span className="text-slate-400 dark:text-slate-500 text-[11px]">
-                  (+{profile.sublevels.length - 7} inner)
+                  (+{profile.sublevels.length - 6})
                 </span>
               )}
             </div>
@@ -487,7 +551,7 @@ export const CoulombicAttractionLab: React.FC<CoulombicAttractionLabProps> = ({
                 role="tab"
                 aria-selected={mode === 'period'}
                 onClick={() => handleModeChange('period')}
-                className={`px-3 py-1.5 rounded-md text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap ${
+                className={`px-3 py-1.5 rounded-md text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap cursor-pointer ${
                   mode === 'period'
                     ? 'bg-sky-600 text-white shadow-xs'
                     : 'text-slate-700 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white'
@@ -500,7 +564,7 @@ export const CoulombicAttractionLab: React.FC<CoulombicAttractionLabProps> = ({
                 role="tab"
                 aria-selected={mode === 'group'}
                 onClick={() => handleModeChange('group')}
-                className={`px-3 py-1.5 rounded-md text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap ${
+                className={`px-3 py-1.5 rounded-md text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap cursor-pointer ${
                   mode === 'group'
                     ? 'bg-sky-600 text-white shadow-xs'
                     : 'text-slate-700 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white'
@@ -513,7 +577,7 @@ export const CoulombicAttractionLab: React.FC<CoulombicAttractionLabProps> = ({
                 role="tab"
                 aria-selected={mode === 'custom'}
                 onClick={() => handleModeChange('custom')}
-                className={`px-3 py-1.5 rounded-md text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap ${
+                className={`px-3 py-1.5 rounded-md text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap cursor-pointer ${
                   mode === 'custom'
                     ? 'bg-sky-600 text-white shadow-xs'
                     : 'text-slate-700 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white'
@@ -530,7 +594,7 @@ export const CoulombicAttractionLab: React.FC<CoulombicAttractionLabProps> = ({
                   aria-label="Select Period"
                   value={selectedPeriod}
                   onChange={(e) => handlePeriodChange(Number(e.target.value))}
-                  className="h-8 px-2.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0A101E] text-xs sm:text-sm font-semibold text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-sky-500"
+                  className="h-8 px-2.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0A101E] text-xs sm:text-sm font-semibold text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-sky-500 cursor-pointer"
                 >
                   {[1, 2, 3, 4, 5, 6, 7].map((p) => (
                     <option key={p} value={p}>
@@ -546,7 +610,7 @@ export const CoulombicAttractionLab: React.FC<CoulombicAttractionLabProps> = ({
                       setIsPlayingTrend(false);
                       setIncludeDBlock((v) => !v);
                     }}
-                    className={`h-8 px-2.5 rounded-lg border text-xs font-semibold transition-colors whitespace-nowrap ${
+                    className={`h-8 px-2.5 rounded-lg border text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
                       includeDBlock
                         ? 'border-indigo-500 bg-indigo-50 dark:bg-indigo-950/50 text-indigo-800 dark:text-indigo-300'
                         : 'border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0A101E] text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
@@ -559,7 +623,7 @@ export const CoulombicAttractionLab: React.FC<CoulombicAttractionLabProps> = ({
                 <button
                   type="button"
                   onClick={() => setIsPlayingTrend((p) => !p)}
-                  className={`h-8 px-3 rounded-lg border inline-flex items-center gap-1.5 text-xs font-semibold transition-colors whitespace-nowrap ${
+                  className={`h-8 px-3 rounded-lg border inline-flex items-center gap-1.5 text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
                     isPlayingTrend
                       ? 'border-emerald-500 bg-emerald-600 text-white'
                       : 'border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0A101E] text-slate-800 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800'
@@ -577,7 +641,7 @@ export const CoulombicAttractionLab: React.FC<CoulombicAttractionLabProps> = ({
                   aria-label="Select Group"
                   value={selectedGroup}
                   onChange={(e) => handleGroupChange(Number(e.target.value))}
-                  className="h-8 px-2.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0A101E] text-xs sm:text-sm font-semibold text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-sky-500 max-w-[260px]"
+                  className="h-8 px-2.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0A101E] text-xs sm:text-sm font-semibold text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-sky-500 max-w-[260px] cursor-pointer"
                 >
                   {GROUP_OPTIONS.map((g) => (
                     <option key={g.group} value={g.group}>
@@ -589,7 +653,7 @@ export const CoulombicAttractionLab: React.FC<CoulombicAttractionLabProps> = ({
                 <button
                   type="button"
                   onClick={() => setIsPlayingTrend((p) => !p)}
-                  className={`h-8 px-3 rounded-lg border inline-flex items-center gap-1.5 text-xs font-semibold transition-colors whitespace-nowrap ${
+                  className={`h-8 px-3 rounded-lg border inline-flex items-center gap-1.5 text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
                     isPlayingTrend
                       ? 'border-emerald-500 bg-emerald-600 text-white'
                       : 'border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0A101E] text-slate-800 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800'
@@ -606,7 +670,7 @@ export const CoulombicAttractionLab: React.FC<CoulombicAttractionLabProps> = ({
                 <button
                   type="button"
                   onClick={() => handleCustomSubMode('compare')}
-                  className={`px-2.5 py-1 rounded-md text-xs font-semibold transition-colors whitespace-nowrap ${
+                  className={`px-2.5 py-1 rounded-md text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
                     customSubMode === 'compare'
                       ? 'bg-slate-900 dark:bg-slate-200 text-white dark:text-slate-950'
                       : 'text-slate-600 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white'
@@ -617,7 +681,7 @@ export const CoulombicAttractionLab: React.FC<CoulombicAttractionLabProps> = ({
                 <button
                   type="button"
                   onClick={() => handleCustomSubMode('sandbox')}
-                  className={`px-2.5 py-1 rounded-md text-xs font-semibold transition-colors whitespace-nowrap ${
+                  className={`px-2.5 py-1 rounded-md text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
                     customSubMode === 'sandbox'
                       ? 'bg-slate-900 dark:bg-slate-200 text-white dark:text-slate-950'
                       : 'text-slate-600 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white'
@@ -634,7 +698,7 @@ export const CoulombicAttractionLab: React.FC<CoulombicAttractionLabProps> = ({
             <button
               type="button"
               onClick={handleLoadSelectedElement}
-              className="h-8 px-2.5 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors whitespace-nowrap"
+              className="h-8 px-2.5 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors whitespace-nowrap cursor-pointer"
               title={`Load currently inspected element (${selectedElement.name}) into Atom B`}
             >
               Use {selectedElement.symbol}
@@ -643,9 +707,10 @@ export const CoulombicAttractionLab: React.FC<CoulombicAttractionLabProps> = ({
             <div className="h-4 w-px bg-slate-200 dark:bg-slate-800 mx-0.5" />
 
             {[
+              { label: 'True Scale', active: trueScale, toggle: () => setTrueScale((v) => !v) },
               { label: 'Forces', active: showForceArrows, toggle: () => setShowForceArrows((v) => !v) },
               { label: 'Shielding', active: showShielding, toggle: () => setShowShielding((v) => !v) },
-              { label: 'Overlay', active: showSizeOverlay, toggle: () => setShowSizeOverlay((v) => !v) },
+              { label: 'Overlay', active: showSizeOverlay && trueScale, toggle: () => setShowSizeOverlay((v) => !v) },
               { label: 'Orbits', active: animateOrbits, toggle: () => setAnimateOrbits((v) => !v) },
             ].map((item) => (
               <button
@@ -653,7 +718,7 @@ export const CoulombicAttractionLab: React.FC<CoulombicAttractionLabProps> = ({
                 type="button"
                 aria-pressed={item.active}
                 onClick={item.toggle}
-                className={`h-8 px-2.5 rounded-lg border text-xs font-semibold transition-colors whitespace-nowrap ${
+                className={`h-8 px-2.5 rounded-lg border text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
                   item.active
                     ? 'border-sky-500/70 bg-sky-50 dark:bg-sky-950/50 text-sky-800 dark:text-sky-300'
                     : 'border-slate-200 dark:border-slate-800 bg-transparent text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
@@ -676,7 +741,7 @@ export const CoulombicAttractionLab: React.FC<CoulombicAttractionLabProps> = ({
               <button
                 type="button"
                 onClick={() => setActiveSlot('A')}
-                className={`px-2 py-1 rounded-md text-xs font-bold transition-colors whitespace-nowrap ${
+                className={`px-2 py-1 rounded-md text-xs font-bold transition-colors whitespace-nowrap cursor-pointer ${
                   activeSlot === 'A'
                     ? 'bg-sky-600 text-white'
                     : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
@@ -687,7 +752,7 @@ export const CoulombicAttractionLab: React.FC<CoulombicAttractionLabProps> = ({
               <button
                 type="button"
                 onClick={() => setActiveSlot('B')}
-                className={`px-2 py-1 rounded-md text-xs font-bold transition-colors whitespace-nowrap ${
+                className={`px-2 py-1 rounded-md text-xs font-bold transition-colors whitespace-nowrap cursor-pointer ${
                   activeSlot === 'B'
                     ? 'bg-emerald-600 text-white'
                     : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
@@ -699,7 +764,7 @@ export const CoulombicAttractionLab: React.FC<CoulombicAttractionLabProps> = ({
                 type="button"
                 onClick={handleSwapAtoms}
                 title="Swap Atom A and Atom B"
-                className="p-1.5 rounded-md border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+                className="p-1.5 rounded-md border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
               >
                 <ArrowLeftRight className="w-3.5 h-3.5" />
               </button>
@@ -730,7 +795,7 @@ export const CoulombicAttractionLab: React.FC<CoulombicAttractionLabProps> = ({
                     key={el.number}
                     type="button"
                     onClick={() => handleStripElementClick(el)}
-                    className={`relative flex flex-col items-center justify-center min-w-[60px] px-2 py-1 rounded-lg border transition-colors shrink-0 ${tileStyle}`}
+                    className={`relative flex flex-col items-center justify-center min-w-[60px] px-2 py-1 rounded-lg border transition-colors shrink-0 cursor-pointer ${tileStyle}`}
                     title={`${el.name} (Z=${el.number}, Radius=${el.atomicRadius} pm)`}
                   >
                     {(isA || isB) && (
@@ -769,7 +834,7 @@ export const CoulombicAttractionLab: React.FC<CoulombicAttractionLabProps> = ({
                 <select
                   value={atomAZ}
                   onChange={(e) => setAtomAZ(Number(e.target.value))}
-                  className="h-8 px-2.5 rounded-lg border border-sky-300 dark:border-sky-800 bg-white dark:bg-[#0A101E] text-xs sm:text-sm font-semibold text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-sky-500"
+                  className="h-8 px-2.5 rounded-lg border border-sky-300 dark:border-sky-800 bg-white dark:bg-[#0A101E] text-xs sm:text-sm font-semibold text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-sky-500 cursor-pointer"
                 >
                   {ELEMENTS_BY_PERIOD.map(({ period, elements }) => (
                     <optgroup key={period} label={`Period ${period}`}>
@@ -787,7 +852,7 @@ export const CoulombicAttractionLab: React.FC<CoulombicAttractionLabProps> = ({
                 type="button"
                 onClick={handleSwapAtoms}
                 title="Swap Atom A and Atom B"
-                className="h-8 px-2 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+                className="h-8 px-2 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
               >
                 <ArrowLeftRight className="w-4 h-4" />
               </button>
@@ -797,7 +862,7 @@ export const CoulombicAttractionLab: React.FC<CoulombicAttractionLabProps> = ({
                 <select
                   value={atomBZ}
                   onChange={(e) => setAtomBZ(Number(e.target.value))}
-                  className="h-8 px-2.5 rounded-lg border border-emerald-300 dark:border-emerald-800 bg-white dark:bg-[#0A101E] text-xs sm:text-sm font-semibold text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                  className="h-8 px-2.5 rounded-lg border border-emerald-300 dark:border-emerald-800 bg-white dark:bg-[#0A101E] text-xs sm:text-sm font-semibold text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-emerald-500 cursor-pointer"
                 >
                   {ELEMENTS_BY_PERIOD.map(({ period, elements }) => (
                     <optgroup key={period} label={`Period ${period}`}>
@@ -825,7 +890,7 @@ export const CoulombicAttractionLab: React.FC<CoulombicAttractionLabProps> = ({
                     setAtomAZ(pair.zA);
                     setAtomBZ(pair.zB);
                   }}
-                  className="px-2 py-1 rounded-md border border-slate-200 dark:border-slate-700/80 bg-slate-50 dark:bg-[#0A101E] text-xs font-medium text-slate-700 dark:text-slate-300 hover:border-sky-400 dark:hover:border-sky-600 hover:text-sky-700 dark:hover:text-sky-300 transition-colors whitespace-nowrap"
+                  className="px-2 py-1 rounded-md border border-slate-200 dark:border-slate-700/80 bg-slate-50 dark:bg-[#0A101E] text-xs font-medium text-slate-700 dark:text-slate-300 hover:border-sky-400 dark:hover:border-sky-600 hover:text-sky-700 dark:hover:text-sky-300 transition-colors whitespace-nowrap cursor-pointer"
                 >
                   {pair.label}
                 </button>
@@ -850,7 +915,7 @@ export const CoulombicAttractionLab: React.FC<CoulombicAttractionLabProps> = ({
                     setElectronDeltaA(0);
                     setElectronDeltaB(0);
                   }}
-                  className="h-8 px-2 rounded-lg border border-sky-300 dark:border-sky-800 bg-white dark:bg-[#0A101E] text-xs font-semibold text-slate-900 dark:text-slate-100"
+                  className="h-8 px-2 rounded-lg border border-sky-300 dark:border-sky-800 bg-white dark:bg-[#0A101E] text-xs font-semibold text-slate-900 dark:text-slate-100 cursor-pointer"
                 >
                   {ELEMENTS_BY_PERIOD.map(({ period, elements }) => (
                     <optgroup key={period} label={`Period ${period}`}>
@@ -873,7 +938,7 @@ export const CoulombicAttractionLab: React.FC<CoulombicAttractionLabProps> = ({
                   type="button"
                   disabled={atomBZ <= 1}
                   onClick={() => setAtomBZ((z) => Math.max(1, z - 1))}
-                  className="h-7 w-7 inline-flex items-center justify-center rounded-md border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-40"
+                  className="h-7 w-7 inline-flex items-center justify-center rounded-md border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-40 cursor-pointer"
                   aria-label="Remove 1 proton from Atom B"
                 >
                   <Minus className="w-3.5 h-3.5" />
@@ -885,7 +950,7 @@ export const CoulombicAttractionLab: React.FC<CoulombicAttractionLabProps> = ({
                   type="button"
                   disabled={atomBZ >= 118}
                   onClick={() => setAtomBZ((z) => Math.min(118, z + 1))}
-                  className="h-7 w-7 inline-flex items-center justify-center rounded-md border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-40"
+                  className="h-7 w-7 inline-flex items-center justify-center rounded-md border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-40 cursor-pointer"
                   aria-label="Add 1 proton to Atom B"
                 >
                   <Plus className="w-3.5 h-3.5" />
@@ -903,7 +968,7 @@ export const CoulombicAttractionLab: React.FC<CoulombicAttractionLabProps> = ({
                   onClick={() =>
                     setElectronDeltaB((d) => Math.max(-Math.min(4, atomBZ - 1), d - 1))
                   }
-                  className="h-7 w-7 inline-flex items-center justify-center rounded-md border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-40"
+                  className="h-7 w-7 inline-flex items-center justify-center rounded-md border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-40 cursor-pointer"
                   aria-label="Remove 1 electron from Atom B"
                 >
                   <Minus className="w-3.5 h-3.5" />
@@ -915,7 +980,7 @@ export const CoulombicAttractionLab: React.FC<CoulombicAttractionLabProps> = ({
                   type="button"
                   disabled={electronDeltaB >= 3}
                   onClick={() => setElectronDeltaB((d) => Math.min(3, d + 1))}
-                  className="h-7 w-7 inline-flex items-center justify-center rounded-md border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-40"
+                  className="h-7 w-7 inline-flex items-center justify-center rounded-md border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-40 cursor-pointer"
                   aria-label="Add 1 electron to Atom B"
                 >
                   <Plus className="w-3.5 h-3.5" />
@@ -929,7 +994,7 @@ export const CoulombicAttractionLab: React.FC<CoulombicAttractionLabProps> = ({
                     setElectronDeltaB(0);
                   }}
                   title="Reset Atom B to match Atom A"
-                  className="h-7 px-2 inline-flex items-center gap-1 rounded-md border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
+                  className="h-7 px-2 inline-flex items-center gap-1 rounded-md border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
                 >
                   <RotateCcw className="w-3 h-3" />
                   <span>Reset</span>
@@ -949,7 +1014,7 @@ export const CoulombicAttractionLab: React.FC<CoulombicAttractionLabProps> = ({
                     setAtomBZ(preset.zB);
                     setElectronDeltaB(preset.deltaB);
                   }}
-                  className="px-2 py-1 rounded-md border border-slate-200 dark:border-slate-700/80 bg-slate-50 dark:bg-[#0A101E] text-xs font-medium text-slate-700 dark:text-slate-300 hover:border-emerald-400 dark:hover:border-emerald-600 hover:text-emerald-700 dark:hover:text-emerald-300 transition-colors whitespace-nowrap"
+                  className="px-2 py-1 rounded-md border border-slate-200 dark:border-slate-700/80 bg-slate-50 dark:bg-[#0A101E] text-xs font-medium text-slate-700 dark:text-slate-300 hover:border-emerald-400 dark:hover:border-emerald-600 hover:text-emerald-700 dark:hover:text-emerald-300 transition-colors whitespace-nowrap cursor-pointer"
                 >
                   {preset.label}
                 </button>
