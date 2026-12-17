@@ -24,6 +24,7 @@ import {
 export type View3DMode = 'landscape' | 'atom';
 export type Atom3DModelType = 'bohr' | 'quantum';
 export type LandscapeTrendMetric = TrendPropertyKey | 'flat';
+export type FBlock3DMode = 'hidden' | 'inline' | 'below';
 
 interface Periodic3DViewProps {
   selectedElement: ChemicalElement;
@@ -32,6 +33,8 @@ interface Periodic3DViewProps {
   onModeChange?: (mode: View3DMode) => void;
   initialMetric?: LandscapeTrendMetric;
   dimmedElementNumbers?: Set<number>;
+  fBlockMode?: FBlock3DMode;
+  onFBlockModeChange?: (mode: FBlock3DMode) => void;
   isDark: boolean;
   heightClass?: string;
   embeddedCompact?: boolean;
@@ -87,6 +90,8 @@ export const Periodic3DView: React.FC<Periodic3DViewProps> = ({
   onModeChange,
   initialMetric = 'electronegativity',
   dimmedElementNumbers,
+  fBlockMode: controlledFBlockMode,
+  onFBlockModeChange,
   isDark,
   heightClass = 'h-[480px] sm:h-[560px]',
   embeddedCompact = false,
@@ -97,6 +102,7 @@ export const Periodic3DView: React.FC<Periodic3DViewProps> = ({
   const [atomModelType, setAtomModelType] = useState<Atom3DModelType>('bohr');
   const [quantumValenceOnly, setQuantumValenceOnly] = useState<boolean>(false);
   const [metric, setMetric] = useState<LandscapeTrendMetric>(initialMetric);
+  const [internalFBlockMode, setInternalFBlockMode] = useState<FBlock3DMode>('hidden');
   const [atomPlaying, setAtomPlaying] = useState<boolean>(true);
   const [hudCollapsed, setHudCollapsed] = useState<boolean>(false);
   const [hoveredEl, setHoveredEl] = useState<ChemicalElement | null>(null);
@@ -105,6 +111,14 @@ export const Periodic3DView: React.FC<Periodic3DViewProps> = ({
     preset: CameraPreset;
     seq: number;
   }>({ preset: 'iso', seq: 0 });
+
+  const activeFBlockMode = controlledFBlockMode ?? internalFBlockMode;
+  const setFBlockMode = (next: FBlock3DMode) => {
+    if (controlledFBlockMode === undefined) {
+      setInternalFBlockMode(next);
+    }
+    onFBlockModeChange?.(next);
+  };
 
   // Sync external initial props when user clicks "3D Atom" or switches trend metric
   useEffect(() => {
@@ -121,6 +135,7 @@ export const Periodic3DView: React.FC<Periodic3DViewProps> = ({
     atomModelType,
     quantumValenceOnly,
     metric,
+    fBlockMode: activeFBlockMode,
     atomPlaying,
     selectedNumber: selectedElement.number,
     dimmedSet: dimmedElementNumbers,
@@ -131,6 +146,7 @@ export const Periodic3DView: React.FC<Periodic3DViewProps> = ({
     atomModelType,
     quantumValenceOnly,
     metric,
+    fBlockMode: activeFBlockMode,
     atomPlaying,
     selectedNumber: selectedElement.number,
     dimmedSet: dimmedElementNumbers,
@@ -150,8 +166,8 @@ export const Periodic3DView: React.FC<Periodic3DViewProps> = ({
     target: THREE.Vector3;
   }>({
     active: false,
-    pos: new THREE.Vector3(0, 14, 21),
-    target: new THREE.Vector3(0, 1.5, 0),
+    pos: new THREE.Vector3(0, 12.2, 18.8),
+    target: new THREE.Vector3(0, 1.3, 0),
   });
 
   // Trigger camera preset smoothly
@@ -160,10 +176,13 @@ export const Periodic3DView: React.FC<Periodic3DViewProps> = ({
   };
 
   const prevModeRef = useRef<View3DMode>(mode);
+  const prevFBlockRef = useRef<FBlock3DMode>(activeFBlockMode);
   useEffect(() => {
     const modeChanged = prevModeRef.current !== mode;
+    const fBlockChanged = prevFBlockRef.current !== activeFBlockMode;
     prevModeRef.current = mode;
-    if (!modeChanged && cameraPresetTick.seq === 0 && mode === 'landscape') return;
+    prevFBlockRef.current = activeFBlockMode;
+    if (!modeChanged && !fBlockChanged && cameraPresetTick.seq === 0 && mode === 'landscape') return;
     if (mode === 'atom') {
       cameraAnimRef.current.pos.set(0, 5.5, 13.5);
       cameraAnimRef.current.target.set(0, 0, 0);
@@ -171,21 +190,29 @@ export const Periodic3DView: React.FC<Periodic3DViewProps> = ({
       return;
     }
     const p = cameraPresetTick.preset;
+    const isWide = activeFBlockMode === 'inline';
+    const isBelow = activeFBlockMode === 'below';
+    const zCenter = isBelow ? 0.5 : 0;
+
     if (p === 'iso') {
-      cameraAnimRef.current.pos.set(0, 13.5, 20.5);
-      cameraAnimRef.current.target.set(0, 1.4, 0.4);
+      cameraAnimRef.current.pos.set(
+        0,
+        isWide ? 17.5 : isBelow ? 13.5 : 12.2,
+        isWide ? 31.5 : isBelow ? 20.5 : 18.8
+      );
+      cameraAnimRef.current.target.set(0, 1.4, zCenter);
     } else if (p === 'front') {
-      cameraAnimRef.current.pos.set(0, 4.5, 22);
-      cameraAnimRef.current.target.set(0, 2.2, 0);
+      cameraAnimRef.current.pos.set(0, isWide ? 5.6 : 4.5, isWide ? 34 : 21.5);
+      cameraAnimRef.current.target.set(0, 2.2, zCenter);
     } else if (p === 'side') {
-      cameraAnimRef.current.pos.set(22, 6.5, 0.5);
-      cameraAnimRef.current.target.set(0, 2.0, 0.5);
+      cameraAnimRef.current.pos.set(isWide ? 30 : 21, 6.5, zCenter);
+      cameraAnimRef.current.target.set(0, 2.0, zCenter);
     } else if (p === 'top') {
-      cameraAnimRef.current.pos.set(0, 24, 2.5);
-      cameraAnimRef.current.target.set(0, 0, 0.5);
+      cameraAnimRef.current.pos.set(0, isWide ? 35 : isBelow ? 24 : 21.5, isWide ? 3.5 : 2.2);
+      cameraAnimRef.current.target.set(0, 0, zCenter);
     }
     cameraAnimRef.current.active = true;
-  }, [cameraPresetTick, mode]);
+  }, [cameraPresetTick, mode, activeFBlockMode]);
 
   // Keyboard 'H' shortcut to toggle HUD controls when focused inside/near viewport
   useEffect(() => {
@@ -252,8 +279,14 @@ export const Periodic3DView: React.FC<Periodic3DViewProps> = ({
     scene.background = new THREE.Color(bgHex);
     scene.fog = new THREE.FogExp2(bgHex, 0.015);
 
-    const camera = new THREE.PerspectiveCamera(42, width / height, 0.1, 160);
-    camera.position.set(0, 13.5, 20.5);
+    const camera = new THREE.PerspectiveCamera(42, width / height, 0.1, 180);
+    const initWide = stateRef.current.fBlockMode === 'inline';
+    const initBelow = stateRef.current.fBlockMode === 'below';
+    camera.position.set(
+      0,
+      initWide ? 17.5 : initBelow ? 13.5 : 12.2,
+      initWide ? 31.5 : initBelow ? 20.5 : 18.8
+    );
 
     const renderer = new THREE.WebGLRenderer({
       antialias: !isSoftwareGl,
@@ -291,30 +324,30 @@ export const Periodic3DView: React.FC<Periodic3DViewProps> = ({
     scene.add(hemiLight);
 
     const keyLight = new THREE.DirectionalLight(0xfff7ed, 2.2);
-    keyLight.position.set(14, 24, 16);
+    keyLight.position.set(16, 26, 18);
     keyLight.castShadow = !isSoftwareGl;
     keyLight.shadow.mapSize.set(1024, 1024);
     keyLight.shadow.camera.near = 2;
-    keyLight.shadow.camera.far = 65;
-    keyLight.shadow.camera.left = -16;
-    keyLight.shadow.camera.right = 16;
-    keyLight.shadow.camera.top = 14;
-    keyLight.shadow.camera.bottom = -14;
+    keyLight.shadow.camera.far = 75;
+    keyLight.shadow.camera.left = -22;
+    keyLight.shadow.camera.right = 22;
+    keyLight.shadow.camera.top = 15;
+    keyLight.shadow.camera.bottom = -15;
     keyLight.shadow.bias = -0.0005;
     keyLight.shadow.normalBias = 0.02;
     scene.add(keyLight);
 
     const rimLight = new THREE.DirectionalLight(0x38bdf8, 0.9);
-    rimLight.position.set(-14, 10, -14);
+    rimLight.position.set(-16, 12, -16);
     scene.add(rimLight);
 
     // OrbitControls
     const controls = new OrbitControls(camera, renderer.domElement);
-    controls.target.set(0, 1.4, 0.4);
+    controls.target.set(0, 1.4, initBelow ? 0.5 : 0);
     controls.enableDamping = !isSoftwareGl;
     controls.dampingFactor = 0.07;
     controls.minDistance = 4.5;
-    controls.maxDistance = 42;
+    controls.maxDistance = 60;
     controls.maxPolarAngle = Math.PI * 0.49;
     controls.update();
 
@@ -328,20 +361,22 @@ export const Periodic3DView: React.FC<Periodic3DViewProps> = ({
     const landscapeGroup = new THREE.Group();
     scene.add(landscapeGroup);
 
-    // Base laboratory pedestal platform & subtle calibration grid
-    const baseGeo = new THREE.BoxGeometry(21.6, 0.3, 12.2);
+    // Base laboratory pedestal platform & subtle calibration grid (unit-sized so scale smoothly animates between 18-col & 32-col!)
+    const baseGeo = new THREE.BoxGeometry(1, 0.3, 1);
     const baseMat = new THREE.MeshStandardMaterial({
       color: stateRef.current.isDark ? 0x111827 : 0xe2e8f0,
       roughness: 0.75,
       metalness: 0.15,
     });
     const baseMesh = new THREE.Mesh(baseGeo, baseMat);
-    baseMesh.position.set(0, -0.16, 0.6);
+    baseMesh.scale.set(20.6, 1, 9.0);
+    baseMesh.position.set(0, -0.16, 0);
     baseMesh.receiveShadow = true;
     landscapeGroup.add(baseMesh);
 
-    const gridHelper = new THREE.GridHelper(22, 22, 0x38bdf8, 0x475569);
-    gridHelper.position.set(0, 0.005, 0.6);
+    const gridHelper = new THREE.GridHelper(1, 24, 0x38bdf8, 0x475569);
+    gridHelper.scale.set(20.6, 1, 9.0);
+    gridHelper.position.set(0, 0.005, 0);
     (gridHelper.material as THREE.Material).transparent = true;
     (gridHelper.material as THREE.Material).opacity = 0.22;
     (gridHelper.material as THREE.Material).polygonOffset = true;
@@ -376,17 +411,74 @@ export const Periodic3DView: React.FC<Periodic3DViewProps> = ({
     selectionRing.position.y = 0.03;
     landscapeGroup.add(selectionRing);
 
-    const currentHeights = new Float32Array(count);
-    targetHeightsRef.current.forEach((h, i) => {
-      currentHeights[i] = h;
-    });
+    const getElementTargetLayout = (
+      el: ChemicalElement,
+      fbMode: FBlock3DMode
+    ): { x: number; z: number; visible: boolean } => {
+      if (fbMode === 'below') {
+        const x = (el.gridCol - 9.5) * 1.06;
+        const rowOffset = el.gridRow >= 9 ? el.gridRow - 0.5 : el.gridRow;
+        const z = (rowOffset - 5.2) * 1.06;
+        return { x, z, visible: true };
+      }
 
-    const getElementWorldPos = (el: ChemicalElement): [number, number] => {
-      const x = (el.gridCol - 9.5) * 1.06;
-      const rowOffset = el.gridRow >= 9 ? el.gridRow - 0.5 : el.gridRow;
-      const z = (rowOffset - 5.2) * 1.06;
-      return [x, z];
+      if (fbMode === 'inline') {
+        // True 32-column long-form periodic table:
+        // Cols 1-2: s-block | Cols 3-16: 14 f-block (La-Yb, Ac-No) | Col 17: Group 3 (Sc, Y, Lu, Lr) | Cols 18-32: Groups 4-18
+        let col: number;
+        let row: number;
+        if (el.block === 'f') {
+          col = el.period === 6 ? el.number - 57 + 3 : el.number - 89 + 3;
+          row = el.period;
+        } else if (el.number === 71 || el.number === 103) {
+          col = 17;
+          row = el.period;
+        } else if (el.gridCol <= 2) {
+          col = el.gridCol;
+          row = el.gridRow;
+        } else {
+          col = el.gridCol + 14;
+          row = el.gridRow;
+        }
+        return {
+          x: (col - 16.5) * 1.02,
+          z: (row - 4.0) * 1.06,
+          visible: true,
+        };
+      }
+
+      // 'hidden': Clean 18-column table (Rows 1–7 only) with Lu (71) & Lr (103) seated cleanly in Group 3!
+      if (el.block === 'f') {
+        const x = (2.5 - 9.5) * 1.06;
+        const z = (el.period - 4.0) * 1.06;
+        return { x, z, visible: false };
+      }
+      if (el.number === 71 || el.number === 103) {
+        return {
+          x: (3 - 9.5) * 1.06,
+          z: (el.period - 4.0) * 1.06,
+          visible: true,
+        };
+      }
+      return {
+        x: (el.gridCol - 9.5) * 1.06,
+        z: (el.gridRow - 4.0) * 1.06,
+        visible: true,
+      };
     };
+
+    const currentHeights = new Float32Array(count);
+    const currentX = new Float32Array(count);
+    const currentZ = new Float32Array(count);
+    const currentScaleXZ = new Float32Array(count);
+
+    ELEMENTS.forEach((el, i) => {
+      const initLayout = getElementTargetLayout(el, stateRef.current.fBlockMode);
+      currentX[i] = initLayout.x;
+      currentZ[i] = initLayout.z;
+      currentScaleXZ[i] = initLayout.visible ? 1 : 0;
+      currentHeights[i] = initLayout.visible ? (targetHeightsRef.current[i] ?? 0.35) : 0;
+    });
 
     // -----------------------------------------------------------------------
     // GROUP 2: 3D Composite Atom Model
@@ -596,6 +688,18 @@ export const Periodic3DView: React.FC<Periodic3DViewProps> = ({
       pointerDownPos = { x: ev.clientX, y: ev.clientY };
     };
 
+    const findFirstVisibleHit = (hits: THREE.Intersection[]) => {
+      const fbMode = stateRef.current.fBlockMode;
+      for (const hit of hits) {
+        if (hit.instanceId === undefined) continue;
+        const el = ELEMENTS[hit.instanceId];
+        if (!el) continue;
+        if (fbMode === 'hidden' && el.block === 'f') continue;
+        return el;
+      }
+      return null;
+    };
+
     const onPointerMove = (ev: PointerEvent) => {
       if (stateRef.current.mode !== 'landscape') return;
       const now = performance.now();
@@ -605,10 +709,10 @@ export const Periodic3DView: React.FC<Periodic3DViewProps> = ({
       updatePointer(ev);
       raycaster.setFromCamera(pointer, camera);
       const hits = raycaster.intersectObject(columnsInstanced, false);
-      if (hits.length > 0 && hits[0].instanceId !== undefined) {
-        const el = ELEMENTS[hits[0].instanceId];
+      const hitEl = findFirstVisibleHit(hits);
+      if (hitEl) {
         renderer.domElement.style.cursor = 'pointer';
-        setHoveredRef.current(el ?? null);
+        setHoveredRef.current(hitEl);
       } else {
         renderer.domElement.style.cursor = 'grab';
         setHoveredRef.current(null);
@@ -624,10 +728,8 @@ export const Periodic3DView: React.FC<Periodic3DViewProps> = ({
       updatePointer(ev);
       raycaster.setFromCamera(pointer, camera);
       const hits = raycaster.intersectObject(columnsInstanced, false);
-      if (hits.length > 0 && hits[0].instanceId !== undefined) {
-        const el = ELEMENTS[hits[0].instanceId];
-        if (el) onSelectRef.current(el);
-      }
+      const hitEl = findFirstVisibleHit(hits);
+      if (hitEl) onSelectRef.current(hitEl);
     };
 
     renderer.domElement.addEventListener('pointerdown', onPointerDown);
@@ -678,6 +780,7 @@ export const Periodic3DView: React.FC<Periodic3DViewProps> = ({
         mode: curMode,
         atomModelType: curAtomModel,
         metric: curMetric,
+        fBlockMode: curFBlockMode,
         atomPlaying: playing,
         selectedNumber,
         dimmedSet,
@@ -703,16 +806,36 @@ export const Periodic3DView: React.FC<Periodic3DViewProps> = ({
       }
 
       if (curMode === 'landscape') {
+        // Smoothly resize laboratory pedestal & grid to frame 18-col (Off), 32-col (Inline), or 18-col+2 rows (Below)
+        const targetBaseW = curFBlockMode === 'inline' ? 34.4 : curFBlockMode === 'below' ? 21.2 : 20.6;
+        const targetBaseD = curFBlockMode === 'below' ? 12.2 : 9.0;
+        const targetBaseZ = curFBlockMode === 'below' ? 0.55 : 0;
+        baseMesh.scale.x = THREE.MathUtils.damp(baseMesh.scale.x, targetBaseW, 7, delta);
+        baseMesh.scale.z = THREE.MathUtils.damp(baseMesh.scale.z, targetBaseD, 7, delta);
+        baseMesh.position.z = THREE.MathUtils.damp(baseMesh.position.z, targetBaseZ, 7, delta);
+        gridHelper.scale.x = baseMesh.scale.x;
+        gridHelper.scale.z = baseMesh.scale.z;
+        gridHelper.position.z = baseMesh.position.z;
+
         const targets = targetHeightsRef.current;
+        let selectedVisible = false;
         for (let i = 0; i < count; i++) {
           const el = ELEMENTS[i];
+          const layout = getElementTargetLayout(el, curFBlockMode);
           const isDimmed = dimmedSet?.has(el.number) ?? false;
-          const targetH = isDimmed ? 0.16 : (targets[i] ?? 0.35);
-          currentHeights[i] = THREE.MathUtils.damp(currentHeights[i], targetH, 8, delta);
+          const targetH = !layout.visible ? 0 : isDimmed ? 0.16 : (targets[i] ?? 0.35);
+          const targetXZ = layout.visible ? 1 : 0;
 
-          const [wx, wz] = getElementWorldPos(el);
-          _dummy.position.set(wx, 0, wz);
-          _dummy.scale.set(1, currentHeights[i], 1);
+          currentHeights[i] = THREE.MathUtils.damp(currentHeights[i], targetH, 8, delta);
+          currentX[i] = THREE.MathUtils.damp(currentX[i], layout.x, 8, delta);
+          currentZ[i] = THREE.MathUtils.damp(currentZ[i], layout.z, 8, delta);
+          currentScaleXZ[i] = THREE.MathUtils.damp(currentScaleXZ[i], targetXZ, 10, delta);
+
+          const sXZ = currentScaleXZ[i] < 0.01 ? 0 : currentScaleXZ[i];
+          const sY = currentHeights[i] < 0.01 ? 0 : currentHeights[i];
+
+          _dummy.position.set(currentX[i], 0, currentZ[i]);
+          _dummy.scale.set(sXZ, sY, sXZ);
           _dummy.updateMatrix();
           columnsInstanced.setMatrixAt(i, _dummy.matrix);
 
@@ -731,10 +854,12 @@ export const Periodic3DView: React.FC<Periodic3DViewProps> = ({
           }
           columnsInstanced.setColorAt(i, _color);
 
-          if (el.number === selectedNumber) {
-            selectionRing.position.set(wx, currentHeights[i] + 0.04, wz);
+          if (el.number === selectedNumber && layout.visible) {
+            selectedVisible = true;
+            selectionRing.position.set(currentX[i], currentHeights[i] + 0.04, currentZ[i]);
           }
         }
+        selectionRing.visible = selectedVisible;
         columnsInstanced.instanceMatrix.needsUpdate = true;
         if (columnsInstanced.instanceColor) columnsInstanced.instanceColor.needsUpdate = true;
       } else if (playing) {
@@ -1026,6 +1151,43 @@ export const Periodic3DView: React.FC<Periodic3DViewProps> = ({
               <EyeOff className="w-3 h-3" aria-hidden="true" />
               <span>Flat (Off)</span>
             </button>
+
+            <div className="h-4 w-px bg-slate-200 dark:bg-slate-700 mx-1 hidden sm:block" />
+
+            {/* Rare Earths (f-Block) Layout Mode Selector */}
+            <div className="inline-flex items-center gap-1.5">
+              <span className="text-xs font-bold text-slate-600 dark:text-slate-300 whitespace-nowrap">
+                Rare Earths:
+              </span>
+              <div
+                className="inline-flex items-center p-0.5 bg-slate-100 dark:bg-[#0B1120] border border-slate-300/90 dark:border-slate-600/80 rounded-lg"
+                role="group"
+                aria-label="Rare earth f-block layout in 3D periodic table"
+              >
+                {(
+                  [
+                    { id: 'hidden', label: 'Off', title: 'Hide f-block rows (clean 18-column view)' },
+                    { id: 'inline', label: 'Inline (32-Col)', title: 'Expand periodic table to 32 columns with Lanthanides & Actinides inside Rows 6 & 7' },
+                    { id: 'below', label: 'Below', title: 'Classic 18-column table with f-block rows below' },
+                  ] as const
+                ).map((opt) => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    aria-pressed={activeFBlockMode === opt.id}
+                    title={opt.title}
+                    onClick={() => setFBlockMode(opt.id)}
+                    className={`px-2 py-0.5 rounded-md text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
+                      activeFBlockMode === opt.id
+                        ? 'bg-indigo-600 text-white dark:bg-cyan-500 dark:text-slate-950 shadow-xs'
+                        : 'text-slate-700 dark:text-slate-200 hover:bg-white/70 dark:hover:bg-slate-800/70'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+            </div>
           </div>
         )}
       </div>
@@ -1036,11 +1198,43 @@ export const Periodic3DView: React.FC<Periodic3DViewProps> = ({
         {/* Isolated WebGL Mount Container */}
         <div ref={containerRef} className="w-full h-full cursor-grab active:cursor-grabbing" />
 
-        {/* Sleek Floating Viewport Controls for Embedded Compact Mode */}
+        {/* Sleek Floating Viewport Controls for Embedded Compact Mode (No backdrop-blur over WebGL) */}
         {embeddedCompact && (
-          <div className="absolute top-2 right-2 z-10 flex items-center gap-1 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md p-1 rounded-lg border border-slate-200/90 dark:border-slate-700/90 shadow-xs">
+          <div className="absolute top-2 right-2 z-10 flex flex-wrap items-center justify-end gap-1.5 bg-white/95 dark:bg-slate-900/95 p-1 rounded-lg border border-slate-200/90 dark:border-slate-700/90 shadow-xs">
             {mode === 'landscape' && (
               <>
+                <div
+                  className="inline-flex items-center p-0.5 bg-slate-100 dark:bg-slate-950 rounded-md border border-slate-200 dark:border-slate-700"
+                  role="group"
+                  aria-label="Rare earths 3D layout"
+                >
+                  <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400 px-1.5 whitespace-nowrap">
+                    f-Block:
+                  </span>
+                  {(
+                    [
+                      { id: 'hidden', label: 'Off', title: 'Hide rare earth f-block elements' },
+                      { id: 'inline', label: '32-Col', title: 'Expand table to 32 columns with rare earths inline in Periods 6 & 7' },
+                      { id: 'below', label: 'Below', title: 'Show rare earths in classic separate rows below' },
+                    ] as const
+                  ).map((opt) => (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      aria-pressed={activeFBlockMode === opt.id}
+                      title={opt.title}
+                      onClick={() => setFBlockMode(opt.id)}
+                      className={`px-1.5 py-0.5 rounded text-[11px] font-semibold transition-colors whitespace-nowrap cursor-pointer ${
+                        activeFBlockMode === opt.id
+                          ? 'bg-indigo-600 text-white dark:bg-cyan-500 dark:text-slate-950'
+                          : 'text-slate-700 dark:text-slate-200 hover:bg-white dark:hover:bg-slate-800'
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+                <div className="h-4 w-px bg-slate-200 dark:bg-slate-700" />
                 {(
                   [
                     { id: 'iso', label: 'Iso' },
@@ -1052,7 +1246,7 @@ export const Periodic3DView: React.FC<Periodic3DViewProps> = ({
                     key={cam.id}
                     type="button"
                     onClick={() => triggerCameraPreset(cam.id)}
-                    className="px-2 py-0.5 rounded text-[11px] font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                    className="px-2 py-0.5 rounded text-[11px] font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors whitespace-nowrap cursor-pointer"
                   >
                     {cam.label}
                   </button>

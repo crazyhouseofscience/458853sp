@@ -10,6 +10,10 @@ export interface ElementSpectrumProfile {
   source: 'nist' | 'modeled';
   excitationLabel: string;
   flameOrDischargeNote: string;
+  /** Authentic naked-eye color of a low-pressure 5 kV Geissler gas discharge tube */
+  observedDischargeRgb?: [number, number, number];
+  /** Authentic naked-eye color of a Bunsen burner flame test */
+  observedFlameRgb?: [number, number, number];
   lines: SpectralLine[];
 }
 
@@ -18,12 +22,15 @@ const RAW_NIST_SPECTRA: Record<
   {
     excitationLabel: string;
     flameOrDischargeNote: string;
+    observedDischargeRgb?: [number, number, number];
+    observedFlameRgb?: [number, number, number];
     lines: SpectralLine[];
   }
 > = {
   1: {
     excitationLabel: 'Hydrogen Balmer Series (H I)',
-    flameOrDischargeNote: 'Pink-magenta glow in low-pressure gas discharge tubes dominated by H-alpha (656.3 nm) and H-beta (486.1 nm).',
+    flameOrDischargeNote: 'Rose-pink / magenta-violet glow in low-pressure gas discharge tubes dominated by H-alpha (656.3 nm) and H-beta (486.1 nm).',
+    observedDischargeRgb: [244, 96, 168],
     lines: [
       { wavelengthNm: 397.01, intensity: 0.16, transition: 'n=7 → 2 (Hε)' },
       { wavelengthNm: 410.17, intensity: 0.28, transition: 'n=6 → 2 (Hδ)' },
@@ -34,7 +41,8 @@ const RAW_NIST_SPECTRA: Record<
   },
   2: {
     excitationLabel: 'Helium Discharge Spectrum (He I)',
-    flameOrDischargeNote: 'Warm peach-yellow discharge driven by the strong 587.6 nm D3 triplet alongside deep red 667.8 nm.',
+    flameOrDischargeNote: 'Warm peach / pale salmon-yellow discharge driven by the strong 587.6 nm D3 yellow triplet alongside 667.8 nm red and 447.2 nm blue.',
+    observedDischargeRgb: [255, 192, 134],
     lines: [
       { wavelengthNm: 388.86, intensity: 0.55, transition: '2s ³S → 3p ³P°' },
       { wavelengthNm: 402.62, intensity: 0.32, transition: '2p ³P° → 5d ³D' },
@@ -50,6 +58,7 @@ const RAW_NIST_SPECTRA: Record<
   3: {
     excitationLabel: 'Lithium Flame & Arc Spectrum (Li I)',
     flameOrDischargeNote: 'Distinctive carmine-red flame test produced by the 2p → 2s resonance doublet at 670.8 nm.',
+    observedFlameRgb: [238, 36, 78],
     lines: [
       { wavelengthNm: 413.26, intensity: 0.2, transition: '2p → 5d' },
       { wavelengthNm: 460.29, intensity: 0.46, transition: '2p → 4d' },
@@ -71,6 +80,7 @@ const RAW_NIST_SPECTRA: Record<
   5: {
     excitationLabel: 'Boron Flame & Arc Spectrum (B I / II)',
     flameOrDischargeNote: 'Bright emerald-green flame emission characteristic of boron oxy-species and B I/II green bands.',
+    observedFlameRgb: [42, 226, 108],
     lines: [
       { wavelengthNm: 412.19, intensity: 0.4, transition: 'B II 3p–4d' },
       { wavelengthNm: 494.04, intensity: 0.55, transition: 'B II 3d–4f' },
@@ -93,8 +103,9 @@ const RAW_NIST_SPECTRA: Record<
     ],
   },
   7: {
-    excitationLabel: 'Nitrogen Discharge Spectrum (N I / II)',
-    flameOrDischargeNote: 'Rose-violet plasma glow from dense blue-green N II and near-IR N I multiplets.',
+    excitationLabel: 'Nitrogen Discharge Spectrum (N₂ Bands / N I–II)',
+    flameOrDischargeNote: 'Warm rose-pink / peach-violet glow in low-pressure N₂ tubes caused by molecular N₂ first-positive red-orange and second-positive violet bands.',
+    observedDischargeRgb: [236, 122, 178],
     lines: [
       { wavelengthNm: 410.0, intensity: 0.48, transition: 'N I 3s–4p' },
       { wavelengthNm: 463.05, intensity: 0.64, transition: 'N II 3s–3p' },
@@ -106,8 +117,9 @@ const RAW_NIST_SPECTRA: Record<
     ],
   },
   8: {
-    excitationLabel: 'Oxygen Discharge Spectrum (O I / II)',
-    flameOrDischargeNote: 'Pale lavender-white discharge featuring blue-green lines and the famous 777.2 nm triplet.',
+    excitationLabel: 'Oxygen Discharge Spectrum (O₂ / O I–II)',
+    flameOrDischargeNote: 'Cool pale blue-lavender / ghostly white discharge tube glow with prominent blue-green lines and the near-IR 777.2 nm triplet.',
+    observedDischargeRgb: [194, 212, 255],
     lines: [
       { wavelengthNm: 436.82, intensity: 0.66, transition: 'O I 3s–4p' },
       { wavelengthNm: 496.88, intensity: 0.36, transition: 'O I 3p–6d' },
@@ -120,7 +132,8 @@ const RAW_NIST_SPECTRA: Record<
   },
   10: {
     excitationLabel: 'Neon Gas Discharge (Ne I)',
-    flameOrDischargeNote: 'Unmistakable vivid orange-red neon sign glow from dense 3s–3p transitions between 585–703 nm.',
+    flameOrDischargeNote: 'Unmistakable vivid fiery orange-red neon sign glow from dense 3s–3p transitions between 585–703 nm.',
+    observedDischargeRgb: [255, 62, 24],
     lines: [
       { wavelengthNm: 540.06, intensity: 0.42, transition: '3s → 3p (green)' },
       { wavelengthNm: 585.25, intensity: 0.94, transition: '3s → 3p (yellow)' },
@@ -139,6 +152,8 @@ const RAW_NIST_SPECTRA: Record<
   11: {
     excitationLabel: 'Sodium D-Doublet (Na I)',
     flameOrDischargeNote: 'Intense golden-yellow flame and street-lamp glow dominated by the famous 589.0 / 589.6 nm D-lines.',
+    observedDischargeRgb: [255, 190, 18],
+    observedFlameRgb: [255, 190, 18],
     lines: [
       { wavelengthNm: 498.28, intensity: 0.16, transition: '3p → 5d' },
       { wavelengthNm: 568.82, intensity: 0.28, transition: '3p → 4d' },
@@ -218,7 +233,8 @@ const RAW_NIST_SPECTRA: Record<
   },
   18: {
     excitationLabel: 'Argon Gas Discharge (Ar I)',
-    flameOrDischargeNote: 'Cool violet-blue plasma glow produced by strong 415–420 nm blue lines and red 696–763 nm lines.',
+    flameOrDischargeNote: 'Cool lavender-violet / periwinkle blue plasma glow produced by strong 415–451 nm blue-violet lines (its strong 750–763 nm lines lie near infrared, nearly invisible to human eyes).',
+    observedDischargeRgb: [154, 138, 255],
     lines: [
       { wavelengthNm: 415.86, intensity: 0.82, transition: '4s → 5p' },
       { wavelengthNm: 420.07, intensity: 0.78, transition: '4s → 5p' },
@@ -233,7 +249,8 @@ const RAW_NIST_SPECTRA: Record<
   },
   19: {
     excitationLabel: 'Potassium Flame Spectrum (K I)',
-    flameOrDischargeNote: 'Classic lilac-violet flame test from 404.4 nm violet doublet combined with deep red 766.5 / 769.9 nm.',
+    flameOrDischargeNote: 'Classic pale lilac-violet flame test from the 404.4 nm violet doublet combined with deep red 766.5 / 769.9 nm.',
+    observedFlameRgb: [196, 136, 252],
     lines: [
       { wavelengthNm: 404.41, intensity: 0.84, transition: '4s → 5p' },
       { wavelengthNm: 404.72, intensity: 0.65, transition: '4s → 5p' },
@@ -245,7 +262,8 @@ const RAW_NIST_SPECTRA: Record<
   },
   20: {
     excitationLabel: 'Calcium Flame & Stellar Lines (Ca I / II)',
-    flameOrDischargeNote: 'Brick-red / orange flame with iconic Fraunhofer H & K violet lines (393.4 / 396.8 nm) and blue 422.7 nm.',
+    flameOrDischargeNote: 'Brick orange-red Bunsen flame (from CaOH/Ca I 616–644 nm); high-energy arcs also excite Fraunhofer H & K violet lines (393.4 / 396.8 nm).',
+    observedFlameRgb: [248, 102, 28],
     lines: [
       { wavelengthNm: 393.37, intensity: 1.0, transition: 'Ca II K (4s–4p)' },
       { wavelengthNm: 396.85, intensity: 0.9, transition: 'Ca II H (4s–4p)' },
@@ -314,6 +332,7 @@ const RAW_NIST_SPECTRA: Record<
   29: {
     excitationLabel: 'Copper Flame & Arc Spectrum (Cu I)',
     flameOrDischargeNote: 'Vivid blue-green flame test driven by strong emerald Cu I peaks at 510.6, 515.3, and 521.8 nm.',
+    observedFlameRgb: [18, 224, 162],
     lines: [
       { wavelengthNm: 402.26, intensity: 0.44, transition: '4p → 5d' },
       { wavelengthNm: 427.51, intensity: 0.48, transition: 'Cu I' },
@@ -336,7 +355,8 @@ const RAW_NIST_SPECTRA: Record<
   },
   36: {
     excitationLabel: 'Krypton Discharge & Meter Standard (Kr I)',
-    flameOrDischargeNote: 'Cool white-green discharge featuring the iconic 557.0 nm green and 587.1 nm yellow-green lines.',
+    flameOrDischargeNote: 'Crisp pale icy-white discharge glow balancing violet-blue 427–450 nm lines with bright green 557.0 nm and yellow 587.1 nm lines.',
+    observedDischargeRgb: [216, 234, 255],
     lines: [
       { wavelengthNm: 427.4, intensity: 0.64, transition: '5s → 6p' },
       { wavelengthNm: 431.96, intensity: 0.7, transition: '5s → 6p' },
@@ -351,6 +371,7 @@ const RAW_NIST_SPECTRA: Record<
   37: {
     excitationLabel: 'Rubidium Flame & Vapor (Rb I)',
     flameOrDischargeNote: 'Violet-red flame test combining 420.2 nm violet peaks with deep-red 780.0 nm D2 resonance.',
+    observedFlameRgb: [198, 72, 168],
     lines: [
       { wavelengthNm: 420.18, intensity: 0.86, transition: '5s → 6p' },
       { wavelengthNm: 421.55, intensity: 0.66, transition: '5s → 6p' },
@@ -360,7 +381,8 @@ const RAW_NIST_SPECTRA: Record<
   },
   38: {
     excitationLabel: 'Strontium Fireworks Flame (Sr I / II)',
-    flameOrDischargeNote: 'Deep scarlet flame test paired with brilliant blue 460.7 nm Sr I resonance and red 640–707 nm bands.',
+    flameOrDischargeNote: 'Deep scarlet-red flame test from 640–707 nm SrOH/Sr I emission bands (arcs also excite the 460.7 nm blue line).',
+    observedFlameRgb: [245, 34, 34],
     lines: [
       { wavelengthNm: 407.77, intensity: 0.94, transition: 'Sr II 5s–5p' },
       { wavelengthNm: 421.55, intensity: 0.84, transition: 'Sr II 5s–5p' },
@@ -394,7 +416,8 @@ const RAW_NIST_SPECTRA: Record<
   },
   54: {
     excitationLabel: 'Xenon Flash & Ion Thruster (Xe I)',
-    flameOrDischargeNote: 'Electric blue-white plasma emission concentrated in crisp 450–492 nm blue lines.',
+    flameOrDischargeNote: 'Electric blue / lavender-blue plasma emission concentrated in crisp 450–492 nm blue lines.',
+    observedDischargeRgb: [132, 178, 255],
     lines: [
       { wavelengthNm: 450.1, intensity: 0.74, transition: '6s → 7p' },
       { wavelengthNm: 462.43, intensity: 0.86, transition: '6s → 7p' },
@@ -408,6 +431,7 @@ const RAW_NIST_SPECTRA: Record<
   55: {
     excitationLabel: 'Cesium Blue-Violet Flame (Cs I)',
     flameOrDischargeNote: 'Pale blue-violet flame ("caesius" = sky blue) named directly after its 455.5 / 459.3 nm blue doublet.',
+    observedFlameRgb: [128, 162, 255],
     lines: [
       { wavelengthNm: 455.53, intensity: 1.0, transition: '6s ²S → 7p ²P° (blue)' },
       { wavelengthNm: 459.32, intensity: 0.84, transition: '6s ²S → 7p ²P° (blue)' },
@@ -417,7 +441,8 @@ const RAW_NIST_SPECTRA: Record<
   },
   56: {
     excitationLabel: 'Barium Apple-Green Flame (Ba I / II)',
-    flameOrDischargeNote: 'Distinctive yellow-green fireworks color driven by the 553.6 nm Ba I green line and 455 / 493 nm Ba II.',
+    flameOrDischargeNote: 'Distinctive apple yellow-green fireworks color driven by the 553.6 nm Ba I green line and BaOH 524 nm band.',
+    observedFlameRgb: [166, 232, 62],
     lines: [
       { wavelengthNm: 455.4, intensity: 0.94, transition: 'Ba II 6s–6p' },
       { wavelengthNm: 493.41, intensity: 0.84, transition: 'Ba II 6s–6p' },
@@ -441,7 +466,8 @@ const RAW_NIST_SPECTRA: Record<
   },
   80: {
     excitationLabel: 'Mercury Vapor Reference Lamp (Hg I)',
-    flameOrDischargeNote: 'Iconic blue-green fluorescent lamp spectrum: violet 404.7, blue 435.8, green 546.1, yellow 577 / 579 nm.',
+    flameOrDischargeNote: 'Bright ice-blue / cyan-blue vapor tube glow combining intense 435.8 nm blue, 546.1 nm green, 404.7 nm violet, and 577/579 nm yellow.',
+    observedDischargeRgb: [92, 212, 255],
     lines: [
       { wavelengthNm: 404.66, intensity: 0.86, transition: '6p ³P°₀ → 7s ³S₁' },
       { wavelengthNm: 407.78, intensity: 0.34, transition: '6p ³P°₁ → 7s ¹S₀' },
@@ -564,7 +590,18 @@ export function wavelengthToCssColor(nm: number, alpha = 1): string {
 }
 
 /**
- * Intensity-weighted composite discharge / flame test color
+ * Approximate CIE 1931 human photopic eye sensitivity V(λ) so near-IR (>700 nm)
+ * and near-UV (<410 nm) spectral lines do not overwhelm visible glow colors.
+ */
+function photopicVisibilityWeight(nm: number): number {
+  if (nm < 395 || nm > 740) return 0.03;
+  if (nm < 430) return 0.08 + ((nm - 395) / 35) * 0.35;
+  if (nm > 675) return Math.max(0.03, 1 - ((nm - 675) / 65) * 0.95);
+  return 1.0;
+}
+
+/**
+ * Photopic intensity-weighted composite discharge / flame test color
  */
 export function computeCompositeGlowRgb(lines: SpectralLine[]): [number, number, number] {
   if (lines.length === 0) return [180, 210, 255];
@@ -575,7 +612,8 @@ export function computeCompositeGlowRgb(lines: SpectralLine[]): [number, number,
 
   for (const line of lines) {
     const [r, g, b] = wavelengthToRgb(line.wavelengthNm);
-    const w = Math.pow(line.intensity, 1.4);
+    const vis = photopicVisibilityWeight(line.wavelengthNm);
+    const w = Math.pow(line.intensity, 1.4) * vis;
     sumR += r * w;
     sumG += g * w;
     sumB += b * w;
@@ -594,6 +632,30 @@ export function computeCompositeGlowRgb(lines: SpectralLine[]): [number, number,
     Math.min(255, Math.round(rawG * boost)),
     Math.min(255, Math.round(rawB * boost)),
   ];
+}
+
+/**
+ * Returns the scientifically accurate naked-eye color of a Geissler discharge tube
+ * or Bunsen flame test, using calibrated laboratory observations when available
+ * and photopic line integration otherwise.
+ */
+export function getObservedEmissionRgb(
+  profile: ElementSpectrumProfile,
+  mode: 'discharge' | 'flame'
+): [number, number, number] {
+  if (mode === 'flame' && profile.observedFlameRgb) {
+    return profile.observedFlameRgb;
+  }
+  if (mode === 'discharge' && profile.observedDischargeRgb) {
+    return profile.observedDischargeRgb;
+  }
+  if (profile.observedFlameRgb) {
+    return profile.observedFlameRgb;
+  }
+  if (profile.observedDischargeRgb) {
+    return profile.observedDischargeRgb;
+  }
+  return computeCompositeGlowRgb(profile.lines);
 }
 
 /**

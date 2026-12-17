@@ -285,7 +285,7 @@ export function evaluateBurnerState(
 
   const heightCm = Number((2.5 + (flameHeight / 100) * 9.5).toFixed(1));
   const heightOptimal = flameHeight >= 40 && flameHeight <= 88;
-  const oxygenOptimal = oxygenLevel >= 68;
+  const oxygenOptimal = oxygenLevel >= 65;
 
   if (oxygenLevel < 35) {
     return {
@@ -299,7 +299,7 @@ export function evaluateBurnerState(
     };
   }
 
-  if (oxygenLevel < 68) {
+  if (oxygenLevel < 65) {
     return {
       flameQuality: 'mixed',
       flameLabel: 'Mixed Blue-Yellow Flame (Open O₂ Collar More)',
@@ -318,7 +318,7 @@ export function evaluateBurnerState(
       : flameHeight < 40
         ? 'Clear Blue Flame — Raise Flame Height (40–88%)'
         : 'Clear Blue Flame — Lower Flame Height (40–88%)',
-    peakTempC: Math.round(1420 + ((oxygenLevel - 68) / 32) * 140 + (heightOptimal ? 30 : -20)),
+    peakTempC: Math.round(1420 + ((oxygenLevel - 65) / 35) * 140 + (heightOptimal ? 30 : -20)),
     heightOptimal,
     oxygenOptimal: true,
     isReadyForTest: heightOptimal && oxygenOptimal,

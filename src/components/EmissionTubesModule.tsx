@@ -13,8 +13,8 @@ import {
 import { ELEMENTS, ELEMENT_BY_NUMBER } from '../data/elements';
 import { CATEGORY_META } from '../data/groups';
 import {
-  computeCompositeGlowRgb,
   getElementSpectrum,
+  getObservedEmissionRgb,
   SpectralLine,
   wavelengthToCssColor,
   wavelengthToEnergyEv,
@@ -39,15 +39,15 @@ interface TubeSample {
 }
 
 const DISCHARGE_TUBES: TubeSample[] = [
-  { number: 1, tag: 'H₂ Gas', colorHint: 'Pink-magenta' },
-  { number: 2, tag: 'He Gas', colorHint: 'Peach-yellow' },
+  { number: 1, tag: 'H₂ Gas', colorHint: 'Rose-magenta' },
+  { number: 2, tag: 'He Gas', colorHint: 'Warm peach' },
   { number: 7, tag: 'N₂ Gas', colorHint: 'Rose-violet' },
   { number: 8, tag: 'O₂ Gas', colorHint: 'Pale lavender' },
   { number: 10, tag: 'Ne Gas', colorHint: 'Orange-red' },
-  { number: 18, tag: 'Ar Gas', colorHint: 'Violet-blue' },
-  { number: 36, tag: 'Kr Gas', colorHint: 'Cool white-green' },
+  { number: 18, tag: 'Ar Gas', colorHint: 'Lavender-blue' },
+  { number: 36, tag: 'Kr Gas', colorHint: 'Pale icy white' },
   { number: 54, tag: 'Xe Gas', colorHint: 'Electric blue' },
-  { number: 80, tag: 'Hg Vapor', colorHint: 'Blue-green' },
+  { number: 80, tag: 'Hg Vapor', colorHint: 'Bright cyan-blue' },
 ];
 
 const FLAME_SAMPLES: TubeSample[] = [
@@ -134,9 +134,13 @@ export const EmissionTubesModule: React.FC<EmissionTubesModuleProps> = ({
   const dominantLine = sortedByIntensity[0] ?? profile.lines[0];
   const activeLine = lockedLine ?? dominantLine;
 
-  const glowRgb = useMemo(() => computeCompositeGlowRgb(profile.lines), [profile.lines]);
+  const activeIsFlame = apparatusMode === 'flame';
+
+  const glowRgb = useMemo(
+    () => getObservedEmissionRgb(profile, activeIsFlame ? 'flame' : 'discharge'),
+    [profile, activeIsFlame]
+  );
   const glowCss = `rgb(${glowRgb[0]}, ${glowRgb[1]}, ${glowRgb[2]})`;
-  const glowSoftCss = `rgba(${glowRgb[0]}, ${glowRgb[1]}, ${glowRgb[2]}, 0.36)`;
 
   const displayNm = probeNm ?? activeLine?.wavelengthNm ?? 589.0;
   const displayEv = wavelengthToEnergyEv(displayNm);
@@ -179,8 +183,6 @@ export const EmissionTubesModule: React.FC<EmissionTubesModuleProps> = ({
       total: prev.total + 1,
     }));
   };
-
-  const activeIsFlame = apparatusMode === 'flame';
 
   return (
     <div className="h-full w-full overflow-hidden flex flex-col gap-2.5 p-2.5 sm:p-3">
@@ -380,7 +382,7 @@ export const EmissionTubesModule: React.FC<EmissionTubesModuleProps> = ({
                 {(activeIsFlame ? FLAME_SAMPLES : DISCHARGE_TUBES).map((sample) => {
                   const el = ELEMENT_BY_NUMBER.get(sample.number)!;
                   const prof = getElementSpectrum(el);
-                  const rgb = computeCompositeGlowRgb(prof.lines);
+                  const rgb = getObservedEmissionRgb(prof, activeIsFlame ? 'flame' : 'discharge');
                   const active = selectedElement.number === sample.number;
                   return (
                     <button

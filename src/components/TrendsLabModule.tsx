@@ -24,7 +24,7 @@ import {
 import { ELEMENTS, ELEMENT_BY_NUMBER } from '../data/elements';
 import { CATEGORY_META, GROUPS_INFO, PERIODS_INFO, TREND_METRICS } from '../data/groups';
 import { ChemicalElement, TrendPropertyKey } from '../types/chemistry';
-import { LandscapeTrendMetric, Periodic3DView } from './Periodic3DView';
+import { FBlock3DMode, LandscapeTrendMetric, Periodic3DView } from './Periodic3DView';
 import { SlideDrawer } from './SlideDrawer';
 
 export type TrendAxisMode = 'period' | 'group' | 'all' | 'custom';
@@ -87,8 +87,18 @@ export const TrendsLabModule: React.FC<TrendsLabModuleProps> = ({
     initialScope?.mode === 'group' ? initialScope.value : 17
   );
   const [includeFBlockInPeriod, setIncludeFBlockInPeriod] = useState<boolean>(false);
+  const [fBlock3DMode, setFBlock3DMode] = useState<FBlock3DMode>('hidden');
   const [customNumbers, setCustomNumbers] = useState<number[]>([3, 6, 7, 8, 9, 11, 17, 26, 79]);
   const [customAddInput, setCustomAddInput] = useState<number>(14);
+
+  const handleFBlock3DModeChange = (next: FBlock3DMode) => {
+    setFBlock3DMode(next);
+    if (next === 'inline') {
+      setIncludeFBlockInPeriod(true);
+    } else if (next === 'hidden') {
+      setIncludeFBlockInPeriod(false);
+    }
+  };
 
   const [primaryMetric, setPrimaryMetric] = useState<TrendPropertyKey>(
     initialMetric ?? 'atomicRadius'
@@ -131,6 +141,14 @@ export const TrendsLabModule: React.FC<TrendsLabModuleProps> = ({
       return ELEMENTS.filter((el) => {
         if (el.period !== selectedPeriod) return false;
         if (!includeFBlockInPeriod && el.block === 'f') return false;
+        // In classic 'below' view when f-block is excluded, also keep Lu/Lr dimmed so no lone bar floats on row 9/10
+        if (
+          !includeFBlockInPeriod &&
+          fBlock3DMode === 'below' &&
+          (el.category === 'lanthanide' || el.category === 'actinide')
+        ) {
+          return false;
+        }
         return true;
       }).sort((a, b) => a.number - b.number);
     }
@@ -155,7 +173,7 @@ export const TrendsLabModule: React.FC<TrendsLabModuleProps> = ({
     return customNumbers
       .map((num) => ELEMENT_BY_NUMBER.get(num))
       .filter((el): el is ChemicalElement => Boolean(el));
-  }, [axisMode, selectedPeriod, selectedGroup, includeFBlockInPeriod, customNumbers]);
+  }, [axisMode, selectedPeriod, selectedGroup, includeFBlockInPeriod, fBlock3DMode, customNumbers]);
 
   const activeCompareKeys = useMemo(
     () => QUANT_METRICS.filter((k) => compareMetrics[k]),
@@ -358,7 +376,12 @@ export const TrendsLabModule: React.FC<TrendsLabModuleProps> = ({
                 } else if (val.startsWith('g-')) {
                   setAxisMode('group');
                   const gVal = val.replace('g-', '');
-                  setSelectedGroup(gVal === 'lanthanides' || gVal === 'actinides' ? gVal : Number(gVal));
+                  if (gVal === 'lanthanides' || gVal === 'actinides') {
+                    setSelectedGroup(gVal);
+                    if (fBlock3DMode === 'hidden') setFBlock3DMode('inline');
+                  } else {
+                    setSelectedGroup(Number(gVal));
+                  }
                 }
                 setTablePage(0);
               }}
@@ -644,6 +667,8 @@ export const TrendsLabModule: React.FC<TrendsLabModuleProps> = ({
                 initial3DMode="landscape"
                 initialMetric={landscapeMetric}
                 dimmedElementNumbers={dimmedIn3D}
+                fBlockMode={fBlock3DMode}
+                onFBlockModeChange={handleFBlock3DModeChange}
                 isDark={isDark}
                 heightClass="h-full"
               />
@@ -723,6 +748,8 @@ export const TrendsLabModule: React.FC<TrendsLabModuleProps> = ({
                     initial3DMode="landscape"
                     initialMetric={landscapeMetric}
                     dimmedElementNumbers={dimmedIn3D}
+                    fBlockMode={fBlock3DMode}
+                    onFBlockModeChange={handleFBlock3DModeChange}
                     isDark={isDark}
                     heightClass="h-full"
                   />
@@ -963,10 +990,14 @@ export const TrendsLabModule: React.FC<TrendsLabModuleProps> = ({
                   <input
                     type="checkbox"
                     checked={includeFBlockInPeriod}
-                    onChange={(e) => setIncludeFBlockInPeriod(e.target.checked)}
+                    onChange={(e) => {
+                      const checked = e.target.checked;
+                      setIncludeFBlockInPeriod(checked);
+                      setFBlock3DMode(checked ? 'inline' : 'hidden');
+                    }}
                     className="rounded border-slate-300 text-indigo-600"
                   />
-                  Include 14 f-block elements in Period {selectedPeriod}
+                  Include 14 f-block elements in Period {selectedPeriod} (32-Col)
                 </label>
               </div>
             )}
