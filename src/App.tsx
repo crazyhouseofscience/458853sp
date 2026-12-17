@@ -20,6 +20,7 @@ import { QuantumModelModule } from './components/QuantumModelModule';
 import { SpectroscopeModule } from './components/SpectroscopeModule';
 import { WaveDualityModule } from './components/WaveDualityModule';
 import { CoulombicAttractionLab } from './components/CoulombicAttractionLab';
+import { FlameTestModule } from './components/FlameTestModule';
 import { PeriodicTableModule, StudyLevel } from './components/PeriodicTableModule';
 import { SearchModal } from './components/SearchModal';
 import { TrendsLabModule } from './components/TrendsLabModule';
@@ -33,6 +34,7 @@ type AppModule =
   | 'waveDuality'
   | 'quantumModel'
   | 'coulomb'
+  | 'flameTest'
   | 'spectroscope';
 
 export default function App() {
@@ -122,6 +124,7 @@ export default function App() {
     { id: 'trends', label: 'Periodic Trends', shortLabel: 'Trends' },
     { id: 'spectra', label: 'Atomic Spectra', shortLabel: 'Spectra' },
     { id: 'tubes', label: 'Emission Tubes', shortLabel: 'Tubes' },
+    { id: 'flameTest', label: 'Flame Test', shortLabel: 'Flame' },
     { id: 'bohr', label: 'Bohr', shortLabel: 'Bohr' },
     { id: 'waveDuality', label: 'Wave Duality', shortLabel: 'Wave' },
     { id: 'quantumModel', label: 'Quantum Model', shortLabel: 'Quantum' },
@@ -323,6 +326,13 @@ export default function App() {
             selectedElement={selectedElement}
             onInspectElementInTable={handleInspectElement}
             isDark={isDark}
+          />
+        )}
+
+        {activeModule === 'flameTest' && (
+          <FlameTestModule
+            isDark={isDark}
+            onOpenSpectraForElement={handleOpenSpectraForElement}
           />
         )}
 
