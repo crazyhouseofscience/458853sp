@@ -76,6 +76,42 @@
   }
 }
 
+@keyframes plasma-hum {
+  0%,
+  100% {
+    opacity: 0.96;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes flame-breath {
+  0%,
+  100% {
+    transform: scaleY(1) scaleX(1);
+    opacity: 0.94;
+  }
+  35% {
+    transform: scaleY(1.035) scaleX(0.985);
+    opacity: 1;
+  }
+  70% {
+    transform: scaleY(0.98) scaleX(1.015);
+    opacity: 0.95;
+  }
+}
+
+.animate-plasma-hum {
+  animation: plasma-hum 2.4s ease-in-out infinite;
+}
+
+.animate-flame-breath {
+  transform-box: fill-box;
+  transform-origin: center bottom;
+  animation: flame-breath 1.35s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;

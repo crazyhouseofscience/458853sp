@@ -14,13 +14,17 @@ import { ELEMENTS, ELEMENT_BY_NUMBER } from '../data/elements';
 import { CATEGORY_META } from '../data/groups';
 import {
   getElementSpectrum,
-  getObservedEmissionRgb,
   SpectralLine,
   wavelengthToCssColor,
   wavelengthToEnergyEv,
   wavelengthToFrequencyThz,
 } from '../data/spectra';
 import { ChemicalElement } from '../types/chemistry';
+import {
+  getEmissionVisualPalette,
+  MiniEmissionIcon,
+  OpticalBenchStage,
+} from './OpticalBenchStage';
 
 interface EmissionTubesModuleProps {
   selectedElement: ChemicalElement;
@@ -135,12 +139,6 @@ export const EmissionTubesModule: React.FC<EmissionTubesModuleProps> = ({
   const activeLine = lockedLine ?? dominantLine;
 
   const activeIsFlame = apparatusMode === 'flame';
-
-  const glowRgb = useMemo(
-    () => getObservedEmissionRgb(profile, activeIsFlame ? 'flame' : 'discharge'),
-    [profile, activeIsFlame]
-  );
-  const glowCss = `rgb(${glowRgb[0]}, ${glowRgb[1]}, ${glowRgb[2]})`;
 
   const displayNm = probeNm ?? activeLine?.wavelengthNm ?? 589.0;
   const displayEv = wavelengthToEnergyEv(displayNm);
@@ -377,43 +375,38 @@ export const EmissionTubesModule: React.FC<EmissionTubesModuleProps> = ({
                 </div>
               </div>
 
-              {/* Selectable Tube / Flame Cards */}
+              {/* Selectable Tube / Flame Cards with Miniature Glowing Tube/Flame Previews */}
               <div className="flex-1 min-h-0 grid grid-cols-3 gap-1.5 content-start">
                 {(activeIsFlame ? FLAME_SAMPLES : DISCHARGE_TUBES).map((sample) => {
                   const el = ELEMENT_BY_NUMBER.get(sample.number)!;
                   const prof = getElementSpectrum(el);
-                  const rgb = getObservedEmissionRgb(prof, activeIsFlame ? 'flame' : 'discharge');
+                  const mode = activeIsFlame ? 'flame' : 'discharge';
+                  const pal = getEmissionVisualPalette(el.number, prof, mode);
                   const active = selectedElement.number === sample.number;
                   return (
                     <button
                       key={sample.number}
                       type="button"
                       onClick={() => onSelectElement(el)}
-                      className={`p-2 rounded-lg border text-left transition-all flex flex-col justify-between gap-1 ${
+                      className={`p-2 rounded-lg border text-left transition-all flex items-center justify-between gap-1.5 cursor-pointer ${
                         active
-                          ? 'border-indigo-500 bg-indigo-50 dark:bg-cyan-950/70 ring-1 ring-indigo-500/40'
-                          : 'border-slate-200 dark:border-slate-700/80 bg-slate-50 dark:bg-[#182238]/60 hover:border-indigo-400'
+                          ? 'border-indigo-500 bg-indigo-50 dark:bg-[#13223A] ring-1 ring-indigo-500/40'
+                          : 'border-slate-200 dark:border-slate-700/80 bg-slate-50 dark:bg-[#141D30] hover:border-indigo-400'
                       }`}
                     >
-                      <div className="flex items-center justify-between gap-1">
-                        <span className="text-sm font-bold font-mono text-slate-900 dark:text-slate-50">
+                      <div className="min-w-0 flex-1">
+                        <div className="text-sm font-extrabold font-mono text-slate-900 dark:text-slate-50 leading-tight">
                           {el.symbol}
-                        </span>
-                        <span
-                          className="w-3 h-3 rounded-full border border-white/40 shrink-0"
-                          style={{
-                            backgroundColor: `rgb(${rgb[0]}, ${rgb[1]}, ${rgb[2]})`,
-                            boxShadow: active
-                              ? `0 0 8px rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, 0.9)`
-                              : undefined,
-                          }}
-                        />
+                        </div>
+                        <div className="text-xs font-semibold text-slate-800 dark:text-slate-200 truncate">
+                          {el.name}
+                        </div>
+                        <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                          {activeIsFlame ? sample.tag : sample.colorHint}
+                        </div>
                       </div>
-                      <div className="text-xs font-semibold text-slate-800 dark:text-slate-200 truncate">
-                        {el.name}
-                      </div>
-                      <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
-                        {activeIsFlame ? sample.tag : sample.colorHint}
+                      <div className="w-6 h-8 rounded-md bg-[#060A13] border border-slate-700/70 flex items-center justify-center shrink-0">
+                        <MiniEmissionIcon palette={pal} mode={mode} active={active} />
                       </div>
                     </button>
                   );
@@ -498,285 +491,16 @@ export const EmissionTubesModule: React.FC<EmissionTubesModuleProps> = ({
               </div>
             </div>
 
-            {/* Authentic Lab Apparatus SVG inside Optical Darkroom */}
-            <div className="flex-1 min-h-0 rounded-lg border border-slate-300 dark:border-slate-800 bg-[#050811] overflow-hidden relative">
-              <svg
-                viewBox="0 0 760 250"
-                preserveAspectRatio="xMidYMid meet"
-                className="w-full h-full select-none block"
-                role="img"
-                aria-label={`${activeIsFlame ? 'Bunsen flame test' : 'Gas discharge tube'} optical bench`}
-              >
-                <defs>
-                  {/* Plasma Tube Ambient Glow */}
-                  <radialGradient id="tube-halo" cx="50%" cy="50%" r="50%">
-                    <stop offset="0%" stopColor={glowCss} stopOpacity="0.65" />
-                    <stop offset="55%" stopColor={glowCss} stopOpacity="0.22" />
-                    <stop offset="100%" stopColor={glowCss} stopOpacity="0" />
-                  </radialGradient>
-                  {/* Plasma Inner Capillary Gradient */}
-                  <linearGradient id="plasma-core" x1="0%" y1="0%" x2="100%" y2="0%">
-                    <stop offset="0%" stopColor={glowCss} stopOpacity="0.85" />
-                    <stop offset="50%" stopColor="#FFFFFF" stopOpacity="0.95" />
-                    <stop offset="100%" stopColor={glowCss} stopOpacity="0.85" />
-                  </linearGradient>
-                  {/* Glass Tube Cylindrical Shading */}
-                  <linearGradient id="glass-sheen" x1="0%" y1="0%" x2="100%" y2="0%">
-                    <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.24" />
-                    <stop offset="22%" stopColor="#FFFFFF" stopOpacity="0.06" />
-                    <stop offset="80%" stopColor="#FFFFFF" stopOpacity="0.03" />
-                    <stop offset="100%" stopColor="#FFFFFF" stopOpacity="0.18" />
-                  </linearGradient>
-                  {/* Bunsen Flame Outer Glow */}
-                  <radialGradient id="flame-outer-glow" cx="50%" cy="62%" r="52%">
-                    <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.92" />
-                    <stop offset="35%" stopColor={glowCss} stopOpacity="0.88" />
-                    <stop offset="80%" stopColor={glowCss} stopOpacity="0.3" />
-                    <stop offset="100%" stopColor={glowCss} stopOpacity="0" />
-                  </radialGradient>
-                </defs>
-
-                {/* Lab Optical Bench Surface */}
-                <rect x="0" y="216" width="760" height="34" fill="#0D1422" />
-                <line x1="0" y1="216" x2="760" y2="216" stroke="#1E293B" strokeWidth="1.5" />
-
-                {activeIsFlame ? (
-                  /* AUTHENTIC BUNSEN BURNER & WIRE LOOP FLAME TEST */
-                  <g>
-                    {/* Burner Base & Collar */}
-                    <path d="M96,216 L176,216 L166,204 L106,204 Z" fill="#334155" stroke="#475569" />
-                    <rect x="128" y="140" width="16" height="64" rx="2" fill="#475569" stroke="#64748B" />
-                    <rect x="125" y="182" width="22" height="12" rx="2" fill="#1E293B" stroke="#64748B" />
-                    <circle cx="136" cy="188" r="3" fill="#0F172A" />
-                    {/* Flame Plume when lit */}
-                    {isEnergized && (
-                      <g>
-                        <ellipse cx="136" cy="96" rx="52" ry="64" fill="url(#flame-outer-glow)" />
-                        <path
-                          d="M136,36 C158,76 160,118 144,140 L128,140 C112,118 114,76 136,36 Z"
-                          fill={glowCss}
-                          fillOpacity="0.82"
-                        />
-                        {/* Blue Inner Roaring Cone */}
-                        <path
-                          d="M136,88 C144,110 144,132 141,140 L131,140 C128,132 128,110 136,88 Z"
-                          fill="#38BDF8"
-                          fillOpacity="0.85"
-                        />
-                      </g>
-                    )}
-                    {/* Nichrome Wire Loop Holding Chloride Salt */}
-                    <line x1="40" y1="126" x2="124" y2="102" stroke="#94A3B8" strokeWidth="2.2" />
-                    <rect x="20" y="122" width="28" height="10" rx="3" fill="#1E293B" stroke="#475569" />
-                    <circle
-                      cx="129"
-                      cy="100"
-                      r="5"
-                      fill={isEnergized ? '#FFFFFF' : '#CBD5E1'}
-                      stroke="#94A3B8"
-                      strokeWidth="1.8"
-                    />
-                    <text
-                      x="136"
-                      y="236"
-                      textAnchor="middle"
-                      fill="#94A3B8"
-                      fontSize="11"
-                      fontFamily="JetBrains Mono, monospace"
-                    >
-                      Bunsen Burner ({activeSubject.symbol} Salt)
-                    </text>
-                  </g>
-                ) : (
-                  /* AUTHENTIC HIGH-VOLTAGE POWER SUPPLY + GEISSLER SPECTRUM TUBE */
-                  <g>
-                    {/* Power Supply Chassis */}
-                    <rect x="34" y="186" width="212" height="30" rx="5" fill="#1E293B" stroke="#475569" strokeWidth="1.4" />
-                    {/* Vertical Support Stand & Electrode Holders */}
-                    <rect x="64" y="34" width="12" height="152" rx="2" fill="#334155" stroke="#475569" />
-                    <rect x="64" y="34" width="90" height="10" rx="3" fill="#334155" stroke="#64748B" />
-                    <rect x="64" y="176" width="90" height="10" rx="3" fill="#334155" stroke="#64748B" />
-
-                    {/* Power Switch & HV Status Indicator */}
-                    <g
-                      onClick={() => setIsEnergized((v) => !v)}
-                      className="cursor-pointer"
-                      role="button"
-                      tabIndex={0}
-                      aria-label="Toggle tube power supply"
-                    >
-                      <rect
-                        x="48"
-                        y="194"
-                        width="44"
-                        height="14"
-                        rx="3"
-                        fill={isEnergized ? '#059669' : '#0F172A'}
-                        stroke="#64748B"
-                      />
-                      <text
-                        x="70"
-                        y="204"
-                        textAnchor="middle"
-                        fill="#F8FAFC"
-                        fontSize="8.5"
-                        fontWeight="700"
-                        fontFamily="JetBrains Mono, monospace"
-                      >
-                        {isEnergized ? '5kV ON' : 'OFF'}
-                      </text>
-                    </g>
-                    <text
-                      x="166"
-                      y="204"
-                      textAnchor="middle"
-                      fill="#94A3B8"
-                      fontSize="9.5"
-                      fontFamily="JetBrains Mono, monospace"
-                    >
-                      SPECTRUM POWER SUPPLY
-                    </text>
-
-                    {/* Ambient Plasma Glow Halo when Energized */}
-                    {isEnergized && (
-                      <ellipse cx="144" cy="110" rx="68" ry="82" fill="url(#tube-halo)" />
-                    )}
-
-                    {/* Metal Brass Electrode End Caps */}
-                    <rect x="132" y="42" width="24" height="16" rx="2" fill="#B45309" stroke="#F59E0B" strokeOpacity="0.6" />
-                    <rect x="132" y="162" width="24" height="16" rx="2" fill="#B45309" stroke="#F59E0B" strokeOpacity="0.6" />
-
-                    {/* Pinched-Waist Glass Geissler Capillary Tube Contour */}
-                    <path
-                      d="M133,58 L155,58 L155,78 C155,86 149,88 149,95 L149,125 C149,132 155,134 155,142 L155,162 L133,162 L133,142 C133,134 139,132 139,125 L139,95 C139,88 133,86 133,78 Z"
-                      fill={isEnergized ? glowCss : '#0F172A'}
-                      fillOpacity={isEnergized ? 0.55 : 0.75}
-                      stroke="rgba(226,232,240,0.45)"
-                      strokeWidth="1.5"
-                    />
-                    {/* Bright Ionized Plasma Capillary Core when Energized */}
-                    {isEnergized && (
-                      <>
-                        <rect x="141" y="76" width="6" height="68" rx="3" fill="url(#plasma-core)" />
-                        <ellipse cx="144" cy="68" rx="7" ry="9" fill={glowCss} fillOpacity="0.8" />
-                        <ellipse cx="144" cy="152" rx="7" ry="9" fill={glowCss} fillOpacity="0.8" />
-                      </>
-                    )}
-                    {/* Cylindrical Glass Specular Highlight */}
-                    <path
-                      d="M133,58 L155,58 L155,78 C155,86 149,88 149,95 L149,125 C149,132 155,134 155,142 L155,162 L133,162 L133,142 C133,134 139,132 139,125 L139,95 C139,88 133,86 133,78 Z"
-                      fill="url(#glass-sheen)"
-                    />
-
-                    <text
-                      x="144"
-                      y="236"
-                      textAnchor="middle"
-                      fill="#94A3B8"
-                      fontSize="11"
-                      fontFamily="JetBrains Mono, monospace"
-                    >
-                      {apparatusMode === 'mystery' ? 'Unknown Gas Tube' : `${activeSubject.symbol} Discharge Tube`}
-                    </text>
-                  </g>
-                )}
-
-                {/* OPTICAL PATH: LIGHT RAY -> COLLIMATING SLIT -> DIFFRACTION GRATING -> SEPARATED COLOR RAYS */}
-                {isEnergized && (
-                  <g>
-                    {/* Composite Beam to Slit */}
-                    <line
-                      x1="158"
-                      y1="108"
-                      x2="316"
-                      y2="108"
-                      stroke={glowCss}
-                      strokeWidth="14"
-                      strokeOpacity="0.16"
-                    />
-                    <line
-                      x1="158"
-                      y1="108"
-                      x2="316"
-                      y2="108"
-                      stroke={glowCss}
-                      strokeWidth="3.5"
-                      strokeOpacity="0.85"
-                    />
-
-                    {/* Dispersed Spectral Rays from Grating to Screen */}
-                    {sortedByIntensity.slice(0, 7).map((ln, idx) => {
-                      const ratio = (ln.wavelengthNm - MIN_NM) / (MAX_NM - MIN_NM);
-                      const targetY = 36 + ratio * 150;
-                      const col = wavelengthToCssColor(ln.wavelengthNm);
-                      return (
-                        <line
-                          key={idx}
-                          x1="444"
-                          y1="108"
-                          x2="684"
-                          y2={targetY}
-                          stroke={col}
-                          strokeWidth={1.3 + ln.intensity * 1.8}
-                          strokeOpacity={0.55 + ln.intensity * 0.45}
-                        />
-                      );
-                    })}
-                  </g>
-                )}
-
-                {/* Collimating Slit Barrier */}
-                <rect x="314" y="48" width="8" height="50" rx="1" fill="#334155" stroke="#64748B" />
-                <rect x="314" y="118" width="8" height="50" rx="1" fill="#334155" stroke="#64748B" />
-                <text x="318" y="236" textAnchor="middle" fill="#94A3B8" fontSize="10.5" fontFamily="JetBrains Mono, monospace">
-                  Slit
-                </text>
-
-                {/* Beam from Slit to Grating */}
-                {isEnergized && (
-                  <line x1="322" y1="108" x2="436" y2="108" stroke={glowCss} strokeWidth="2.8" strokeOpacity="0.9" />
-                )}
-
-                {/* Diffraction Grating Element */}
-                <rect
-                  x="436"
-                  y="72"
-                  width="10"
-                  height="72"
-                  rx="2"
-                  fill="#1E293B"
-                  stroke="#38BDF8"
-                  strokeWidth="1.4"
-                />
-                <text x="441" y="236" textAnchor="middle" fill="#94A3B8" fontSize="10.5" fontFamily="JetBrains Mono, monospace">
-                  Diffraction Grating
-                </text>
-
-                {/* Vertical Focal Screen Showing Emitted Lines */}
-                <rect x="684" y="24" width="16" height="174" rx="3" fill="#030509" stroke="#334155" />
-                {isEnergized &&
-                  profile.lines.map((ln, idx) => {
-                    const ratio = (ln.wavelengthNm - MIN_NM) / (MAX_NM - MIN_NM);
-                    const y = 36 + ratio * 150;
-                    const col = wavelengthToCssColor(ln.wavelengthNm);
-                    return (
-                      <line
-                        key={idx}
-                        x1="686"
-                        x2="698"
-                        y1={y}
-                        y2={y}
-                        stroke={col}
-                        strokeWidth={1.6 + ln.intensity * 2.2}
-                        strokeOpacity={0.6 + ln.intensity * 0.4}
-                      />
-                    );
-                  })}
-                <text x="692" y="236" textAnchor="middle" fill="#94A3B8" fontSize="10.5" fontFamily="JetBrains Mono, monospace">
-                  Detector
-                </text>
-              </svg>
-            </div>
+            {/* Photorealistic Darkroom Optical Bench & Spectrum Tube / Burner Stage */}
+            <OpticalBenchStage
+              activeSubject={activeSubject}
+              profile={profile}
+              sortedByIntensity={sortedByIntensity}
+              activeIsFlame={activeIsFlame}
+              isMystery={apparatusMode === 'mystery'}
+              isEnergized={isEnergized}
+              onToggleEnergized={() => setIsEnergized((v) => !v)}
+            />
           </div>
 
           {/* LOWER STRIP: Real-Time Optical Diffraction Spectroscope + Peak Details */}
