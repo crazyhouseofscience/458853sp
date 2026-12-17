@@ -229,6 +229,9 @@ export const PeriodicTableModule: React.FC<PeriodicTableModuleProps> = ({
     return `${val} st`;
   };
 
+  const formatAtomicMass = (mass: number): string =>
+    Number.isInteger(mass) ? `[${mass}]` : String(mass);
+
   const getHeatmapStyle = (el: ChemicalElement): React.CSSProperties | undefined => {
     if (overlayMode !== 'heatmap') return undefined;
     const val = getHeatmapValue(el);
@@ -683,7 +686,7 @@ export const PeriodicTableModule: React.FC<PeriodicTableModuleProps> = ({
 
       {stageMode === '2d' && overlayMode !== 'heatmap' && (
         <div className="shrink-0 bg-white dark:bg-[#11192A] border border-slate-200 dark:border-slate-700/80 rounded-xl px-2.5 py-1.5 hidden sm:flex items-center justify-between gap-2 overflow-hidden">
-          <div className="flex items-center gap-1 min-w-0 overflow-hidden">
+          <div className="flex items-center gap-1 min-w-0 overflow-x-auto no-scrollbar">
             {/* Broad Classes */}
             {(['metals', 'metalloids', 'nonmetals'] as SuperGroup[]).map((sg) => {
               const active = isSuperGroupActive(sg);
@@ -693,24 +696,24 @@ export const PeriodicTableModule: React.FC<PeriodicTableModuleProps> = ({
                   type="button"
                   onClick={() => handleSuperGroupToggle(sg)}
                   aria-pressed={active}
-                  className={`inline-flex items-center gap-1 px-2 py-0.5 rounded border text-[11px] font-semibold whitespace-nowrap shrink-0 transition-colors ${
+                  className={`inline-flex items-center gap-1 px-2 py-0.5 rounded border text-xs font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
                     active
                       ? 'bg-slate-900 text-white border-slate-900 dark:bg-slate-100 dark:text-slate-900 dark:border-slate-100'
                       : 'bg-slate-50 dark:bg-[#182238] border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-slate-400'
                   }`}
                 >
-                  {active && <Check className="w-2.5 h-2.5 shrink-0" aria-hidden="true" />}
+                  {active && <Check className="w-3 h-3 shrink-0" aria-hidden="true" />}
                   <span>{SUPER_GROUP_META[sg].label}</span>
                 </button>
               );
             })}
 
-            <span className="text-slate-300 dark:text-slate-600 px-0.5" aria-hidden="true">
+            <span className="text-slate-300 dark:text-slate-600 px-0.5 shrink-0" aria-hidden="true">
               |
             </span>
 
             {/* Individual Family Chips */}
-            <div className="flex items-center gap-1 min-w-0 overflow-hidden">
+            <div className="flex items-center gap-1 shrink-0">
               {QUICK_FAMILY_KEYS.map((catKey) => {
                 const cat = CATEGORY_META[catKey];
                 const active = selectedCategories.includes(catKey);
@@ -721,13 +724,13 @@ export const PeriodicTableModule: React.FC<PeriodicTableModuleProps> = ({
                     onClick={() => handleCategoryToggle(catKey)}
                     aria-pressed={active}
                     title={`Click to ${active ? 'deselect' : 'select'} ${cat.label}`}
-                    className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded border text-[11px] font-medium whitespace-nowrap transition-all ${
+                    className={`inline-flex items-center gap-1 px-2 py-0.5 rounded border text-xs font-medium whitespace-nowrap transition-all cursor-pointer ${
                       active
                         ? 'ring-2 ring-indigo-500 font-bold ' + cat.tileClasses
                         : 'opacity-90 hover:opacity-100 ' + cat.tileClasses
                     }`}
                   >
-                    {active && <Check className="w-2.5 h-2.5 shrink-0" aria-hidden="true" />}
+                    {active && <Check className="w-3 h-3 shrink-0" aria-hidden="true" />}
                     <span>
                       {catKey === 'alkali-metal'
                         ? 'Alkali'
@@ -748,7 +751,7 @@ export const PeriodicTableModule: React.FC<PeriodicTableModuleProps> = ({
           </div>
 
           <div className="flex items-center gap-2 shrink-0 text-xs font-mono tabular-nums">
-            <span className="text-slate-500 dark:text-slate-300">
+            <span className="text-slate-500 dark:text-slate-300 font-semibold">
               {matchedCount}/118
             </span>
             {hasActiveFilter && (
@@ -791,13 +794,14 @@ export const PeriodicTableModule: React.FC<PeriodicTableModuleProps> = ({
                 <div className="flex items-center gap-2.5 min-w-0">
                   <BohrDiagram element={selectedElement} size={58} compact />
                   <div className="min-w-0">
-                    <div className="text-[10px] font-mono text-slate-500 dark:text-slate-400">
-                      #{selectedElement.number} · {CATEGORY_META[selectedElement.category].label}
+                    <div className="text-xs font-mono text-slate-500 dark:text-slate-400">
+                      #{selectedElement.number} · {formatAtomicMass(selectedElement.atomicMass)} u ·{' '}
+                      {CATEGORY_META[selectedElement.category].label}
                     </div>
-                    <div className="text-sm font-bold text-slate-900 dark:text-slate-50 truncate">
+                    <div className="text-base font-extrabold text-slate-900 dark:text-slate-50 truncate">
                       {selectedElement.name} ({selectedElement.symbol})
                     </div>
-                    <div className="text-[10px] font-mono text-slate-600 dark:text-slate-300">
+                    <div className="text-xs font-mono text-slate-600 dark:text-slate-300">
                       Shells: {selectedElement.shells.join('-')} ({previewValence} valence e⁻)
                     </div>
                   </div>
@@ -808,7 +812,7 @@ export const PeriodicTableModule: React.FC<PeriodicTableModuleProps> = ({
                     setInspectorTab('element');
                     setRightOpen(true);
                   }}
-                  className="px-2.5 py-1.5 rounded-lg bg-indigo-600 text-white text-[11px] font-semibold shrink-0"
+                  className="px-3 py-1.5 rounded-lg bg-indigo-600 text-white text-xs font-semibold shrink-0"
                 >
                   Details
                 </button>
@@ -823,7 +827,7 @@ export const PeriodicTableModule: React.FC<PeriodicTableModuleProps> = ({
                       setMobilePeriod(p);
                       setMobilePage(0);
                     }}
-                    className={`flex-1 py-1 rounded-md font-mono text-xs font-semibold ${
+                    className={`flex-1 py-1.5 rounded-md font-mono text-xs font-bold ${
                       mobilePeriod === p
                         ? 'bg-indigo-600 text-white'
                         : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300'
@@ -850,11 +854,18 @@ export const PeriodicTableModule: React.FC<PeriodicTableModuleProps> = ({
                           : 'bg-slate-50 dark:bg-slate-950/60 border-slate-200 dark:border-slate-800 text-slate-900 dark:text-slate-100'
                       } ${isSel ? 'ring-2 ring-indigo-500' : ''}`}
                     >
-                      <div className="flex items-center justify-between font-mono text-[10px]">
-                        <span className="font-bold text-xs">{el.symbol}</span>
-                        <span>#{el.number}</span>
+                      <div className="flex items-center justify-between font-mono">
+                        <span className="font-extrabold text-base leading-none">{el.symbol}</span>
+                        <span className="text-xs font-bold opacity-85">#{el.number}</span>
                       </div>
-                      <div className="text-[11px] truncate font-medium">{el.name}</div>
+                      <div className="flex items-baseline justify-between gap-1">
+                        <span className="text-xs truncate font-semibold">{el.name}</span>
+                        <span className="text-[11px] font-mono tabular-nums font-semibold opacity-90 shrink-0">
+                          {overlayMode === 'heatmap'
+                            ? formatTileMetric(el)
+                            : formatAtomicMass(el.atomicMass)}
+                        </span>
+                      </div>
                     </button>
                   );
                 })}
@@ -885,315 +896,260 @@ export const PeriodicTableModule: React.FC<PeriodicTableModuleProps> = ({
               )}
             </div>
 
-            {/* Desktop / Chromebook / Tablet Zero-Scrollbar 18x10 Fluid Periodic Table Grid */}
-            <div
-              className="hidden sm:grid flex-1 min-h-0 w-full h-full gap-0.5 lg:gap-1 select-none"
-              style={{
-                gridTemplateColumns: '22px repeat(18, minmax(0, 1fr))',
-                gridTemplateRows: '20px repeat(7, minmax(0, 1fr)) 4px repeat(2, minmax(0, 1fr))',
-              }}
-              role="grid"
-              aria-label="Periodic Table of Elements"
-            >
-              <div className="flex items-center justify-center text-[9px] font-mono text-slate-400">
-                P\G
-              </div>
-
-              {/* Clickable Group 1-18 Headers */}
-              {Array.from({ length: 18 }, (_, i) => i + 1).map((grpNum) => {
-                const isGrpActive = activeGroupId === grpNum;
-                return (
-                  <button
-                    key={`grp-hdr-${grpNum}`}
-                    type="button"
-                    onClick={() => handleGroupHeaderClick(grpNum)}
-                    title={`Inspect Group ${grpNum}`}
-                    aria-pressed={isGrpActive}
-                    className={`rounded font-mono text-[10px] lg:text-xs font-semibold transition-colors flex items-center justify-center focus-visible:outline-2 focus-visible:outline-indigo-500 ${
-                      isGrpActive
-                        ? 'bg-indigo-600 text-white dark:bg-cyan-500 dark:text-slate-950'
-                        : 'bg-slate-100 dark:bg-slate-800/80 text-slate-600 dark:text-slate-300 hover:bg-indigo-100 dark:hover:bg-cyan-900/50'
-                    }`}
-                  >
-                    {grpNum}
-                  </button>
-                );
-              })}
-
-              {/* CLEAN CENTER STAGE ELEMENT CARD inside empty cols 4-13, rows 2-4 */}
+            {/* Desktop / Chromebook / Tablet 18x10 Fluid Periodic Table Grid */}
+            <div className="hidden sm:flex flex-1 min-h-0 w-full overflow-y-auto">
               <div
-                style={{ gridColumn: '4 / 14', gridRow: '2 / 5' }}
-                className="m-0.5 rounded-xl border border-slate-200 dark:border-slate-700/80 bg-slate-50/95 dark:bg-[#080C15]/90 px-3 py-2 flex items-center justify-between gap-3 overflow-hidden"
-                aria-live="polite"
+                className="grid flex-1 min-h-[600px] w-full h-full gap-0.5 lg:gap-1 select-none"
+                style={{
+                  gridTemplateColumns: '28px repeat(18, minmax(0, 1fr))',
+                  gridTemplateRows: '26px repeat(7, minmax(0, 1fr)) 6px repeat(2, minmax(0, 1fr))',
+                }}
+                role="grid"
+                aria-label="Periodic Table of Elements"
               >
-                {/* Left: Clean Tile + Static Bohr Filling Diagram + Beginner/Advanced Summary */}
-                <div className="flex items-center gap-3 min-w-0 flex-1">
-                  <div
-                    className={`w-12 h-14 lg:w-14 lg:h-16 rounded-xl border flex flex-col items-center justify-between p-1 shrink-0 font-mono text-center ${
-                      overlayMode === 'categories'
-                        ? CATEGORY_META[previewElement.category].tileClasses
-                        : 'bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100'
-                    }`}
-                  >
-                    <div className="text-[9px] leading-none font-semibold opacity-80">
-                      {previewElement.number}
-                    </div>
-                    <div className="text-base lg:text-lg font-bold leading-none">
-                      {previewElement.symbol}
-                    </div>
-                    <div className="text-[8px] leading-none truncate max-w-full opacity-80">
-                      {previewElement.atomicMass}
-                    </div>
-                  </div>
-
-                  {/* Static Shell-Filling Diagram (Zero spinning!) */}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setInspectorTab('orbitals');
-                      setRightOpen(true);
-                    }}
-                    title="Inspect static shell-filling Bohr model"
-                    className="hidden md:inline-flex items-center justify-center rounded-lg hover:bg-white dark:hover:bg-slate-900 p-1 transition-colors shrink-0 border border-transparent hover:border-slate-200 dark:hover:border-slate-800"
-                  >
-                    <BohrDiagram element={previewElement} size={76} compact />
-                  </button>
-
-                  <div className="min-w-0 flex-1 space-y-0.5">
-                    <div className="flex items-center gap-1.5 text-[10px] font-medium text-slate-500 dark:text-slate-400 truncate">
-                      <span>{CATEGORY_META[previewElement.category].label}</span>
-                      <span>·</span>
-                      <span>
-                        {getPhaseAtTemp(previewElement)} at {formatTemp(temperatureK)}
-                      </span>
-                    </div>
-                    <div className="flex items-baseline gap-2 min-w-0">
-                      <span className="text-sm lg:text-base font-bold leading-tight text-slate-900 dark:text-slate-50 truncate">
-                        {previewElement.name}
-                      </span>
-                      <span className="hidden xl:inline text-[10px] font-mono text-slate-500 dark:text-slate-400 shrink-0">
-                        Period {previewElement.period} ·{' '}
-                        {previewElement.group ? `Group ${previewElement.group}` : `${previewElement.block}-block`}
-                      </span>
-                    </div>
-
-                    {studyLevel === 'beginner' ? (
-                      <div className="text-[11px] font-mono tabular-nums text-slate-700 dark:text-slate-300 truncate">
-                        {previewElement.number} p⁺ · {approxNeutrons} n⁰ · {previewElement.number} e⁻{' '}
-                        <span className="text-indigo-700 dark:text-cyan-400 font-semibold">
-                          ({previewValence} valence · shells [{previewElement.shells.join('-')}])
-                        </span>
-                      </div>
-                    ) : (
-                      <div className="text-[10px] font-mono text-slate-600 dark:text-slate-300 truncate">
-                        {previewElement.electronConfig} · Shells [{previewElement.shells.join('-')}]
-                      </div>
-                    )}
-
-                    <div className="flex items-center gap-1.5 pt-0.5">
-                      <button
-                        type="button"
-                        disabled={!prevElement}
-                        onClick={() => prevElement && handleElementClick(prevElement)}
-                        title="Previous element (Z - 1)"
-                        className="p-1 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 disabled:opacity-35 hover:bg-slate-100 dark:hover:bg-slate-800"
-                      >
-                        <ChevronLeft className="w-3 h-3" aria-hidden="true" />
-                      </button>
-                      <button
-                        type="button"
-                        disabled={!nextElement}
-                        onClick={() => nextElement && handleElementClick(nextElement)}
-                        title="Next element (Z + 1)"
-                        className="p-1 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 disabled:opacity-35 hover:bg-slate-100 dark:hover:bg-slate-800"
-                      >
-                        <ChevronRight className="w-3 h-3" aria-hidden="true" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setInspectorTab('element');
-                          setRightOpen(true);
-                        }}
-                        className="px-2.5 py-0.5 rounded bg-indigo-600 hover:bg-indigo-700 text-white text-[10px] font-semibold whitespace-nowrap cursor-pointer"
-                      >
-                        Open Details →
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          onOpenTrendsForScope(
-                            'period',
-                            previewElement.period,
-                            overlayMode === 'heatmap' ? heatmapMetric : 'atomicRadius'
-                          )
-                        }
-                        className="px-2 py-0.5 rounded border border-emerald-200 dark:border-emerald-800 bg-emerald-50/70 dark:bg-emerald-950/40 hover:bg-emerald-100 dark:hover:bg-emerald-950 text-[10px] font-semibold text-emerald-800 dark:text-emerald-300 whitespace-nowrap cursor-pointer"
-                      >
-                        Trends
-                      </button>
-                      {studyLevel === 'advanced' && (
-                        <>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setView3DMode('atom');
-                              setStageMode('3d');
-                            }}
-                            className="px-2 py-0.5 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-indigo-50 dark:hover:bg-cyan-950 text-[10px] font-semibold text-slate-700 dark:text-slate-200 whitespace-nowrap cursor-pointer"
-                          >
-                            3D Atom
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => onOpenSpectraForElement(previewElement)}
-                            className="px-2 py-0.5 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-indigo-50 dark:hover:bg-cyan-950 text-[10px] font-semibold text-slate-700 dark:text-slate-200 whitespace-nowrap cursor-pointer"
-                          >
-                            Spectrum
-                          </button>
-                        </>
-                      )}
-                    </div>
-                  </div>
+                <div className="flex items-center justify-center text-[10px] lg:text-xs font-mono font-semibold text-slate-500 dark:text-slate-400">
+                  P\G
                 </div>
 
-                {/* Right Zone inside Center Stage: Beginner Family Hint OR Clickable Quantitative Trend Readouts */}
-                {studyLevel === 'beginner' ? (
-                  <div className="hidden lg:flex flex-col justify-center max-w-[230px] border-l border-slate-200 dark:border-slate-800 pl-3 text-[11px] leading-snug text-slate-600 dark:text-slate-300">
-                    <div className="text-[10px] font-semibold text-slate-500 dark:text-slate-400">
-                      Element Role
+                {/* Clickable Group 1-18 Headers */}
+                {Array.from({ length: 18 }, (_, i) => i + 1).map((grpNum) => {
+                  const isGrpActive = activeGroupId === grpNum;
+                  return (
+                    <button
+                      key={`grp-hdr-${grpNum}`}
+                      type="button"
+                      onClick={() => handleGroupHeaderClick(grpNum)}
+                      title={`Inspect Group ${grpNum}`}
+                      aria-pressed={isGrpActive}
+                      className={`rounded font-mono text-xs lg:text-sm font-bold transition-colors flex items-center justify-center cursor-pointer focus-visible:outline-2 focus-visible:outline-indigo-500 ${
+                        isGrpActive
+                          ? 'bg-indigo-600 text-white dark:bg-cyan-500 dark:text-slate-950'
+                          : 'bg-slate-100 dark:bg-slate-800/80 text-slate-700 dark:text-slate-200 hover:bg-indigo-100 dark:hover:bg-cyan-900/50'
+                      }`}
+                    >
+                      {grpNum}
+                    </button>
+                  );
+                })}
+
+                {/* CLEAN CENTER STAGE ELEMENT CARD inside empty cols 4-13, rows 2-4 */}
+                <div
+                  style={{ gridColumn: '4 / 14', gridRow: '2 / 5' }}
+                  className="m-0.5 rounded-xl border border-slate-200 dark:border-slate-700/80 bg-slate-50/95 dark:bg-[#080C15]/90 px-3.5 py-2 flex items-center justify-between gap-3 overflow-hidden"
+                  aria-live="polite"
+                >
+                  {/* Left: Enlarged Tile + Static Bohr Filling Diagram + Beginner/Advanced Summary */}
+                  <div className="flex items-center gap-3 min-w-0 flex-1">
+                    <div
+                      className={`w-16 h-[74px] lg:w-20 lg:h-[88px] rounded-xl border flex flex-col items-center justify-between px-1.5 py-1.5 shrink-0 font-mono text-center ${
+                        overlayMode === 'categories'
+                          ? CATEGORY_META[previewElement.category].tileClasses
+                          : 'bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100'
+                      }`}
+                    >
+                      <div className="w-full text-left text-xs lg:text-sm leading-none font-bold opacity-90">
+                        {previewElement.number}
+                      </div>
+                      <div className="text-xl lg:text-3xl font-extrabold leading-none tracking-tight">
+                        {previewElement.symbol}
+                      </div>
+                      <div className="text-[10px] lg:text-xs leading-none font-semibold truncate max-w-full opacity-95">
+                        {formatAtomicMass(previewElement.atomicMass)}
+                      </div>
                     </div>
-                    <p className="line-clamp-3">{previewElement.summary}</p>
-                  </div>
-                ) : (
-                  <div className="hidden lg:grid grid-cols-2 gap-x-3 gap-y-1 text-[11px] font-mono tabular-nums shrink-0 border-l border-slate-200 dark:border-slate-800 pl-3">
+
+                    {/* Static Shell-Filling Diagram (Zero spinning!) */}
                     <button
                       type="button"
-                      onClick={() => onOpenTrendsForScope('period', previewElement.period, 'atomicRadius')}
-                      title="Open Atomic Radius trend"
-                      className="text-left hover:text-indigo-600 dark:hover:text-cyan-400 cursor-pointer"
+                      onClick={() => {
+                        setInspectorTab('orbitals');
+                        setRightOpen(true);
+                      }}
+                      title="Inspect static shell-filling Bohr model"
+                      className="hidden md:inline-flex items-center justify-center rounded-lg hover:bg-white dark:hover:bg-slate-900 p-1 transition-colors shrink-0 border border-transparent hover:border-slate-200 dark:hover:border-slate-800 cursor-pointer"
                     >
-                      <div className="text-slate-400 text-[9px]">Radius</div>
-                      <div className="font-semibold text-slate-900 dark:text-slate-100">
-                        {previewElement.atomicRadius !== null
-                          ? `${previewElement.atomicRadius} pm`
-                          : '—'}
-                      </div>
+                      <BohrDiagram element={previewElement} size={82} compact />
                     </button>
-                    <button
-                      type="button"
-                      onClick={() => onOpenTrendsForScope('period', previewElement.period, 'ionizationEnergy')}
-                      title="Open Ionization Energy trend"
-                      className="text-left hover:text-indigo-600 dark:hover:text-cyan-400 cursor-pointer"
-                    >
-                      <div className="text-slate-400 text-[9px]">1st Ioniz.</div>
-                      <div className="font-semibold text-slate-900 dark:text-slate-100">
-                        {previewElement.ionizationEnergy !== null
-                          ? `${Math.round(previewElement.ionizationEnergy)} kJ`
-                          : '—'}
+
+                    <div className="min-w-0 flex-1 space-y-1">
+                      <div className="flex items-center gap-1.5 text-xs font-medium text-slate-600 dark:text-slate-300 truncate">
+                        <span>{CATEGORY_META[previewElement.category].label}</span>
+                        <span>·</span>
+                        <span>
+                          {getPhaseAtTemp(previewElement)} at {formatTemp(temperatureK)}
+                        </span>
                       </div>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => onOpenTrendsForScope('period', previewElement.period, 'electronegativity')}
-                      title="Open Electronegativity trend"
-                      className="text-left hover:text-indigo-600 dark:hover:text-cyan-400 cursor-pointer"
-                    >
-                      <div className="text-slate-400 text-[9px]">Electroneg.</div>
-                      <div className="font-semibold text-slate-900 dark:text-slate-100">
-                        {previewElement.electronegativity !== null
-                          ? previewElement.electronegativity.toFixed(2)
-                          : '—'}
+                      <div className="flex items-baseline gap-2 min-w-0 flex-wrap">
+                        <span className="text-base lg:text-xl font-extrabold leading-tight text-slate-900 dark:text-slate-50 truncate">
+                          {previewElement.name}
+                        </span>
+                        <span className="text-xs lg:text-sm font-mono font-bold text-indigo-700 dark:text-cyan-400 shrink-0">
+                          {formatAtomicMass(previewElement.atomicMass)} u
+                        </span>
+                        <span className="hidden xl:inline text-xs font-mono text-slate-500 dark:text-slate-400 shrink-0">
+                          · P{previewElement.period} ·{' '}
+                          {previewElement.group ? `G${previewElement.group}` : `${previewElement.block}-block`}
+                        </span>
                       </div>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => onOpenTrendsForScope('period', previewElement.period, 'electronAffinity')}
-                      title="Open Electron Affinity trend"
-                      className="text-left hover:text-indigo-600 dark:hover:text-cyan-400 cursor-pointer"
-                    >
-                      <div className="text-slate-400 text-[9px]">Affinity</div>
-                      <div className="font-semibold text-slate-900 dark:text-slate-100">
-                        {previewElement.electronAffinity !== null
-                          ? `${Math.round(previewElement.electronAffinity)} kJ`
-                          : '—'}
-                      </div>
-                    </button>
-                  </div>
-                )}
-              </div>
 
-              {/* Periods 1-7 */}
-              {[1, 2, 3, 4, 5, 6, 7].map((periodNum) => (
-                <React.Fragment key={`period-row-${periodNum}`}>
-                  <button
-                    type="button"
-                    style={{ gridColumn: 1, gridRow: periodNum + 1 }}
-                    onClick={() => handlePeriodHeaderClick(periodNum)}
-                    title={`Inspect Period ${periodNum}`}
-                    aria-pressed={activePeriod === periodNum}
-                    className={`rounded font-mono text-[10px] font-semibold transition-colors flex items-center justify-center focus-visible:outline-2 focus-visible:outline-indigo-500 ${
-                      activePeriod === periodNum
-                        ? 'bg-indigo-600 text-white dark:bg-cyan-500 dark:text-slate-950'
-                        : 'bg-slate-100 dark:bg-slate-800/80 text-slate-600 dark:text-slate-300 hover:bg-indigo-100 dark:hover:bg-cyan-900/50'
-                    }`}
-                  >
-                    {periodNum}
-                  </button>
+                      {studyLevel === 'beginner' ? (
+                        <div className="text-xs lg:text-[13px] font-mono tabular-nums text-slate-700 dark:text-slate-200 truncate">
+                          {previewElement.number} p⁺ · {approxNeutrons} n⁰ · {previewElement.number} e⁻{' '}
+                          <span className="text-indigo-700 dark:text-cyan-400 font-semibold">
+                            ({previewValence} valence · [{previewElement.shells.join('-')}])
+                          </span>
+                        </div>
+                      ) : (
+                        <div className="text-xs lg:text-[13px] font-mono text-slate-700 dark:text-slate-200 truncate">
+                          {previewElement.electronConfig} · Shells [{previewElement.shells.join('-')}]
+                        </div>
+                      )}
 
-                  {Array.from({ length: 18 }, (_, colIdx) => {
-                    const col = colIdx + 1;
-                    const gridColTrack = col + 1;
-                    const gridRowTrack = periodNum + 1;
-
-                    if (periodNum <= 3 && col >= 3 && col <= 12) return null;
-
-                    if (periodNum === 6 && col === 3) {
-                      return (
+                      <div className="flex items-center gap-1.5 pt-0.5">
                         <button
-                          key="lan-marker"
                           type="button"
-                          style={{ gridColumn: gridColTrack, gridRow: gridRowTrack }}
-                          onClick={() => handleGroupHeaderClick('lanthanides')}
-                          className={`rounded border text-[9px] font-mono flex flex-col items-center justify-center transition-all min-h-0 overflow-hidden ${
-                            activeGroupId === 'lanthanides'
-                              ? 'bg-cyan-600 text-white border-cyan-600'
-                              : 'bg-cyan-50/70 dark:bg-cyan-950/30 border-cyan-200 dark:border-cyan-800/60 text-cyan-900 dark:text-cyan-200 hover:border-cyan-400'
-                          } ${lanthanideMarkerDimmed ? 'opacity-25' : 'opacity-100'}`}
+                          disabled={!prevElement}
+                          onClick={() => prevElement && handleElementClick(prevElement)}
+                          title="Previous element (Z - 1)"
+                          className="p-1 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 disabled:opacity-35 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
                         >
-                          <span>57–71</span>
-                          <span className="text-[8px] opacity-80 hidden lg:inline">La–Lu</span>
+                          <ChevronLeft className="w-3.5 h-3.5" aria-hidden="true" />
                         </button>
-                      );
-                    }
-                    if (periodNum === 7 && col === 3) {
-                      return (
                         <button
-                          key="act-marker"
                           type="button"
-                          style={{ gridColumn: gridColTrack, gridRow: gridRowTrack }}
-                          onClick={() => handleGroupHeaderClick('actinides')}
-                          className={`rounded border text-[9px] font-mono flex flex-col items-center justify-center transition-all min-h-0 overflow-hidden ${
-                            activeGroupId === 'actinides'
-                              ? 'bg-orange-600 text-white border-orange-600'
-                              : 'bg-orange-50/70 dark:bg-orange-950/30 border-orange-200 dark:border-orange-800/60 text-orange-900 dark:text-orange-200 hover:border-orange-400'
-                          } ${actinideMarkerDimmed ? 'opacity-25' : 'opacity-100'}`}
+                          disabled={!nextElement}
+                          onClick={() => nextElement && handleElementClick(nextElement)}
+                          title="Next element (Z + 1)"
+                          className="p-1 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 disabled:opacity-35 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
                         >
-                          <span>89–103</span>
-                          <span className="text-[8px] opacity-80 hidden lg:inline">Ac–Lr</span>
+                          <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
                         </button>
-                      );
-                    }
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setInspectorTab('element');
+                            setRightOpen(true);
+                          }}
+                          className="px-2.5 py-1 rounded bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold whitespace-nowrap cursor-pointer"
+                        >
+                          Open Details →
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            onOpenTrendsForScope(
+                              'period',
+                              previewElement.period,
+                              overlayMode === 'heatmap' ? heatmapMetric : 'atomicRadius'
+                            )
+                          }
+                          className="px-2.5 py-1 rounded border border-emerald-200 dark:border-emerald-800 bg-emerald-50/70 dark:bg-emerald-950/40 hover:bg-emerald-100 dark:hover:bg-emerald-950 text-xs font-semibold text-emerald-800 dark:text-emerald-300 whitespace-nowrap cursor-pointer"
+                        >
+                          Trends
+                        </button>
+                        {studyLevel === 'advanced' && (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setView3DMode('atom');
+                                setStageMode('3d');
+                              }}
+                              className="px-2.5 py-1 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-indigo-50 dark:hover:bg-cyan-950 text-xs font-semibold text-slate-700 dark:text-slate-200 whitespace-nowrap cursor-pointer"
+                            >
+                              3D Atom
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => onOpenSpectraForElement(previewElement)}
+                              className="px-2.5 py-1 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-indigo-50 dark:hover:bg-cyan-950 text-xs font-semibold text-slate-700 dark:text-slate-200 whitespace-nowrap cursor-pointer"
+                            >
+                              Spectrum
+                            </button>
+                          </>
+                        )}
+                      </div>
+                    </div>
+                  </div>
 
-                    const el = ELEMENTS.find(
-                      (item) => item.gridRow === periodNum && item.gridCol === col
-                    );
-                    if (!el) return null;
+                  {/* Right Zone inside Center Stage: Beginner Family Hint OR Clickable Quantitative Trend Readouts */}
+                  {studyLevel === 'beginner' ? (
+                    <div className="hidden lg:flex flex-col justify-center max-w-[245px] border-l border-slate-200 dark:border-slate-800 pl-3 text-xs leading-snug text-slate-700 dark:text-slate-200">
+                      <div className="text-[11px] font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400 mb-0.5">
+                        Element Role
+                      </div>
+                      <p className="line-clamp-3">{previewElement.summary}</p>
+                    </div>
+                  ) : (
+                    <div className="hidden lg:grid grid-cols-2 gap-x-3.5 gap-y-1.5 text-xs font-mono tabular-nums shrink-0 border-l border-slate-200 dark:border-slate-800 pl-3">
+                      <button
+                        type="button"
+                        onClick={() => onOpenTrendsForScope('period', previewElement.period, 'atomicRadius')}
+                        title="Open Atomic Radius trend"
+                        className="text-left hover:text-indigo-600 dark:hover:text-cyan-400 cursor-pointer"
+                      >
+                        <div className="text-slate-500 dark:text-slate-400 text-[10px]">Radius</div>
+                        <div className="font-bold text-slate-900 dark:text-slate-100">
+                          {previewElement.atomicRadius !== null
+                            ? `${previewElement.atomicRadius} pm`
+                            : '—'}
+                        </div>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => onOpenTrendsForScope('period', previewElement.period, 'ionizationEnergy')}
+                        title="Open Ionization Energy trend"
+                        className="text-left hover:text-indigo-600 dark:hover:text-cyan-400 cursor-pointer"
+                      >
+                        <div className="text-slate-500 dark:text-slate-400 text-[10px]">1st Ioniz.</div>
+                        <div className="font-bold text-slate-900 dark:text-slate-100">
+                          {previewElement.ionizationEnergy !== null
+                            ? `${Math.round(previewElement.ionizationEnergy)} kJ`
+                            : '—'}
+                        </div>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => onOpenTrendsForScope('period', previewElement.period, 'electronegativity')}
+                        title="Open Electronegativity trend"
+                        className="text-left hover:text-indigo-600 dark:hover:text-cyan-400 cursor-pointer"
+                      >
+                        <div className="text-slate-500 dark:text-slate-400 text-[10px]">Electroneg.</div>
+                        <div className="font-bold text-slate-900 dark:text-slate-100">
+                          {previewElement.electronegativity !== null
+                            ? previewElement.electronegativity.toFixed(2)
+                            : '—'}
+                        </div>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => onOpenTrendsForScope('period', previewElement.period, 'electronAffinity')}
+                        title="Open Electron Affinity trend"
+                        className="text-left hover:text-indigo-600 dark:hover:text-cyan-400 cursor-pointer"
+                      >
+                        <div className="text-slate-500 dark:text-slate-400 text-[10px]">Affinity</div>
+                        <div className="font-bold text-slate-900 dark:text-slate-100">
+                          {previewElement.electronAffinity !== null
+                            ? `${Math.round(previewElement.electronAffinity)} kJ`
+                            : '—'}
+                        </div>
+                      </button>
+                    </div>
+                  )}
+                </div>
 
+                {/* Shared Element Tile Renderer (Periods 1-7, Lanthanides, Actinides) */}
+                {(() => {
+                  const renderElementTile = (
+                    el: ChemicalElement,
+                    gridColTrack: number,
+                    gridRowTrack: number
+                  ) => {
                     const isSelected = el.number === selectedElement.number;
                     const dimmed = dimmedElementNumbers.has(el.number);
                     const cat = CATEGORY_META[el.category];
                     const phaseShort = getPhaseBadgeShort(el);
+                    const massLabel = formatAtomicMass(el.atomicMass);
 
                     return (
                       <button
@@ -1211,151 +1167,167 @@ export const PeriodicTableModule: React.FC<PeriodicTableModuleProps> = ({
                         onMouseEnter={() => setHoveredElement(el)}
                         onMouseLeave={() => setHoveredElement(null)}
                         onKeyDown={(e) => handleTileKeyDown(e, el)}
-                        aria-label={`${el.name}, atomic number ${el.number}, ${cat.label}`}
+                        title={`${el.number} ${el.name} (${el.symbol}) — Atomic Mass: ${massLabel} u`}
+                        aria-label={`${el.name}, atomic number ${el.number}, atomic mass ${massLabel}, ${cat.label}`}
                         aria-pressed={isSelected}
-                        className={`relative min-h-0 overflow-hidden p-0.5 lg:p-1 rounded border flex flex-col items-center justify-between text-center transition-all focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-indigo-500 ${
+                        className={`relative min-h-0 overflow-hidden px-1 py-0.5 lg:px-1.5 lg:py-1 rounded-md border flex flex-col items-center justify-between text-center transition-all cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-indigo-500 ${
                           overlayMode === 'categories'
                             ? cat.tileClasses
-                            : 'bg-white dark:bg-[#182238]/80 border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 hover:border-slate-400 dark:hover:border-slate-500'
+                            : 'bg-white dark:bg-[#182238]/85 border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 hover:border-slate-400 dark:hover:border-slate-500'
                         } ${
                           isSelected
-                            ? 'ring-2 ring-indigo-600 dark:ring-cyan-400 z-10'
+                            ? 'ring-2 ring-indigo-600 dark:ring-cyan-400 z-10 shadow-sm'
                             : ''
                         } ${dimmed ? 'opacity-25' : 'opacity-100'}`}
                       >
-                        <div className="w-full text-[8px] lg:text-[9px] font-mono tabular-nums font-semibold opacity-80 leading-none text-center">
-                          {el.number}
+                        {/* Top Row: Atomic Number (+ Phase Badge when temperature changes) */}
+                        <div className="w-full flex items-center justify-between leading-none">
+                          <span className="text-[10px] md:text-[11px] lg:text-xs font-mono tabular-nums font-bold opacity-90">
+                            {el.number}
+                          </span>
+                          {temperatureK !== 298 && (
+                            <span className="text-[9px] lg:text-[10px] font-mono font-bold px-0.5 rounded bg-black/10 dark:bg-white/15 leading-none">
+                              {phaseShort}
+                            </span>
+                          )}
                         </div>
-                        <div className="text-xs lg:text-sm font-bold leading-none tracking-tight text-center">
+
+                        {/* Center: Prominent Element Symbol */}
+                        <div className="text-sm md:text-base lg:text-lg xl:text-[21px] 2xl:text-2xl font-extrabold leading-none tracking-tight text-center">
                           {el.symbol}
                         </div>
-                        <div className="w-full text-[7px] lg:text-[8px] leading-none truncate text-center opacity-80 font-mono tabular-nums">
-                          {overlayMode === 'heatmap'
-                            ? formatTileMetric(el)
-                            : temperatureK !== 298
-                              ? `${el.name} (${phaseShort})`
-                              : el.name}
+
+                        {/* Bottom Stack: Element Name + Atomic Mass (or Heatmap Value) */}
+                        <div className="w-full flex flex-col items-center leading-none gap-[1px]">
+                          <div className="hidden md:block w-full text-[9px] lg:text-[10px] xl:text-[11px] font-semibold leading-tight truncate text-center opacity-90">
+                            {el.name}
+                          </div>
+                          <div className="w-full text-[9.5px] md:text-[10px] lg:text-[11px] xl:text-[11.5px] leading-none truncate text-center font-mono tabular-nums font-semibold opacity-95">
+                            {overlayMode === 'heatmap' ? formatTileMetric(el) : massLabel}
+                          </div>
                         </div>
                       </button>
                     );
-                  })}
-                </React.Fragment>
-              ))}
+                  };
 
-              {/* Spacer */}
-              <div className="col-span-full" style={{ gridRow: 9 }} aria-hidden="true" />
+                  return (
+                    <>
+                      {/* Periods 1-7 */}
+                      {[1, 2, 3, 4, 5, 6, 7].map((periodNum) => (
+                        <React.Fragment key={`period-row-${periodNum}`}>
+                          <button
+                            type="button"
+                            style={{ gridColumn: 1, gridRow: periodNum + 1 }}
+                            onClick={() => handlePeriodHeaderClick(periodNum)}
+                            title={`Inspect Period ${periodNum}`}
+                            aria-pressed={activePeriod === periodNum}
+                            className={`rounded font-mono text-xs lg:text-sm font-bold transition-colors flex items-center justify-center cursor-pointer focus-visible:outline-2 focus-visible:outline-indigo-500 ${
+                              activePeriod === periodNum
+                                ? 'bg-indigo-600 text-white dark:bg-cyan-500 dark:text-slate-950'
+                                : 'bg-slate-100 dark:bg-slate-800/80 text-slate-700 dark:text-slate-200 hover:bg-indigo-100 dark:hover:bg-cyan-900/50'
+                            }`}
+                          >
+                            {periodNum}
+                          </button>
 
-              {/* Lanthanides Row */}
-              <button
-                type="button"
-                style={{ gridColumn: '1 / 4', gridRow: 10 }}
-                onClick={() => handleGroupHeaderClick('lanthanides')}
-                className={`rounded px-1.5 text-[10px] font-semibold flex items-center justify-end transition-all truncate ${
-                  activeGroupId === 'lanthanides'
-                    ? 'bg-cyan-600 text-white'
-                    : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
-                } ${lanthanideMarkerDimmed ? 'opacity-30' : 'opacity-100'}`}
-              >
-                Lanthanides
-              </button>
-              {ELEMENTS.filter((e) => e.gridRow === 9).map((el) => {
-                const isSelected = el.number === selectedElement.number;
-                const dimmed = dimmedElementNumbers.has(el.number);
-                const cat = CATEGORY_META[el.category];
-                return (
-                  <button
-                    key={el.number}
-                    ref={(node) => {
-                      if (node) cellRefs.current.set(el.number, node);
-                    }}
-                    type="button"
-                    style={{
-                      gridColumn: el.gridCol + 1,
-                      gridRow: 10,
-                      ...getHeatmapStyle(el),
-                    }}
-                    onClick={() => handleElementClick(el)}
-                    onMouseEnter={() => setHoveredElement(el)}
-                    onMouseLeave={() => setHoveredElement(null)}
-                    onKeyDown={(e) => handleTileKeyDown(e, el)}
-                    aria-label={`${el.name}, atomic number ${el.number}`}
-                    aria-pressed={isSelected}
-                    className={`min-h-0 overflow-hidden p-0.5 lg:p-1 rounded border flex flex-col items-center justify-between text-center transition-all focus-visible:outline-2 focus-visible:outline-indigo-500 ${
-                      overlayMode === 'categories'
-                        ? cat.tileClasses
-                        : 'bg-white dark:bg-slate-950/80 border-slate-200 dark:border-slate-800 text-slate-900 dark:text-slate-100'
-                    } ${isSelected ? 'ring-2 ring-indigo-600 dark:ring-cyan-400 z-10' : ''} ${
-                      dimmed ? 'opacity-25' : 'opacity-100'
-                    }`}
-                  >
-                    <span className="w-full text-[8px] lg:text-[9px] font-mono tabular-nums font-semibold opacity-80 leading-none text-center">
-                      {el.number}
-                    </span>
-                    <div className="text-xs lg:text-sm font-bold leading-none text-center">
-                      {el.symbol}
-                    </div>
-                    <div className="w-full text-[7px] lg:text-[8px] leading-none truncate text-center opacity-80 font-mono tabular-nums">
-                      {overlayMode === 'heatmap' ? formatTileMetric(el) : el.name}
-                    </div>
-                  </button>
-                );
-              })}
+                          {Array.from({ length: 18 }, (_, colIdx) => {
+                            const col = colIdx + 1;
+                            const gridColTrack = col + 1;
+                            const gridRowTrack = periodNum + 1;
 
-              {/* Actinides Row */}
-              <button
-                type="button"
-                style={{ gridColumn: '1 / 4', gridRow: 11 }}
-                onClick={() => handleGroupHeaderClick('actinides')}
-                className={`rounded px-1.5 text-[10px] font-semibold flex items-center justify-end transition-all truncate ${
-                  activeGroupId === 'actinides'
-                    ? 'bg-orange-600 text-white'
-                    : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
-                } ${actinideMarkerDimmed ? 'opacity-30' : 'opacity-100'}`}
-              >
-                Actinides
-              </button>
-              {ELEMENTS.filter((e) => e.gridRow === 10).map((el) => {
-                const isSelected = el.number === selectedElement.number;
-                const dimmed = dimmedElementNumbers.has(el.number);
-                const cat = CATEGORY_META[el.category];
-                return (
-                  <button
-                    key={el.number}
-                    ref={(node) => {
-                      if (node) cellRefs.current.set(el.number, node);
-                    }}
-                    type="button"
-                    style={{
-                      gridColumn: el.gridCol + 1,
-                      gridRow: 11,
-                      ...getHeatmapStyle(el),
-                    }}
-                    onClick={() => handleElementClick(el)}
-                    onMouseEnter={() => setHoveredElement(el)}
-                    onMouseLeave={() => setHoveredElement(null)}
-                    onKeyDown={(e) => handleTileKeyDown(e, el)}
-                    aria-label={`${el.name}, atomic number ${el.number}`}
-                    aria-pressed={isSelected}
-                    className={`min-h-0 overflow-hidden p-0.5 lg:p-1 rounded border flex flex-col items-center justify-between text-center transition-all focus-visible:outline-2 focus-visible:outline-indigo-500 ${
-                      overlayMode === 'categories'
-                        ? cat.tileClasses
-                        : 'bg-white dark:bg-slate-950/80 border-slate-200 dark:border-slate-800 text-slate-900 dark:text-slate-100'
-                    } ${isSelected ? 'ring-2 ring-indigo-600 dark:ring-cyan-400 z-10' : ''} ${
-                      dimmed ? 'opacity-25' : 'opacity-100'
-                    }`}
-                  >
-                    <span className="w-full text-[8px] lg:text-[9px] font-mono tabular-nums font-semibold opacity-80 leading-none text-center">
-                      {el.number}
-                    </span>
-                    <div className="text-xs lg:text-sm font-bold leading-none text-center">
-                      {el.symbol}
-                    </div>
-                    <div className="w-full text-[7px] lg:text-[8px] leading-none truncate text-center opacity-80 font-mono tabular-nums">
-                      {overlayMode === 'heatmap' ? formatTileMetric(el) : el.name}
-                    </div>
-                  </button>
-                );
-              })}
+                            if (periodNum <= 3 && col >= 3 && col <= 12) return null;
+
+                            if (periodNum === 6 && col === 3) {
+                              return (
+                                <button
+                                  key="lan-marker"
+                                  type="button"
+                                  style={{ gridColumn: gridColTrack, gridRow: gridRowTrack }}
+                                  onClick={() => handleGroupHeaderClick('lanthanides')}
+                                  className={`rounded-md border text-[10px] lg:text-xs font-mono font-bold flex flex-col items-center justify-center gap-0.5 transition-all min-h-0 overflow-hidden cursor-pointer ${
+                                    activeGroupId === 'lanthanides'
+                                      ? 'bg-cyan-600 text-white border-cyan-600'
+                                      : 'bg-cyan-50/70 dark:bg-cyan-950/30 border-cyan-200 dark:border-cyan-800/60 text-cyan-900 dark:text-cyan-200 hover:border-cyan-400'
+                                  } ${lanthanideMarkerDimmed ? 'opacity-25' : 'opacity-100'}`}
+                                >
+                                  <span>57–71</span>
+                                  <span className="text-[9.5px] lg:text-[11px] font-semibold opacity-85 hidden lg:inline">
+                                    La–Lu
+                                  </span>
+                                </button>
+                              );
+                            }
+                            if (periodNum === 7 && col === 3) {
+                              return (
+                                <button
+                                  key="act-marker"
+                                  type="button"
+                                  style={{ gridColumn: gridColTrack, gridRow: gridRowTrack }}
+                                  onClick={() => handleGroupHeaderClick('actinides')}
+                                  className={`rounded-md border text-[10px] lg:text-xs font-mono font-bold flex flex-col items-center justify-center gap-0.5 transition-all min-h-0 overflow-hidden cursor-pointer ${
+                                    activeGroupId === 'actinides'
+                                      ? 'bg-orange-600 text-white border-orange-600'
+                                      : 'bg-orange-50/70 dark:bg-orange-950/30 border-orange-200 dark:border-orange-800/60 text-orange-900 dark:text-orange-200 hover:border-orange-400'
+                                  } ${actinideMarkerDimmed ? 'opacity-25' : 'opacity-100'}`}
+                                >
+                                  <span>89–103</span>
+                                  <span className="text-[9.5px] lg:text-[11px] font-semibold opacity-85 hidden lg:inline">
+                                    Ac–Lr
+                                  </span>
+                                </button>
+                              );
+                            }
+
+                            const el = ELEMENTS.find(
+                              (item) => item.gridRow === periodNum && item.gridCol === col
+                            );
+                            if (!el) return null;
+
+                            return renderElementTile(el, gridColTrack, gridRowTrack);
+                          })}
+                        </React.Fragment>
+                      ))}
+
+                      {/* Spacer */}
+                      <div className="col-span-full" style={{ gridRow: 9 }} aria-hidden="true" />
+
+                      {/* Lanthanides Row */}
+                      <button
+                        type="button"
+                        style={{ gridColumn: '1 / 4', gridRow: 10 }}
+                        onClick={() => handleGroupHeaderClick('lanthanides')}
+                        className={`rounded px-2 text-xs lg:text-sm font-bold flex items-center justify-end transition-all truncate cursor-pointer ${
+                          activeGroupId === 'lanthanides'
+                            ? 'bg-cyan-600 text-white'
+                            : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+                        } ${lanthanideMarkerDimmed ? 'opacity-30' : 'opacity-100'}`}
+                      >
+                        Lanthanides
+                      </button>
+                      {ELEMENTS.filter((e) => e.gridRow === 9).map((el) =>
+                        renderElementTile(el, el.gridCol + 1, 10)
+                      )}
+
+                      {/* Actinides Row */}
+                      <button
+                        type="button"
+                        style={{ gridColumn: '1 / 4', gridRow: 11 }}
+                        onClick={() => handleGroupHeaderClick('actinides')}
+                        className={`rounded px-2 text-xs lg:text-sm font-bold flex items-center justify-end transition-all truncate cursor-pointer ${
+                          activeGroupId === 'actinides'
+                            ? 'bg-orange-600 text-white'
+                            : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+                        } ${actinideMarkerDimmed ? 'opacity-30' : 'opacity-100'}`}
+                      >
+                        Actinides
+                      </button>
+                      {ELEMENTS.filter((e) => e.gridRow === 10).map((el) =>
+                        renderElementTile(el, el.gridCol + 1, 11)
+                      )}
+                    </>
+                  );
+                })()}
+              </div>
             </div>
           </>
         )}
@@ -1673,6 +1645,18 @@ export const PeriodicTableModule: React.FC<PeriodicTableModuleProps> = ({
                     <>
                       <dl className="grid grid-cols-2 gap-2.5 pt-2 border-t border-slate-100 dark:border-slate-800">
                         <div>
+                          <dt className="text-slate-500 dark:text-slate-400">Atomic Mass</dt>
+                          <dd className="font-mono tabular-nums font-bold text-slate-900 dark:text-slate-100">
+                            {formatAtomicMass(selectedElement.atomicMass)} u (g/mol)
+                          </dd>
+                        </div>
+                        <div>
+                          <dt className="text-slate-500 dark:text-slate-400">State at Room Temp</dt>
+                          <dd className="font-semibold text-slate-900 dark:text-slate-100">
+                            {selectedElement.phase}
+                          </dd>
+                        </div>
+                        <div>
                           <dt className="text-slate-500 dark:text-slate-400">Protons / Electrons</dt>
                           <dd className="font-mono tabular-nums font-semibold text-slate-900 dark:text-slate-100">
                             {selectedElement.number} p⁺ · {selectedElement.number} e⁻
@@ -1684,16 +1668,10 @@ export const PeriodicTableModule: React.FC<PeriodicTableModuleProps> = ({
                             ~{Math.max(0, Math.round(selectedElement.atomicMass) - selectedElement.number)} n⁰
                           </dd>
                         </div>
-                        <div>
+                        <div className="col-span-2">
                           <dt className="text-slate-500 dark:text-slate-400">Valence Electrons</dt>
                           <dd className="font-mono tabular-nums font-semibold text-indigo-700 dark:text-cyan-400">
-                            {selectedElement.shells[selectedElement.shells.length - 1]} outer e⁻
-                          </dd>
-                        </div>
-                        <div>
-                          <dt className="text-slate-500 dark:text-slate-400">State at Room Temp</dt>
-                          <dd className="font-semibold text-slate-900 dark:text-slate-100">
-                            {selectedElement.phase}
+                            {selectedElement.shells[selectedElement.shells.length - 1]} outer e⁻ · Shells [{selectedElement.shells.join('-')}]
                           </dd>
                         </div>
                       </dl>
@@ -1735,6 +1713,12 @@ export const PeriodicTableModule: React.FC<PeriodicTableModuleProps> = ({
                   ) : (
                     <>
                       <dl className="grid grid-cols-2 gap-2.5 pt-2 border-t border-slate-100 dark:border-slate-800">
+                        <div className="col-span-2">
+                          <dt className="text-slate-500 dark:text-slate-400">Standard Atomic Mass</dt>
+                          <dd className="font-mono tabular-nums font-bold text-slate-900 dark:text-slate-100">
+                            {formatAtomicMass(selectedElement.atomicMass)} u (g/mol)
+                          </dd>
+                        </div>
                         <div>
                           <dt className="text-slate-500 dark:text-slate-400">Electronegativity</dt>
                           <dd className="font-mono tabular-nums font-semibold text-slate-900 dark:text-slate-100">
